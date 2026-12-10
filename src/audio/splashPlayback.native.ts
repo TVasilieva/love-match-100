@@ -24,7 +24,7 @@ export async function startSplashPlayback(
   });
   const player = createAudioPlayer(SOURCE);
   player.loop = true;
-  player.volume = Math.min(1, Math.max(0.4, volume));
+  player.volume = Math.min(0.5, Math.max(0.16, volume));
   player.play();
   return {
     unlock: () => {

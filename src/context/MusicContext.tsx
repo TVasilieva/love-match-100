@@ -16,7 +16,13 @@ import React, {
 } from 'react';
 import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { BUILT_IN_TRACKS, DEFAULT_TRACK_ID, DEFAULT_VOLUME, MusicTrackDef } from '../audio/tracks';
+import {
+  BUILT_IN_TRACKS,
+  DEFAULT_TRACK_ID,
+  DEFAULT_VOLUME,
+  isKnownTrackId,
+  MusicTrackDef,
+} from '../audio/tracks';
 import {
   CUSTOM_TRACK_LIMIT,
   isRemoteAudioUri,
@@ -388,10 +394,7 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
         if (rawCustomCount !== nextCustom.length) {
           void AsyncStorage.setItem(KEYS.custom, JSON.stringify(nextCustom));
         }
-        if (
-          nextTrack.startsWith('custom-') &&
-          !nextCustom.some((track) => track.id === nextTrack)
-        ) {
+        if (!isKnownTrackId(nextTrack, nextCustom.map((track) => track.id))) {
           nextTrack = DEFAULT_TRACK_ID;
           void AsyncStorage.setItem(KEYS.trackId, nextTrack);
         }

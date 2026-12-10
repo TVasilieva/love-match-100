@@ -25,7 +25,7 @@ export function useSplashAnthem(active: boolean) {
     let stop = () => undefined as void;
 
     const run = async () => {
-      let volume = 0.62;
+      let volume = 0.26;
       try {
         const raw = await AsyncStorage.getItem(VOLUME_KEY);
         if (raw != null) {
@@ -34,11 +34,11 @@ export function useSplashAnthem(active: boolean) {
             return;
           }
           if (Number.isFinite(saved)) {
-            volume = Math.min(0.9, Math.max(0.5, saved + 0.28));
+            volume = Math.min(0.42, Math.max(0.18, saved * 0.72));
           }
         }
       } catch {
-        volume = 0.62;
+        volume = 0.26;
       }
       if (stopped) {
         return;

@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { LanguagePicker } from '../i18n/LanguagePicker';
+import { CoinBalancePill } from '../shop/CoinBalancePill';
 import { HeaderIconButton } from '../ui/HeaderIconButton';
 import { IconClose, IconEye, IconSpeaker } from '../ui/Icons';
 import { useMusic } from '../../context/MusicContext';
@@ -20,16 +21,25 @@ import { HoverPress, isHovered } from '../../theme/press';
 
 type Props = {
   userInitial: string;
+  coinLabel: string;
   onOpenProfile: () => void;
   onOpenMusic: () => void;
   onOpenHowTo: () => void;
+  onOpenShop: () => void;
 };
 
 const DRAWER_WIDTH = Math.min(320, Dimensions.get('window').width * 0.86);
 
 const OFF_TRACK = '#D4C8D0';
 
-export function UserMenu({ userInitial, onOpenProfile, onOpenMusic, onOpenHowTo }: Props) {
+export function UserMenu({
+  userInitial,
+  coinLabel,
+  onOpenProfile,
+  onOpenMusic,
+  onOpenHowTo,
+  onOpenShop,
+}: Props) {
   const { t } = useTranslation();
   const music = useMusic();
   const privacy = usePrivacy();
@@ -95,6 +105,18 @@ export function UserMenu({ userInitial, onOpenProfile, onOpenMusic, onOpenHowTo 
             >
               <Text style={styles.itemText}>{t('profile.title')}</Text>
               <Text style={styles.chevron}>›</Text>
+            </Pressable>
+
+            <Pressable
+              style={(state: HoverPress) => [styles.item, isHovered(state) && styles.itemHover]}
+              onPress={() => {
+                music.playKeyClick();
+                close();
+                onOpenShop();
+              }}
+            >
+              <Text style={styles.itemText}>{t('coins.menu')}</Text>
+              <CoinBalancePill label={coinLabel} size="sm" />
             </Pressable>
 
             <Pressable

@@ -6,7 +6,6 @@ import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { Screen } from '../components/ui/Screen';
 import { detailedMeanings, getClassicMeaning } from '../constants/meanings';
-import { useAuth } from '../context/AuthContext';
 import { reduceMeaningCount } from '../engine/matching';
 import { useLandscape } from '../hooks/useLandscape';
 import { readResultParams } from '../navigation/routeParams';
@@ -21,7 +20,6 @@ export default function ResultScreen({ navigation, route }: Props) {
   const { name, age, remainingCount, fortuneDate, readingId, valid } = readResultParams(
     route.params,
   );
-  const { user } = useAuth();
   const { t } = useTranslation();
   const landscape = useLandscape();
   const count = valid ? reduceMeaningCount(remainingCount) : 0;
@@ -36,12 +34,11 @@ export default function ResultScreen({ navigation, route }: Props) {
   }, [navigation, t]);
 
   useEffect(() => {
-    if (!user || !valid) {
+    if (!valid) {
       return;
     }
     saveHistory({
       id: readingId,
-      ownerId: user.id,
       personName: name,
       personAge: age,
       remainingCount: count,
@@ -49,7 +46,7 @@ export default function ResultScreen({ navigation, route }: Props) {
       fortuneDate,
       meaningText: meaning.text,
     }).catch(() => undefined);
-  }, [age, count, fortuneDate, meaning.label, meaning.text, name, readingId, user, valid]);
+  }, [age, count, fortuneDate, meaning.label, meaning.text, name, readingId, valid]);
 
   if (!valid) {
     return <Screen withHeader>{null}</Screen>;

@@ -7,7 +7,7 @@
 **Description:**
 Love Match 100 is a romantic take on the classic “Hundred” fortune. Add a person and a future date, cross matching pairs, and read a warm interpretation of the result.
 
-• Local account — no server required  
+• No account — data stays on the device, no paid backend  
 • Saved partners and history  
 • 7 languages, ambient music, on-device privacy  
 

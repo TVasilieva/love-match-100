@@ -1,14 +1,17 @@
-import React, { useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, Text } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { useFocusEffect } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
 import { LanguagePicker } from '../components/i18n/LanguagePicker';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { Screen } from '../components/ui/Screen';
+import { SwitchRow } from '../components/ui/SwitchRow';
 import { TextField } from '../components/ui/TextField';
-import { useAuth } from '../context/AuthContext';
+import { useWallet } from '../context/WalletContext';
 import { AppStackParamList } from '../navigation/types';
+import { getDisplayName, setDisplayName } from '../storage/displayName';
 import { colors, spacing, typography } from '../theme';
 import { HoverPress, isHovered } from '../theme/press';
 import { validateDisplayName } from '../utils/validation';
@@ -16,25 +19,26 @@ import { validateDisplayName } from '../utils/validation';
 type Props = NativeStackScreenProps<AppStackParamList, 'Profile'>;
 
 export default function ProfileScreen({ navigation }: Props) {
-  const { user, rename, logout } = useAuth();
   const { t } = useTranslation();
-  const [name, setName] = useState(user?.name ?? '');
+  const wallet = useWallet();
+  const [name, setName] = useState('');
   const [saved, setSaved] = useState(false);
   const [nameError, setNameError] = useState<string | undefined>();
 
+  useFocusEffect(
+    useCallback(() => {
+      getDisplayName().then(setName);
+      setSaved(false);
+      setNameError(undefined);
+    }, []),
+  );
+
   const onSave = async () => {
-    // Empty name is allowed — Home will ask again via AskDisplayNameModal.
     if (!name.trim()) {
       setNameError(undefined);
-      try {
-        await rename('');
-        setName('');
-        setSaved(true);
-      } catch (error) {
-        const message = error instanceof Error ? error.message : 'validation.name';
-        setNameError(message.startsWith('validation.') ? t(message) : t('validation.name'));
-        setSaved(false);
-      }
+      await setDisplayName('');
+      setName('');
+      setSaved(true);
       return;
     }
     const result = validateDisplayName(name);
@@ -43,22 +47,17 @@ export default function ProfileScreen({ navigation }: Props) {
       setSaved(false);
       return;
     }
+    await setDisplayName(result.name);
     setName(result.name);
-    try {
-      await rename(result.name);
-      setSaved(true);
-    } catch (error) {
-      const message = error instanceof Error ? error.message : 'validation.name';
-      setNameError(message.startsWith('validation.') ? t(message) : t('validation.name'));
-      setSaved(false);
-    }
+    setSaved(true);
   };
 
   return (
     <Screen withHeader>
       <Text style={styles.title}>{t('profile.title')}</Text>
-      <Text style={styles.email}>{user?.email}</Text>
-      <Card>
+      <Text style={styles.hint}>{t('profile.hint')}</Text>
+
+      <Card style={styles.sectionCard}>
         <TextField
           label={t('profile.displayName')}
           value={name}
@@ -69,7 +68,7 @@ export default function ProfileScreen({ navigation }: Props) {
           }}
           error={nameError}
         />
-        <Button title={saved ? t('profile.saved') : t('profile.save')} onPress={onSave} />
+        <Button title={saved ? t('profile.saved') : t('profile.save')} onPress={() => void onSave()} />
       </Card>
 
       <Card style={styles.sectionCard}>
@@ -93,6 +92,19 @@ export default function ProfileScreen({ navigation }: Props) {
         </Pressable>
       </Card>
 
+      {wallet.devToggleVisible ? (
+        <Card style={styles.sectionCard}>
+          <SwitchRow
+            label={t('coins.devToggle')}
+            hint={t('coins.devToggleHint')}
+            value={wallet.devUnlimited}
+            onValueChange={(value) => {
+              void wallet.setDevUnlimited(value);
+            }}
+          />
+        </Card>
+      ) : null}
+
       {__DEV__ ? (
         <Card style={styles.sectionCard}>
           <Text style={styles.galleryDesc}>{t('profile.galleryDesc')}</Text>
@@ -103,9 +115,6 @@ export default function ProfileScreen({ navigation }: Props) {
           />
         </Card>
       ) : null}
-
-      <Button title={t('profile.logout')} variant="danger" onPress={logout} style={styles.logoutBtn} />
-      <Text style={styles.hint}>{t('profile.hint')}</Text>
     </Screen>
   );
 }
@@ -114,10 +123,11 @@ const styles = StyleSheet.create({
   title: {
     ...typography.title,
   },
-  email: {
+  hint: {
     ...typography.subtitle,
-    marginBottom: spacing.lg,
-    marginTop: 6,
+    fontSize: 13,
+    marginBottom: spacing.md,
+    color: colors.textMuted,
   },
   sectionCard: {
     marginTop: spacing.md,
@@ -125,15 +135,6 @@ const styles = StyleSheet.create({
   galleryDesc: {
     ...typography.body,
     marginBottom: 12,
-  },
-  logoutBtn: {
-    marginTop: spacing.lg,
-  },
-  hint: {
-    ...typography.subtitle,
-    fontSize: 13,
-    marginTop: spacing.md,
-    color: colors.textMuted,
   },
   settingsRow: {
     flexDirection: 'row',

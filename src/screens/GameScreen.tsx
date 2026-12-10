@@ -14,15 +14,20 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AutoFillOverlay } from '../components/game/AutoFillOverlay';
+import { AutoFillSheet } from '../components/shop/AutoFillSheet';
+import { IconCoin } from '../components/shop/CoinArt';
+import { CoinBalancePill } from '../components/shop/CoinBalancePill';
 import { DigitBoard } from '../components/game/DigitBoard';
 import { AppModal } from '../components/ui/AppModal';
 import { Button } from '../components/ui/Button';
 import { IconButton } from '../components/ui/IconButton';
 import { IconEye, IconForward, IconHint, IconMore, IconUndo } from '../components/ui/Icons';
 import { useMusic } from '../context/MusicContext';
+import { useWallet } from '../context/WalletContext';
 import { usePrivacy } from '../context/PrivacyContext';
 import { useFortuneGame } from '../engine/useFortuneGame';
 import { useLandscape } from '../hooks/useLandscape';
+import { COST_ALL, COST_HINT, FREE_HINTS_PER_READING } from '../monetization/coins';
 import { readGameParams } from '../navigation/routeParams';
 import { AppStackParamList } from '../navigation/types';
 import { useRedirectNotFoundWhen } from '../navigation/useRedirectNotFound';
@@ -55,12 +60,15 @@ export default function GameScreen({ navigation, route }: Props) {
   const { t } = useTranslation();
   const { playKeyClick } = useMusic();
   const privacy = usePrivacy();
+  const wallet = useWallet();
   const game = useFortuneGame();
   const landscape = useLandscape();
   const [leaveOpen, setLeaveOpen] = useState(false);
   const [resetOpen, setResetOpen] = useState(false);
   const [highlightNext, setHighlightNext] = useState(false);
   const [noPartnerHint, setNoPartnerHint] = useState(false);
+  const [autoOpen, setAutoOpen] = useState(false);
+  const [freeHints, setFreeHints] = useState(FREE_HINTS_PER_READING);
   const displayName = displayPartnerName(name, privacy.hidePartnerName);
   const nextPulse = useRef(new Animated.Value(1)).current;
   const nextPulseStyle = useMemo(() => ({ transform: [{ scale: nextPulse }] }), [nextPulse]);
@@ -68,6 +76,11 @@ export default function GameScreen({ navigation, route }: Props) {
   const started = useRef(false);
   const readingId = useRef(createId()).current;
   const enqueueDraft = useRef(createSerialQueue()).current;
+  const freeHintsRef = useRef(FREE_HINTS_PER_READING);
+  const setFreeHintsCount = (count: number) => {
+    freeHintsRef.current = count;
+    setFreeHints(count);
+  };
   const gameRef = useRef(game);
   gameRef.current = game;
 
@@ -100,6 +113,7 @@ export default function GameScreen({ navigation, route }: Props) {
         stage: snap.stage,
         columns: snap.columns,
         nameWidth: snap.nameWidth,
+        freeHintsLeft: freeHintsRef.current,
         updatedAt: new Date().toISOString(),
       }),
     );
@@ -122,8 +136,12 @@ export default function GameScreen({ navigation, route }: Props) {
           columns: draft.columns,
           nameWidth: draft.nameWidth,
         });
+        setFreeHintsCount(
+          typeof draft.freeHintsLeft === 'number' ? draft.freeHintsLeft : FREE_HINTS_PER_READING,
+        );
         return;
       }
+      setFreeHintsCount(FREE_HINTS_PER_READING);
       game.start({ name, age, birthDate: new Date(birthDate) });
     })();
   }, [age, birthDate, name, valid]);
@@ -211,30 +229,17 @@ export default function GameScreen({ navigation, route }: Props) {
     if (game.busy || game.noMoves || game.remainingCount === 0) {
       return;
     }
-    if (Platform.OS === 'ios') {
-      ActionSheetIOS.showActionSheetWithOptions(
-        {
-          options: [t('game.autoOnce'), t('game.autoAll'), t('common.cancel')],
-          cancelButtonIndex: 2,
-          title: t('game.autoMenu'),
-          message: `${t('game.autoOnceHint')}\n\n${t('game.autoAllHint')}`,
-        },
-        (index) => {
-          if (index === 0) {
-            game.autoFillOnce();
-          }
-          if (index === 1) {
-            void game.autoFillAll();
-          }
-        },
-      );
+    setAutoOpen(true);
+  };
+
+  const runAll = async () => {
+    setAutoOpen(false);
+    const paid = await wallet.spend(COST_ALL);
+    if (!paid) {
+      wallet.openShop();
       return;
     }
-    Alert.alert(t('game.autoMenu'), `${t('game.autoOnceHint')}\n\n${t('game.autoAllHint')}`, [
-      { text: t('game.autoOnce'), onPress: game.autoFillOnce },
-      { text: t('game.autoAll'), onPress: () => void game.autoFillAll() },
-      { text: t('common.cancel'), style: 'cancel' },
-    ]);
+    void game.autoFillAll();
   };
 
   const showNextLine = game.noMoves || game.remainingCount === 0;
@@ -273,7 +278,7 @@ export default function GameScreen({ navigation, route }: Props) {
 
   const hasSelection = game.cells.some((cell) => cell.selected && !cell.crossed);
 
-  const onHint = () => {
+  const onHint = async () => {
     if (game.busy) {
       return;
     }
@@ -282,11 +287,29 @@ export default function GameScreen({ navigation, route }: Props) {
       setHighlightNext(true);
       return;
     }
+    const paid = freeHintsRef.current <= 0;
+    if (paid && !wallet.unlimited && wallet.coins < COST_HINT) {
+      wallet.openShop();
+      return;
+    }
     setHighlightNext(false);
     const outcome = game.hint();
     setNoPartnerHint(outcome === 'no-partner');
     if (outcome === 'no-moves') {
       setHighlightNext(true);
+    }
+    if (outcome !== 'shown') {
+      return;
+    }
+    if (!paid) {
+      setFreeHintsCount(freeHintsRef.current - 1);
+      return;
+    }
+    if (!wallet.unlimited) {
+      const spent = await wallet.spend(COST_HINT);
+      if (!spent) {
+        wallet.openShop();
+      }
     }
   };
 
@@ -330,14 +353,32 @@ export default function GameScreen({ navigation, route }: Props) {
         >
           <IconForward size={22} color={colors.primaryDark} />
         </IconButton>
-        <IconButton
-          variant="toolbar"
-          accessibilityLabel={t('game.hint')}
-          onPress={onHint}
-          disabled={game.busy}
-        >
-          <IconHint size={22} color={colors.primaryDark} />
-        </IconButton>
+        <View style={styles.hintWrap}>
+          <IconButton
+            variant="toolbar"
+            accessibilityLabel={
+              freeHints > 0
+                ? t('coins.hintFree', { count: freeHints })
+                : t('coins.hintCost')
+            }
+            onPress={() => {
+              void onHint();
+            }}
+            disabled={game.busy}
+          >
+            <IconHint size={22} color={colors.primaryDark} />
+          </IconButton>
+          <View
+            pointerEvents="none"
+            style={[styles.hintBadge, freeHints <= 0 && styles.hintBadgePaid]}
+          >
+            {freeHints > 0 ? (
+              <Text style={styles.hintBadgeText}>{freeHints}</Text>
+            ) : (
+              <IconCoin size={12} />
+            )}
+          </View>
+        </View>
         <Pressable
           onPress={() => {
             playKeyClick();
@@ -390,6 +431,18 @@ export default function GameScreen({ navigation, route }: Props) {
               <Text style={styles.metaText} numberOfLines={1}>
                 {displayName} · {t('game.stage')} {game.stage}
               </Text>
+              <CoinBalancePill
+                size="sm"
+                label={wallet.unlimited ? t('coins.unlimitedMark') : String(wallet.coins)}
+                accessibilityLabel={t('coins.chip', {
+                  count: wallet.unlimited ? t('coins.unlimitedMark') : wallet.coins,
+                })}
+                onPress={() => {
+                  playKeyClick();
+                  wallet.openShop();
+                }}
+                style={styles.coinChip}
+              />
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={
@@ -468,8 +521,22 @@ export default function GameScreen({ navigation, route }: Props) {
           setResetOpen(false);
           setNoPartnerHint(false);
           void enqueueDraft(() => clearGameDraft());
+          setFreeHintsCount(FREE_HINTS_PER_READING);
           game.start({ name, age, birthDate: new Date(birthDate) });
         }}
+      />
+      <AutoFillSheet
+        visible={autoOpen}
+        coins={wallet.coins}
+        unlimited={wallet.unlimited}
+        onAll={() => {
+          void runAll();
+        }}
+        onNeedCoins={() => {
+          setAutoOpen(false);
+          wallet.openShop();
+        }}
+        onClose={() => setAutoOpen(false)}
       />
     </SafeAreaView>
   );
@@ -526,6 +593,9 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: colors.primaryDark,
     flexShrink: 1,
+  },
+  coinChip: {
+    maxWidth: 96,
   },
   metaEye: {
     width: 34,
@@ -585,6 +655,29 @@ const styles = StyleSheet.create({
     flexDirection: 'column',
     flexWrap: 'nowrap',
     alignItems: 'stretch',
+  },
+  hintWrap: {
+    position: 'relative',
+  },
+  hintBadge: {
+    position: 'absolute',
+    top: -4,
+    right: -4,
+    minWidth: 16,
+    height: 16,
+    paddingHorizontal: 3,
+    borderRadius: radii.pill,
+    backgroundColor: colors.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  hintBadgePaid: {
+    backgroundColor: colors.primary,
+  },
+  hintBadgeText: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: colors.primaryDark,
   },
   iconBtn: {
     width: 48,

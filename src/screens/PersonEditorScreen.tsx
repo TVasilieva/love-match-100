@@ -6,7 +6,6 @@ import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { Screen } from '../components/ui/Screen';
 import { TextField } from '../components/ui/TextField';
-import { useAuth } from '../context/AuthContext';
 import { AppStackParamList } from '../navigation/types';
 import { usePersonFormSeed } from '../navigation/usePersonFormSeed';
 import { usePersonRoute } from '../navigation/usePersonRoute';
@@ -21,7 +20,6 @@ export default function PersonEditorScreen({ navigation, route }: Props) {
   const personId = route.params?.personId;
   const { person, ready, missing } = usePersonRoute(personId);
   const form = usePersonFormSeed(ready, personId, person);
-  const { user } = useAuth();
   const { t } = useTranslation();
   const [errors, setErrors] = useState<Record<string, string>>({});
 
@@ -38,7 +36,7 @@ export default function PersonEditorScreen({ navigation, route }: Props) {
   const onSave = async () => {
     const result = validatePartner({ name: form.name, age: form.age });
     setErrors(result.errors);
-    if (!user || Object.keys(result.errors).length) {
+    if (Object.keys(result.errors).length) {
       return;
     }
     if (person) {
@@ -48,7 +46,7 @@ export default function PersonEditorScreen({ navigation, route }: Props) {
         age: result.age,
       });
     } else {
-      await savePerson(user.id, { name: result.name, age: result.age });
+      await savePerson({ name: result.name, age: result.age });
     }
     navigation.goBack();
   };

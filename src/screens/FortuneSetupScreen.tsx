@@ -7,7 +7,6 @@ import { Card } from '../components/ui/Card';
 import { Screen } from '../components/ui/Screen';
 import { SwitchRow } from '../components/ui/SwitchRow';
 import { TextField } from '../components/ui/TextField';
-import { useAuth } from '../context/AuthContext';
 import { useMusic } from '../context/MusicContext';
 import { AppStackParamList } from '../navigation/types';
 import { usePersonFormSeed } from '../navigation/usePersonFormSeed';
@@ -32,7 +31,6 @@ export default function FortuneSetupScreen({ navigation, route }: Props) {
   const personId = route.params?.personId;
   const { person, ready, missing } = usePersonRoute(personId);
   const form = usePersonFormSeed(ready, personId, person);
-  const { user } = useAuth();
   const { playKeyClick } = useMusic();
   const { t } = useTranslation();
   // Fortune date is per reading only — never taken from a saved partner card.
@@ -49,11 +47,11 @@ export default function FortuneSetupScreen({ navigation, route }: Props) {
   }, [navigation, t]);
 
   useEffect(() => {
-    if (!ready || !user || person) {
+    if (!ready || person) {
       return;
     }
     let cancelled = false;
-    Promise.all([listNameSuggestions(user.id), listPeople(user.id)]).then(
+    Promise.all([listNameSuggestions(), listPeople()]).then(
       ([names, saved]) => {
         if (!cancelled) {
           setSuggestions(names);
@@ -64,7 +62,7 @@ export default function FortuneSetupScreen({ navigation, route }: Props) {
     return () => {
       cancelled = true;
     };
-  }, [person, ready, user]);
+  }, [person, ready]);
 
   const filteredSuggestions = useMemo(() => {
     const query = form.name.trim().toLowerCase();
@@ -93,13 +91,11 @@ export default function FortuneSetupScreen({ navigation, route }: Props) {
       form.setAge(String(match.age));
       form.setSaveToo(false);
     }
-    if (user) {
-      await rememberNameSelected(user.id, value);
-      setSuggestions((prev) => [
-        value.trim(),
-        ...prev.filter((item) => item.toLowerCase() !== value.trim().toLowerCase()),
-      ]);
-    }
+    await rememberNameSelected(value);
+    setSuggestions((prev) => [
+      value.trim(),
+      ...prev.filter((item) => item.toLowerCase() !== value.trim().toLowerCase()),
+    ]);
   };
 
   const start = async () => {
@@ -108,11 +104,9 @@ export default function FortuneSetupScreen({ navigation, route }: Props) {
     if (Object.keys(result.errors).length || !result.date) {
       return;
     }
-    if (user) {
-      await rememberNameSelected(user.id, result.name);
-    }
-    if (form.saveToo && user && !person) {
-      await savePerson(user.id, { name: result.name, age: result.age });
+    await rememberNameSelected(result.name);
+    if (form.saveToo && !person) {
+      await savePerson({ name: result.name, age: result.age });
     }
     await clearGameDraft();
     navigation.navigate('Game', {

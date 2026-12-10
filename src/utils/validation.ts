@@ -1,7 +1,4 @@
 const NAME_MAX = 40;
-const PASSWORD_MIN = 6;
-const PASSWORD_MAX = 72;
-const EMAIL_MAX = 254;
 export const AGE_MIN = 10;
 export const AGE_MAX = 100;
 const DATE_HORIZON_YEARS = 50;
@@ -16,13 +13,21 @@ const AGE_DIGITS = /^\d{1,3}$/;
 export function isFortuneAge(age: number): boolean {
   return Number.isInteger(age) && age >= AGE_MIN && age <= AGE_MAX;
 }
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const AUDIO_EXT = /\.(mp3|m4a|wav|aac|ogg)(?:\?.*)?$/i;
 const AUDIO_MIME = /^(audio\/(mpeg|mp4|x-m4a|wav|x-wav|aac|ogg|mp3)|application\/ogg)(\s*;.*)?$/i;
 const LOCAL_URI_PREFIX = /^(file:|content:|ph:\/\/|blob:|asset:|data:audio\/)/i;
 
 export function normalizeName(value: string): string {
   return value.trim().replace(/\s+/g, ' ');
+}
+
+export function validateDisplayName(name: string) {
+  const normalized = normalizeName(name);
+  const error = nameError(normalized);
+  return {
+    errors: error ? ({ name: error } as Record<string, string>) : ({} as Record<string, string>),
+    name: normalized,
+  };
 }
 
 function nameError(normalized: string): string | undefined {
@@ -63,40 +68,6 @@ export function formatBirthDate(date: Date): string {
   const day = String(date.getDate()).padStart(2, '0');
   const month = String(date.getMonth() + 1).padStart(2, '0');
   return `${day}.${month}.${date.getFullYear()}`;
-}
-
-export function validateDisplayName(name: string) {
-  const normalized = normalizeName(name);
-  const error = nameError(normalized);
-  return {
-    errors: error ? ({ name: error } as Record<string, string>) : ({} as Record<string, string>),
-    name: normalized,
-  };
-}
-
-export function validateAuth(input: {
-  name?: string;
-  email: string;
-  password: string;
-  needName?: boolean;
-}) {
-  const errors: Record<string, string> = {};
-  if (input.needName) {
-    const nameResult = validateDisplayName(input.name ?? '');
-    if (nameResult.errors.name) {
-      errors.name = nameResult.errors.name;
-    }
-  }
-  const email = input.email.trim().toLowerCase();
-  if (!email || email.length > EMAIL_MAX || !EMAIL_PATTERN.test(email)) {
-    errors.email = 'validation.email';
-  }
-  if (input.password.trim().length === 0) {
-    errors.password = 'validation.passwordBlank';
-  } else if (input.password.length < PASSWORD_MIN || input.password.length > PASSWORD_MAX) {
-    errors.password = 'validation.password';
-  }
-  return errors;
 }
 
 function startOfToday() {

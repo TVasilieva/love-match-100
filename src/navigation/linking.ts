@@ -16,8 +16,6 @@ const authScreens: NonNullable<LinkingOptions<RootParamList>['config']> = {
   initialRouteName: 'Welcome',
   screens: {
     Welcome: '',
-    SignIn: 'sign-in',
-    SignUp: 'sign-up',
     NotFound: 'not-found',
   },
 };
@@ -54,10 +52,10 @@ const appScreens: NonNullable<LinkingOptions<RootParamList>['config']> = {
   },
 };
 
-/** Browser / deep-link map. Auth and app stacks share prefixes but swap configs. */
-export function createLinking(signedIn: boolean): LinkingOptions<RootParamList> {
-  const config = signedIn ? appScreens : authScreens;
-  const root = signedIn ? 'Home' : 'Welcome';
+/** Browser / deep-link map. Welcome and app stacks share prefixes but swap configs. */
+export function createLinking(entered: boolean): LinkingOptions<RootParamList> {
+  const config = entered ? appScreens : authScreens;
+  const root = entered ? 'Home' : 'Welcome';
 
   return {
     prefixes,

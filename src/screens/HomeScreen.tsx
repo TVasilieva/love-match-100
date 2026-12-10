@@ -11,11 +11,12 @@ import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { IconEdit, IconPlay } from '../components/ui/Icons';
 import { Screen } from '../components/ui/Screen';
-import { useAuth } from '../context/AuthContext';
 import { useMusic } from '../context/MusicContext';
+import { useWallet } from '../context/WalletContext';
 import { usePrivacy } from '../context/PrivacyContext';
 import { useLandscape } from '../hooks/useLandscape';
 import { AppStackParamList } from '../navigation/types';
+import { getDisplayName, setDisplayName } from '../storage/displayName';
 import { loadGameDraft, GameDraft } from '../storage/gameDraft';
 import { listHistory, listPeople } from '../storage/store';
 import { shouldShowHowToPlay } from '../storage/tutorial';
@@ -43,33 +44,35 @@ function formatDateTime(iso: string, locale: string) {
 }
 
 export default function HomeScreen({ navigation }: Props) {
-  const { user, rename } = useAuth();
   const { playKeyClick } = useMusic();
+  const wallet = useWallet();
   const privacy = usePrivacy();
   const { t, i18n } = useTranslation();
   const landscape = useLandscape();
   const hideNames = privacy.hidePartnerName;
-  const askName = needsDisplayName(user?.name);
   const [people, setPeople] = useState<SavedPerson[]>([]);
   const [history, setHistory] = useState<FortuneRecord[]>([]);
   const [draft, setDraft] = useState<GameDraft | null>(null);
   const [selected, setSelected] = useState<FortuneRecord | null>(null);
+  const [displayName, setDisplayNameState] = useState('');
+  const [nameReady, setNameReady] = useState(false);
+  const askName = nameReady && needsDisplayName(displayName);
   const tutorialChecked = useRef(false);
 
   useFocusEffect(
     useCallback(() => {
-      if (!user) {
-        return;
-      }
-      listPeople(user.id).then(setPeople);
-      listHistory(user.id).then(setHistory);
+      listPeople().then(setPeople);
+      listHistory().then(setHistory);
       loadGameDraft().then(setDraft);
-    }, [user]),
+      getDisplayName()
+        .then(setDisplayNameState)
+        .finally(() => setNameReady(true));
+    }, []),
   );
 
   useFocusEffect(
     useCallback(() => {
-      if (!user || askName || tutorialChecked.current) {
+      if (askName || tutorialChecked.current) {
         return;
       }
       tutorialChecked.current = true;
@@ -78,7 +81,7 @@ export default function HomeScreen({ navigation }: Props) {
           navigation.navigate('HowToPlay');
         }
       });
-    }, [askName, navigation, user]),
+    }, [askName, navigation]),
   );
 
   const detailMessage = useMemo(() => {
@@ -109,14 +112,16 @@ export default function HomeScreen({ navigation }: Props) {
           <View style={styles.headerText}>
             <Text style={styles.hello}>{t('home.hello')}</Text>
             <Text style={styles.userName} numberOfLines={1}>
-              {askName ? t('askName.placeholder') : user?.name}
+              {askName ? t('askName.placeholder') : displayName}
             </Text>
           </View>
           <UserMenu
-            userInitial={(askName ? '?' : (user?.name?.trim()?.[0] ?? '?')).toUpperCase()}
+            userInitial={(askName ? '?' : displayName.trim()[0] || '?').toUpperCase()}
+            coinLabel={wallet.unlimited ? t('coins.unlimitedMark') : String(wallet.coins)}
             onOpenProfile={() => navigation.navigate('Profile')}
             onOpenMusic={() => navigation.navigate('MusicSettings')}
             onOpenHowTo={() => navigation.navigate('HowToPlay')}
+            onOpenShop={wallet.openShop}
           />
         </View>
         <Text style={styles.heroText}>{t('home.blurb')}</Text>
@@ -267,7 +272,8 @@ export default function HomeScreen({ navigation }: Props) {
         visible={askName}
         initialName=""
         onSave={async (nextName) => {
-          await rename(nextName);
+          await setDisplayName(nextName);
+          setDisplayNameState(nextName);
         }}
       />
     </Screen>
@@ -295,6 +301,8 @@ const styles = StyleSheet.create({
   },
   userName: {
     ...typography.title,
+    fontSize: 22,
+    lineHeight: 28,
   },
   heroText: {
     ...typography.subtitle,

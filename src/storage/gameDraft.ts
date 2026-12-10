@@ -11,6 +11,8 @@ export type GameDraft = {
   stage: number;
   columns: number;
   nameWidth?: boolean;
+  /** Remaining free hints for this reading. */
+  freeHintsLeft?: number;
   updatedAt: string;
 };
 

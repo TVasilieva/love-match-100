@@ -1,34 +1,22 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useTranslation } from 'react-i18next';
 import { LanguagePicker } from '../components/i18n/LanguagePicker';
 import { Button } from '../components/ui/Button';
-import { HeaderIconButton } from '../components/ui/HeaderIconButton';
-import { useAuth } from '../context/AuthContext';
 import { Screen } from '../components/ui/Screen';
+import { useEntry } from '../context/EntryContext';
 import { useLandscape } from '../hooks/useLandscape';
-import { AuthStackParamList } from '../navigation/types';
 import { colors, radii, shadow, spacing, typography } from '../theme';
 
-type Props = NativeStackScreenProps<AuthStackParamList, 'Welcome'>;
-
-export default function WelcomeScreen({ navigation }: Props) {
-  const { loginGuest } = useAuth();
+export default function WelcomeScreen() {
+  const { enter } = useEntry();
   const { t } = useTranslation();
   const landscape = useLandscape();
 
   return (
     <Screen>
       <View style={styles.topBar}>
-        <HeaderIconButton
-          accessibilityLabel={t('welcome.saveProgress')}
-          onPress={() => navigation.navigate('SignIn')}
-          label={t('welcome.saveProgressShort')}
-        >
-          <Text style={styles.accountIcon}>◎</Text>
-        </HeaderIconButton>
         <LanguagePicker />
       </View>
 
@@ -48,7 +36,7 @@ export default function WelcomeScreen({ navigation }: Props) {
         </View>
 
         <View style={[styles.cta, landscape && styles.ctaLandscape]}>
-          <Button title={t('welcome.startNow')} onPress={() => loginGuest()} />
+          <Button title={t('welcome.startNow')} onPress={() => enter()} />
         </View>
       </View>
     </Screen>
@@ -58,14 +46,9 @@ export default function WelcomeScreen({ navigation }: Props) {
 const styles = StyleSheet.create({
   topBar: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
+    justifyContent: 'flex-end',
     alignItems: 'center',
     marginBottom: spacing.md,
-  },
-  accountIcon: {
-    fontSize: 14,
-    color: colors.lilacDeep,
-    fontWeight: '700',
   },
   layout: {
     flexGrow: 1,

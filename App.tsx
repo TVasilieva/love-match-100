@@ -9,7 +9,9 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { I18nextProvider, useTranslation } from 'react-i18next';
 import { MatchBubbleProvider } from './src/components/game/MatchBubbles';
 import { InitialSplash } from './src/components/ui/InitialSplash';
-import { AuthProvider, useAuth } from './src/context/AuthContext';
+import { CoinShopModal } from './src/components/shop/CoinShopModal';
+import { EntryProvider, useEntry } from './src/context/EntryContext';
+import { useWallet, WalletProvider } from './src/context/WalletContext';
 import { MusicProvider } from './src/context/MusicContext';
 import { PrivacyProvider } from './src/context/PrivacyContext';
 import i18n, { initI18n } from './src/i18n';
@@ -26,8 +28,6 @@ import NotFoundScreen from './src/screens/NotFoundScreen';
 import PersonEditorScreen from './src/screens/PersonEditorScreen';
 import ProfileScreen from './src/screens/ProfileScreen';
 import ResultScreen from './src/screens/ResultScreen';
-import SignInScreen from './src/screens/SignInScreen';
-import SignUpScreen from './src/screens/SignUpScreen';
 import WelcomeScreen from './src/screens/WelcomeScreen';
 import { ErrorBoundary } from './src/components/ui/ErrorBoundary';
 import { HeaderBack } from './src/components/ui/HeaderBack';
@@ -51,8 +51,6 @@ function AuthNavigator() {
   return (
     <AuthStack.Navigator screenOptions={{ ...screenOptions, headerShown: false }}>
       <AuthStack.Screen name="Welcome" component={WelcomeScreen} />
-      <AuthStack.Screen name="SignIn" component={SignInScreen} />
-      <AuthStack.Screen name="SignUp" component={SignUpScreen} />
       <AuthStack.Screen name="NotFound" component={NotFoundScreen} />
     </AuthStack.Navigator>
   );
@@ -126,23 +124,29 @@ function SplashGate({
   i18nReady: boolean;
   children: React.ReactNode;
 }) {
-  const { ready } = useAuth();
+  const { ready } = useEntry();
+  const wallet = useWallet();
   const [gone, setGone] = useState(false);
 
   if (!gone) {
-    return <InitialSplash ready={i18nReady && ready} onFinished={() => setGone(true)} />;
+    return <InitialSplash ready={i18nReady && ready && wallet.ready} onFinished={() => setGone(true)} />;
   }
 
   return <>{children}</>;
 }
 
+function ShopHost() {
+  const wallet = useWallet();
+  return <CoinShopModal visible={wallet.shopOpen} onClose={wallet.closeShop} />;
+}
+
 function Root() {
-  const { user } = useAuth();
-  const linking = useMemo(() => createLinking(user != null), [user]);
+  const { entered } = useEntry();
+  const linking = useMemo(() => createLinking(entered), [entered]);
 
   return (
     <NavigationContainer
-      key={user ? 'app' : 'auth'}
+      key={entered ? 'app' : 'welcome'}
       linking={linking}
       documentTitle={{
         formatter: (options) =>
@@ -152,7 +156,7 @@ function Root() {
       }}
     >
       <StatusBar style="dark" />
-      {user ? <MainNavigator /> : <AuthNavigator />}
+      {entered ? <MainNavigator /> : <AuthNavigator />}
     </NavigationContainer>
   );
 }
@@ -179,19 +183,22 @@ export default function App() {
       <SafeAreaProvider>
         <ErrorBoundary name="root">
           <I18nextProvider i18n={i18n}>
-            <AuthProvider>
+            <EntryProvider>
+              <WalletProvider>
               <SplashGate i18nReady={i18nReady}>
                 <MatchBubbleProvider>
                   <PrivacyProvider>
                     <MusicProvider>
                       <ErrorBoundary name="app">
                         <Root />
+                        <ShopHost />
                       </ErrorBoundary>
                     </MusicProvider>
                   </PrivacyProvider>
                 </MatchBubbleProvider>
               </SplashGate>
-            </AuthProvider>
+              </WalletProvider>
+            </EntryProvider>
           </I18nextProvider>
         </ErrorBoundary>
       </SafeAreaProvider>

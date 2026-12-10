@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { useAuth } from '../context/AuthContext';
 import { getPerson } from '../storage/store';
 import { SavedPerson } from '../storage/types';
 
@@ -7,7 +6,7 @@ type PersonRoute = {
   person: SavedPerson | null;
   /** Storage lookup finished (or no id was requested). */
   ready: boolean;
-  /** Id was in the URL, but no matching partner exists for this user. */
+  /** Id was in the URL, but no matching partner exists. */
   missing: boolean;
 };
 
@@ -16,7 +15,6 @@ type PersonRoute = {
  * Screens pass only the id in the URL; the full card is loaded here.
  */
 export function usePersonRoute(personId?: string): PersonRoute {
-  const { user } = useAuth();
   const [person, setPerson] = useState<SavedPerson | null>(null);
   const [ready, setReady] = useState(!personId);
 
@@ -26,14 +24,11 @@ export function usePersonRoute(personId?: string): PersonRoute {
       setReady(true);
       return;
     }
-    if (!user) {
-      return;
-    }
 
     let cancelled = false;
     setReady(false);
 
-    getPerson(user.id, personId)
+    getPerson(personId)
       .then((found) => {
         if (!cancelled) {
           setPerson(found);
@@ -50,7 +45,7 @@ export function usePersonRoute(personId?: string): PersonRoute {
     return () => {
       cancelled = true;
     };
-  }, [personId, user]);
+  }, [personId]);
 
   return {
     person: personId ? person : null,

@@ -11,9 +11,17 @@
       "distribution": "internal",
       "android": {
         "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_TESTER_TOOLS": "1"
       }
     },
-    "production": {}
+    "production": {
+      "env": {
+        "EXPO_PUBLIC_TESTER_TOOLS": "0",
+        "EXPO_PUBLIC_UNLIMITED_COINS": "0"
+      }
+    }
   },
   "submit": {
     "production": {}

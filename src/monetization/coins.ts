@@ -1,0 +1,38 @@
+export const START_COINS = 10;
+export const FREE_HINTS_PER_READING = 3;
+export const COST_HINT = 1;
+export const COST_ALL = 8;
+
+export type CoinPackTier = 'coin' | 'pile' | 'sack';
+export type CoinPackHighlight = 'popular' | 'best';
+
+export const COIN_PACKS = [
+  { id: 'coins_40', coins: 40, price: '$0.99', tier: 'coin' as const },
+  {
+    id: 'coins_100',
+    coins: 100,
+    price: '$1.99',
+    tier: 'pile' as const,
+    highlight: 'popular' as const,
+  },
+  {
+    id: 'coins_300',
+    coins: 300,
+    price: '$4.99',
+    tier: 'sack' as const,
+    highlight: 'best' as const,
+  },
+] as const;
+
+/** Force unlimited for every install of this build. Prefer the Profile switch instead. */
+export function unlimitedFromEnv(): boolean {
+  return process.env.EXPO_PUBLIC_UNLIMITED_COINS === '1';
+}
+
+/**
+ * Preview / internal builds: friends can flip unlimited in Profile.
+ * Store (production) builds must leave this unset so the switch never appears.
+ */
+export function testerToolsEnabled(): boolean {
+  return __DEV__ || process.env.EXPO_PUBLIC_TESTER_TOOLS === '1';
+}

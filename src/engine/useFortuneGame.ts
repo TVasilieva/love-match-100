@@ -231,29 +231,6 @@ export function useFortuneGame() {
     return 'shown';
   }, [cells]);
 
-  const autoFillOnce = useCallback(() => {
-    if (busyRef.current) {
-      return;
-    }
-    setCells((prev) => {
-      const pair = firstMatch(prev);
-      if (!pair) {
-        setNoMoves(true);
-        return prev;
-      }
-      pushHistory({ cells: cloneCells(prev), stage, columns, nameWidth });
-      const [a, b] = pair;
-      const next = prev.map((cell) => {
-        if (cell.id === a.id || cell.id === b.id) {
-          return { ...cell, crossed: true, selected: false, hinted: false };
-        }
-        return { ...cell, selected: false, hinted: false };
-      });
-      setNoMoves(findMatches(next).length === 0);
-      return next;
-    });
-  }, [columns, nameWidth, pushHistory, stage]);
-
   const autoFillAll = useCallback(async () => {
     if (busyRef.current) {
       return;
@@ -460,7 +437,6 @@ export function useFortuneGame() {
     getSnapshot,
     selectCell,
     hint,
-    autoFillOnce,
     autoFillAll,
     rewriteRemaining,
     undo,

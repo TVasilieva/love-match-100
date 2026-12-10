@@ -1,6 +1,6 @@
 import { AudioSource } from 'expo-audio';
 
-export type BuiltInTrackId = 'calm-1' | 'calm-2';
+export type BuiltInTrackId = 'soft-piano' | 'night-calm';
 
 export type MusicTrackDef = {
   id: BuiltInTrackId;
@@ -8,20 +8,30 @@ export type MusicTrackDef = {
   source: AudioSource;
 };
 
-/** Soft romantic loops (CC-BY). See assets/audio/ATTRIBUTION.md */
+/** Soft background loops for long readings. See assets/audio/ATTRIBUTION.md */
 export const BUILT_IN_TRACKS: MusicTrackDef[] = [
   {
-    id: 'calm-1',
+    id: 'soft-piano',
     titleKey: 'music.builtIn1',
-    source: require('../../assets/audio/romance-lullaby.mp3'),
+    source: require('../../assets/audio/calm-soft-piano.mp3'),
   },
   {
-    id: 'calm-2',
+    id: 'night-calm',
     titleKey: 'music.builtIn2',
-    source: require('../../assets/audio/romance-piano.mp3'),
+    source: require('../../assets/audio/calm-night.mp3'),
   },
 ];
 
-export const DEFAULT_TRACK_ID: BuiltInTrackId = 'calm-1';
-/** Quiet enough for fortune / puzzle atmosphere */
-export const DEFAULT_VOLUME = 0.28;
+export const DEFAULT_TRACK_ID: BuiltInTrackId = 'soft-piano';
+/** Quiet enough to sit under tapping for a long reading */
+export const DEFAULT_VOLUME = 0.34;
+
+export function isKnownTrackId(
+  trackId: string,
+  customIds: string[] = [],
+): boolean {
+  return (
+    BUILT_IN_TRACKS.some((track) => track.id === trackId) ||
+    customIds.includes(trackId)
+  );
+}

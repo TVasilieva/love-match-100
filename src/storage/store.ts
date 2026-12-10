@@ -1,12 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import * as Crypto from 'expo-crypto';
-import {
-  normalizeName,
-  validateAuth,
-  validateDisplayName,
-  validatePartner,
-} from '../utils/validation';
-import { FortuneRecord, SavedPerson, UserProfile } from './types';
+import { normalizeName, validatePartner } from '../utils/validation';
+import { FortuneRecord, SavedPerson } from './types';
 
 function firstError(errors: Record<string, string>, fallback: string) {
   const code = Object.values(errors)[0];
@@ -18,7 +12,8 @@ export function createId() {
 }
 
 const KEYS = {
-  users: 'lm100.users',
+  entered: 'lm100.entered',
+  /** Legacy local-account session. Read once so existing installs skip the welcome screen. */
   session: 'lm100.session',
   people: 'lm100.people',
   history: 'lm100.history',
@@ -41,117 +36,31 @@ async function writeJson(key: string, value: unknown) {
   await AsyncStorage.setItem(key, JSON.stringify(value));
 }
 
-export async function hashPassword(password: string, salt: string) {
-  return Crypto.digestStringAsync(
-    Crypto.CryptoDigestAlgorithm.SHA256,
-    `${salt}:${password}`,
-  );
+export async function hasEntered(): Promise<boolean> {
+  const flag = await AsyncStorage.getItem(KEYS.entered);
+  if (flag === '1') {
+    return true;
+  }
+  const session = await AsyncStorage.getItem(KEYS.session);
+  if (!session) {
+    return false;
+  }
+  await AsyncStorage.setItem(KEYS.entered, '1');
+  return true;
 }
 
-export async function getSessionUser(): Promise<UserProfile | null> {
-  const userId = await AsyncStorage.getItem(KEYS.session);
-  if (!userId) {
-    return null;
-  }
-  const users = await readJson<UserProfile[]>(KEYS.users, []);
-  return users.find((user) => user.id === userId) ?? null;
+export async function markEntered(): Promise<void> {
+  await AsyncStorage.setItem(KEYS.entered, '1');
 }
 
-export async function signUp(name: string, email: string, password: string) {
-  const authErrors = validateAuth({ name, email, password, needName: true });
-  if (Object.keys(authErrors).length) {
-    throw new Error(firstError(authErrors, 'Invalid signup data'));
-  }
-  const users = await readJson<UserProfile[]>(KEYS.users, []);
-  const normalized = email.trim().toLowerCase();
-  if (users.some((user) => user.email === normalized)) {
-    throw new Error('Этот email уже зарегистрирован');
-  }
-  const display = validateDisplayName(name);
-  const salt = createId();
-  const user: UserProfile = {
-    id: createId(),
-    name: display.name,
-    email: normalized,
-    salt,
-    passwordHash: await hashPassword(password, salt),
-    createdAt: new Date().toISOString(),
-  };
-  await writeJson(KEYS.users, [...users, user]);
-  await AsyncStorage.setItem(KEYS.session, user.id);
-  return user;
-}
-
-export async function signIn(email: string, password: string) {
-  const users = await readJson<UserProfile[]>(KEYS.users, []);
-  const user = users.find((item) => item.email === email.trim().toLowerCase());
-  if (!user) {
-    throw new Error('Неверный email или пароль');
-  }
-  const hash = await hashPassword(password, user.salt);
-  if (hash !== user.passwordHash) {
-    throw new Error('Неверный email или пароль');
-  }
-  await AsyncStorage.setItem(KEYS.session, user.id);
-  return user;
-}
-
-export async function signOut() {
-  await AsyncStorage.removeItem(KEYS.session);
-}
-
-export async function signInGuest() {
-  const users = await readJson<UserProfile[]>(KEYS.users, []);
-  const email = 'guest@local';
-  let user = users.find((item) => item.email === email);
-  if (!user) {
-    const salt = createId();
-    user = {
-      id: createId(),
-      // Empty until AskDisplayNameModal collects a real name.
-      name: '',
-      email,
-      salt,
-      passwordHash: await hashPassword('guest', salt),
-      createdAt: new Date().toISOString(),
-    };
-    await writeJson(KEYS.users, [...users, user]);
-  }
-  await AsyncStorage.setItem(KEYS.session, user.id);
-  return user;
-}
-
-export async function updateProfile(userId: string, name: string) {
-  const trimmed = name.trim();
-  // Empty clears the display name and re-opens the ask-name modal.
-  if (!trimmed) {
-    const users = await readJson<UserProfile[]>(KEYS.users, []);
-    const next = users.map((user) => (user.id === userId ? { ...user, name: '' } : user));
-    await writeJson(KEYS.users, next);
-    return next.find((user) => user.id === userId) ?? null;
-  }
-  const checked = validateDisplayName(name);
-  if (Object.keys(checked.errors).length) {
-    throw new Error(firstError(checked.errors, 'Invalid name'));
-  }
-  const users = await readJson<UserProfile[]>(KEYS.users, []);
-  const next = users.map((user) =>
-    user.id === userId ? { ...user, name: checked.name } : user,
-  );
-  await writeJson(KEYS.users, next);
-  return next.find((user) => user.id === userId) ?? null;
-}
-
-export async function listPeople(ownerId: string) {
+export async function listPeople() {
   const people = await readJson<SavedPerson[]>(KEYS.people, []);
-  return people
-    .filter((person) => person.ownerId === ownerId)
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  return people.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
-export async function getPerson(ownerId: string, personId: string) {
+export async function getPerson(personId: string) {
   const people = await readJson<SavedPerson[]>(KEYS.people, []);
-  return people.find((person) => person.ownerId === ownerId && person.id === personId) ?? null;
+  return people.find((person) => person.id === personId) ?? null;
 }
 
 function samePartner(
@@ -164,26 +73,20 @@ function samePartner(
   );
 }
 
-export async function savePerson(
-  ownerId: string,
-  input: { name: string; age: number },
-) {
+export async function savePerson(input: { name: string; age: number }) {
   const checked = validatePartner({ name: input.name, age: String(input.age) });
   if (Object.keys(checked.errors).length || !Number.isInteger(checked.age)) {
     throw new Error(firstError(checked.errors, 'Invalid person'));
   }
   const people = await readJson<SavedPerson[]>(KEYS.people, []);
-  const existing = people.find(
-    (person) =>
-      person.ownerId === ownerId &&
-      samePartner(person, { name: checked.name, age: checked.age }),
+  const existing = people.find((person) =>
+    samePartner(person, { name: checked.name, age: checked.age }),
   );
   if (existing) {
     return existing;
   }
   const person: SavedPerson = {
     id: createId(),
-    ownerId,
     name: checked.name,
     age: checked.age,
     createdAt: new Date().toISOString(),
@@ -200,31 +103,23 @@ export async function updatePerson(person: SavedPerson) {
   const people = await readJson<SavedPerson[]>(KEYS.people, []);
   const cleaned: SavedPerson = {
     id: person.id,
-    ownerId: person.ownerId,
     name: checked.name,
     age: checked.age,
     createdAt: person.createdAt,
   };
-  const exists = people.some(
-    (item) => item.id === cleaned.id && item.ownerId === cleaned.ownerId,
-  );
+  const exists = people.some((item) => item.id === cleaned.id);
   if (!exists) {
     throw new Error('Person not found');
   }
   const duplicate = people.some(
-    (item) =>
-      item.id !== cleaned.id &&
-      item.ownerId === cleaned.ownerId &&
-      samePartner(item, cleaned),
+    (item) => item.id !== cleaned.id && samePartner(item, cleaned),
   );
   if (duplicate) {
     return;
   }
   await writeJson(
     KEYS.people,
-    people.map((item) =>
-      item.id === cleaned.id && item.ownerId === cleaned.ownerId ? cleaned : item,
-    ),
+    people.map((item) => (item.id === cleaned.id ? cleaned : item)),
   );
 }
 
@@ -236,11 +131,9 @@ export async function deletePerson(personId: string) {
   );
 }
 
-export async function listHistory(ownerId: string) {
+export async function listHistory() {
   const history = await readJson<FortuneRecord[]>(KEYS.history, []);
-  return history
-    .filter((item) => item.ownerId === ownerId)
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  return history.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
 export async function saveHistory(
@@ -270,47 +163,66 @@ export async function saveHistory(
     }
   }
   const next: FortuneRecord = {
-    ...record,
     personName,
     personAge,
     remainingCount: Math.floor(remainingCount),
+    label: record.label,
+    fortuneDate: record.fortuneDate,
+    meaningText: record.meaningText,
     id: record.id ?? createId(),
     createdAt: new Date().toISOString(),
   };
   await writeJson(KEYS.history, [next, ...history].slice(0, 50));
-  await rememberNameSelected(record.ownerId, personName);
+  await rememberNameSelected(personName);
   return next;
 }
 
-type NameOrderMap = Record<string, string[]>;
+/** Older builds stored name order per local account: `{ [ownerId]: string[] }`. */
+function flattenNameOrder(raw: unknown): string[] {
+  if (Array.isArray(raw)) {
+    return raw.filter((item): item is string => typeof item === 'string' && item.trim().length > 0);
+  }
+  if (!raw || typeof raw !== 'object') {
+    return [];
+  }
+  const merged: string[] = [];
+  for (const list of Object.values(raw as Record<string, unknown>)) {
+    if (!Array.isArray(list)) {
+      continue;
+    }
+    for (const name of list) {
+      if (typeof name === 'string' && name.trim()) {
+        merged.push(name);
+      }
+    }
+  }
+  return merged;
+}
 
-/** Move a name to the front of the per-user suggestion order. */
-export async function rememberNameSelected(ownerId: string, name: string) {
+/** Move a name to the front of the suggestion order. */
+export async function rememberNameSelected(name: string) {
   const trimmed = name.trim();
   if (!trimmed) {
     return;
   }
-  const all = await readJson<NameOrderMap>(KEYS.nameOrder, {});
-  const prev = all[ownerId] ?? [];
+  const prev = flattenNameOrder(await readJson<unknown>(KEYS.nameOrder, []));
   const next = [
     trimmed,
     ...prev.filter((item) => item.trim().toLowerCase() !== trimmed.toLowerCase()),
   ].slice(0, 40);
-  all[ownerId] = next;
-  await writeJson(KEYS.nameOrder, all);
+  await writeJson(KEYS.nameOrder, next);
 }
 
 /**
  * Unique existing names for autocomplete, sorted by last selected
  * (then by latest history / saved partner).
  */
-export async function listNameSuggestions(ownerId: string): Promise<string[]> {
-  const [orderMap, people, history] = await Promise.all([
-    readJson<NameOrderMap>(KEYS.nameOrder, {}),
-    listPeople(ownerId),
-    listHistory(ownerId),
+export async function listNameSuggestions(): Promise<string[]> {
+  const [order, people, history] = await Promise.all([
+    readJson<unknown>(KEYS.nameOrder, []).then(flattenNameOrder),
+    listPeople(),
+    listHistory(),
   ]);
-  const order = orderMap[ownerId] ?? [];
   const lastSeen = new Map<string, number>();
   const display = new Map<string, string>();
 
@@ -328,13 +240,11 @@ export async function listNameSuggestions(ownerId: string): Promise<string[]> {
   };
 
   people.forEach((person, index) => {
-    // Newer saved partners first among equals.
     touch(person.name, Date.parse(person.createdAt) || people.length - index);
   });
   history.forEach((item, index) => {
     touch(item.personName, Date.parse(item.createdAt) || history.length - index);
   });
-  // Explicit selection order wins over timestamps.
   order.forEach((name, index) => {
     touch(name, Date.now() + (order.length - index) * 1000);
   });

@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import Svg, { Path } from 'react-native-svg';
 import { useTranslation } from 'react-i18next';
 import { useInitialProgress } from '../../hooks/useInitialProgress';
 import { useLandscape } from '../../hooks/useLandscape';
@@ -9,6 +10,10 @@ import { useRotatingLine } from '../../hooks/useRotatingLine';
 import { useSplashAnthem } from '../../hooks/useSplashAnthem';
 import { useBarShimmer, useDrifters, useLogoPop } from '../../hooks/useSplashMotion';
 import { colors, radii, shadow, spacing, typography } from '../../theme';
+
+/** Classic heart silhouette — avoids the CSS “two circles + square” look. */
+const HEART_PATH =
+  'M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z';
 
 export type InitialSplashProps = {
   /** Auth and translations are ready. The bar still plays out its beat first. */
@@ -40,11 +45,9 @@ function asLines(value: unknown, fallback: string[]) {
 function LogoMark() {
   return (
     <View style={styles.badge}>
-      <View style={styles.heart}>
-        <View style={styles.lobeLeft} />
-        <View style={styles.lobeRight} />
-        <View style={styles.heartPoint} />
-      </View>
+      <Svg width={78} height={72} viewBox="0 0 24 24" style={styles.heart}>
+        <Path d={HEART_PATH} fill={colors.primary} />
+      </Svg>
       <View style={styles.spark}>
         <View style={styles.sparkBar} />
         <View style={[styles.sparkBar, styles.sparkBarCross]} />
@@ -205,36 +208,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   heart: {
-    width: 78,
-    height: 72,
-    marginTop: 8,
-  },
-  lobeLeft: {
-    position: 'absolute',
-    width: 46,
-    height: 46,
-    borderRadius: 23,
-    backgroundColor: colors.primary,
-    left: 0,
-    top: 0,
-  },
-  lobeRight: {
-    position: 'absolute',
-    width: 46,
-    height: 46,
-    borderRadius: 23,
-    backgroundColor: colors.primaryDark,
-    right: 0,
-    top: 0,
-  },
-  heartPoint: {
-    position: 'absolute',
-    width: 46,
-    height: 46,
-    backgroundColor: colors.primary,
-    left: 16,
-    top: 18,
-    transform: [{ rotate: '45deg' }],
+    marginTop: 6,
   },
   spark: {
     position: 'absolute',

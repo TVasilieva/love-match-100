@@ -26,7 +26,7 @@ export function startSplashPlayback(
   source.buffer = buffer;
   source.loop = true;
   const gain = ctx.createGain();
-  const level = Math.min(0.9, Math.max(0.35, volume));
+  const level = Math.min(0.45, Math.max(0.14, volume));
   gain.gain.value = 0.0001;
   source.connect(gain);
   gain.connect(ctx.destination);

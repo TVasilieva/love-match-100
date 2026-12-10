@@ -1,15 +1,5 @@
-export type UserProfile = {
-  id: string;
-  name: string;
-  email: string;
-  passwordHash: string;
-  salt: string;
-  createdAt: string;
-};
-
 export type SavedPerson = {
   id: string;
-  ownerId: string;
   name: string;
   age: number;
   /** @deprecated Legacy field; fortune date belongs to a reading, not a partner card. */
@@ -19,7 +9,6 @@ export type SavedPerson = {
 
 export type FortuneRecord = {
   id: string;
-  ownerId: string;
   personName: string;
   /** Age at the time of the reading. */
   personAge?: number;
