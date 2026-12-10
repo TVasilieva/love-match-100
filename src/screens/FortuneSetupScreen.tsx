@@ -13,7 +13,6 @@ import { AppStackParamList } from '../navigation/types';
 import { usePersonFormSeed } from '../navigation/usePersonFormSeed';
 import { usePersonRoute } from '../navigation/usePersonRoute';
 import { useRedirectNotFoundWhen } from '../navigation/useRedirectNotFound';
-import { scheduleFortuneReminders } from '../notifications/fortuneReminders';
 import { clearGameDraft } from '../storage/gameDraft';
 import {
   listNameSuggestions,
@@ -115,7 +114,6 @@ export default function FortuneSetupScreen({ navigation, route }: Props) {
     if (form.saveToo && user && !person) {
       await savePerson(user.id, { name: result.name, age: result.age });
     }
-    await scheduleFortuneReminders({ personName: result.name, fortuneDate: result.date });
     await clearGameDraft();
     navigation.navigate('Game', {
       name: result.name,

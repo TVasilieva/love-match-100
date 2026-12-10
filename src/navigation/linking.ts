@@ -45,7 +45,8 @@ const appScreens: NonNullable<LinkingOptions<RootParamList>['config']> = {
         remainingCount: numberParam.stringify,
       },
     },
-    Gallery: 'gallery',
+    // Dev-only UI catalog — omit from production deep links.
+    ...(__DEV__ ? { Gallery: 'gallery' } : {}),
     MusicSettings: 'music',
     PrivacyPolicy: 'privacy',
     HowToPlay: 'how-to',

@@ -9,7 +9,8 @@ Love Match 100 is a romantic take on the classic “Hundred” fortune. Add a pe
 
 • Local account — no server required  
 • Saved partners and history  
-• 7 languages, ambient music, local date reminders  
+• 7 languages, ambient music, on-device privacy  
+
 • Entertainment only
 
 **Keywords:** fortune, love, hundred, relationship, numerology  

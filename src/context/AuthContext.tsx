@@ -48,6 +48,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const next = await updateProfile(user.id, name);
         if (next) {
           setUser(next);
+        } else {
+          throw new Error('validation.name');
         }
       },
     }),

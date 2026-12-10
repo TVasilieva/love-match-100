@@ -415,18 +415,12 @@ export default function GameScreen({ navigation, route }: Props) {
               </Pressable>
             </View>
             {!landscape && warmLine ? (
-              <View style={styles.warmCloud}>
-                <Text style={styles.warm}>{warmLine}</Text>
-              </View>
+              <Text style={styles.warm}>{warmLine}</Text>
             ) : null}
             {game.noMoves ? (
-              <View style={styles.noticeCloud}>
-                <Text style={styles.notice}>{t('game.noMoves')}</Text>
-              </View>
+              <Text style={styles.notice}>{t('game.noMoves')}</Text>
             ) : noPartnerHint ? (
-              <View style={styles.noticeCloud}>
-                <Text style={styles.notice}>{t('game.hintNoPartner')}</Text>
-              </View>
+              <Text style={styles.notice}>{t('game.hintNoPartner')}</Text>
             ) : (
               <Text style={styles.rules} numberOfLines={landscape ? 1 : 2}>
                 {t('game.rulesShort')}
@@ -543,31 +537,21 @@ const styles = StyleSheet.create({
   metaEyeHover: {
     backgroundColor: colors.surface,
   },
-  warmCloud: {
-    backgroundColor: '#FFF7FB',
-    borderRadius: radii.lg,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderWidth: 1,
-    borderColor: colors.primarySoft,
-  },
   warm: {
-    fontSize: 16,
-    fontWeight: '600',
+    fontSize: 15,
+    fontWeight: '500',
+    fontStyle: 'italic',
     color: colors.primaryDark,
-    lineHeight: 22,
-  },
-  noticeCloud: {
-    backgroundColor: colors.goldSoft,
-    borderRadius: radii.lg,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderWidth: 1,
-    borderColor: colors.gold,
+    lineHeight: 21,
+    opacity: 0.88,
+    paddingHorizontal: 4,
   },
   notice: {
-    color: colors.primaryDark,
+    ...typography.subtitle,
+    fontSize: 14,
     fontWeight: '700',
+    color: colors.primaryDark,
+    paddingHorizontal: 4,
   },
   rules: {
     ...typography.subtitle,

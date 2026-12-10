@@ -45,6 +45,13 @@
       "心は、あなたより早く数える。"
     ]
   },
+  "askName": {
+    "title": "お名前は？",
+    "message": "アプリで表示する名前を教えてください。",
+    "label": "あなたの名前",
+    "placeholder": "…",
+    "save": "保存"
+  },
   "home": {
     "hello": "こんにちは",
     "newFortune": "新しい占い",
@@ -94,9 +101,19 @@
     "galleryDesc": "Shared component catalog: every button style and common UI.",
     "openGallery": "Open gallery",
     "logout": "ログアウト",
-    "hint": "ローカルアカウント。クラウドは後から。",
+    "hint": "アカウントはこの端末のみ。サーバーへは送りません。",
     "language": "言語",
-    "soundSettings": "サウンド"
+    "soundSettings": "サウンド",
+    "privacy": "プライバシー"
+  },
+  "legal": {
+    "privacyTitle": "プライバシー",
+    "updated": "更新: 2026年12月",
+    "summary": "Love Match 100は娯楽用の占いです。データを販売しません。",
+    "localData": "アカウント、相手、下書き、履歴はこの端末にだけ保存されます。",
+    "noServer": "サーバー保存はありません。クラウドプロフィール、占いリマインダー、遠隔バックアップはありません。アプリを削除するとこの端末のローカルデータも消えます。",
+    "contact": "問い合わせ: tonya1997vasilieva@gmail.com",
+    "openWeb": "全文を開く（URL）"
   },
   "music": {
     "title": "サウンド",

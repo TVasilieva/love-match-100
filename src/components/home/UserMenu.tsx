@@ -122,7 +122,8 @@ export function UserMenu({ userInitial, onOpenProfile, onOpenMusic, onOpenHowTo 
                 />
                 <Text style={styles.privacyLabel}>{t('privacy.hidePartnerName')}</Text>
                 <Switch
-                  value={privacy.hidePartnerName}
+                  // Default off (show names); remembered after the first toggle.
+                  value={privacy.ready ? privacy.hidePartnerName : false}
                   onValueChange={(value) => {
                     music.playKeyClick();
                     void privacy.setHidePartnerName(value);

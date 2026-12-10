@@ -1,6 +1,5 @@
 import React from 'react';
 import { StyleSheet, Text, TextInput, TextInputProps, View } from 'react-native';
-import { useMusic } from '../../context/MusicContext';
 import { colors, radii, spacing, typography } from '../../theme';
 
 type Props = TextInputProps & {
@@ -8,23 +7,14 @@ type Props = TextInputProps & {
   error?: string;
 };
 
-export function TextField({ label, error, style, onChangeText, onFocus, ...rest }: Props) {
-  const { playKeyClick } = useMusic();
-
+export function TextField({ label, error, style, ...rest }: Props) {
+  // No app click SFX here — iOS keyboard already plays its own key sounds.
   return (
     <View style={styles.wrap}>
       <Text style={styles.label}>{label}</Text>
       <TextInput
         placeholderTextColor={colors.textPlaceholder}
         style={[styles.input, error ? styles.inputError : null, style]}
-        onFocus={(event) => {
-          playKeyClick();
-          onFocus?.(event);
-        }}
-        onChangeText={(text) => {
-          playKeyClick();
-          onChangeText?.(text);
-        }}
         {...rest}
       />
       {error ? <Text style={styles.error}>{error}</Text> : null}

@@ -59,6 +59,7 @@ type MusicContextValue = {
   removeCustomTrack: (id: string) => Promise<void>;
   unlockAndPlay: () => Promise<void>;
   playKeyClick: (overrideVolume?: number) => void;
+  playMatchChime: (overrideVolume?: number) => void;
 };
 
 const MusicContext = createContext<MusicContextValue | undefined>(undefined);
@@ -76,7 +77,9 @@ function sourceForId(trackId: string, custom: CustomTrack[]): AudioSource | null
 }
 
 const CLICK_SOURCE = require('../../assets/audio/click.wav');
+const MATCH_SOURCE = require('../../assets/audio/match.wav');
 const CLICK_POOL_SIZE = 4;
+const MATCH_POOL_SIZE = 2;
 
 let webAudioCtx: AudioContext | null = null;
 
@@ -134,6 +137,72 @@ function playWebClick(volume: number) {
   }
 }
 
+function playWebMatchChime(volume: number) {
+  if (volume <= 0) {
+    return;
+  }
+  const ctx = ensureWebAudioCtx();
+  if (!ctx) {
+    return;
+  }
+  const fire = () => {
+    const now = ctx.currentTime;
+    const master = ctx.createGain();
+    master.gain.value = Math.min(1, Math.max(0.35, volume * 0.85));
+    master.connect(ctx.destination);
+
+    const tones = [
+      { freq: 1046.5, start: 0, dur: 0.14 },
+      { freq: 1318.5, start: 0.05, dur: 0.16 },
+    ];
+    tones.forEach(({ freq, start, dur }) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now + start);
+      gain.gain.setValueAtTime(0.0001, now + start);
+      gain.gain.exponentialRampToValueAtTime(0.45, now + start + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + start + dur);
+      osc.connect(gain);
+      gain.connect(master);
+      osc.start(now + start);
+      osc.stop(now + start + dur + 0.02);
+    });
+  };
+  if (ctx.state === 'suspended') {
+    void ctx.resume().then(fire).catch(() => undefined);
+  } else {
+    fire();
+  }
+}
+
+function playPooled(
+  pool: AudioPlayer[],
+  indexRef: { current: number },
+  volume: number,
+  fallback: () => void,
+) {
+  const player = pool.length ? pool[indexRef.current % pool.length] : null;
+  indexRef.current += 1;
+  if (!player) {
+    fallback();
+    return;
+  }
+  try {
+    player.volume = Math.min(1, Math.max(0.4, volume));
+    const start = () => {
+      try {
+        player.play();
+      } catch {
+        /* ignore */
+      }
+    };
+    void player.seekTo(0).then(start).catch(start);
+  } catch {
+    fallback();
+  }
+}
+
 export function MusicProvider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
   const [volume, setVolumeState] = useState(DEFAULT_VOLUME);
@@ -147,6 +216,8 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
   const playerRef = useRef<AudioPlayer | null>(null);
   const clickPoolRef = useRef<AudioPlayer[]>([]);
   const clickIndexRef = useRef(0);
+  const matchPoolRef = useRef<AudioPlayer[]>([]);
+  const matchIndexRef = useRef(0);
   const volumeRef = useRef(DEFAULT_VOLUME);
   const sfxVolumeRef = useRef(DEFAULT_SFX_VOLUME);
   const trackIdRef = useRef<string>(DEFAULT_TRACK_ID);
@@ -180,24 +251,36 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    // Preload a small pool so clicks play immediately (create+play+release was silent).
-    const pool: AudioPlayer[] = [];
+    // Preload pools so short SFX play immediately (create+play+release was silent).
+    const clickPool: AudioPlayer[] = [];
+    const matchPool: AudioPlayer[] = [];
     try {
       for (let i = 0; i < CLICK_POOL_SIZE; i += 1) {
         const clickPlayer = createAudioPlayer(CLICK_SOURCE);
         clickPlayer.volume = 1;
-        pool.push(clickPlayer);
+        clickPool.push(clickPlayer);
       }
-      clickPoolRef.current = pool;
+      clickPoolRef.current = clickPool;
     } catch {
       clickPoolRef.current = [];
+    }
+    try {
+      for (let i = 0; i < MATCH_POOL_SIZE; i += 1) {
+        const matchPlayer = createAudioPlayer(MATCH_SOURCE);
+        matchPlayer.volume = 1;
+        matchPool.push(matchPlayer);
+      }
+      matchPoolRef.current = matchPool;
+    } catch {
+      matchPoolRef.current = [];
     }
     void ensureAudioSession().catch(() => undefined);
     return () => {
       clickPoolRef.current = [];
-      pool.forEach((clickPlayer) => {
+      matchPoolRef.current = [];
+      [...clickPool, ...matchPool].forEach((sfxPlayer) => {
         try {
-          clickPlayer.release();
+          sfxPlayer.release();
         } catch {
           /* ignore */
         }
@@ -439,28 +522,7 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
     if (Platform.OS === 'web') {
       playWebClick(level);
     } else {
-      const pool = clickPoolRef.current;
-      const player = pool.length
-        ? pool[clickIndexRef.current % pool.length]
-        : null;
-      clickIndexRef.current += 1;
-      if (player) {
-        try {
-          player.volume = Math.min(1, Math.max(0.55, level));
-          const start = () => {
-            try {
-              player.play();
-            } catch {
-              /* ignore */
-            }
-          };
-          // Restart from the beginning even if a previous click is mid-play.
-          void player.seekTo(0).then(start).catch(start);
-        } catch {
-          playWebClick(level);
-        }
-      } else {
-        // Last resort: one-shot player kept alive long enough to finish.
+      playPooled(clickPoolRef.current, clickIndexRef, level, () => {
         try {
           const oneShot = createAudioPlayer(CLICK_SOURCE);
           oneShot.volume = Math.min(1, Math.max(0.55, level));
@@ -475,13 +537,50 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
         } catch {
           /* ignore */
         }
-      }
+      });
     }
 
     try {
       // eslint-disable-next-line @typescript-eslint/no-require-imports
       const Haptics = require('expo-haptics') as typeof import('expo-haptics');
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
+  const playMatchChime = useCallback((overrideVolume?: number) => {
+    const level =
+      typeof overrideVolume === 'number' ? overrideVolume : sfxVolumeRef.current;
+    if (level <= 0.001) {
+      return;
+    }
+
+    if (Platform.OS === 'web') {
+      playWebMatchChime(level);
+    } else {
+      playPooled(matchPoolRef.current, matchIndexRef, level, () => {
+        try {
+          const oneShot = createAudioPlayer(MATCH_SOURCE);
+          oneShot.volume = Math.min(1, Math.max(0.4, level));
+          oneShot.play();
+          setTimeout(() => {
+            try {
+              oneShot.release();
+            } catch {
+              /* ignore */
+            }
+          }, 600);
+        } catch {
+          playWebMatchChime(level);
+        }
+      });
+    }
+
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const Haptics = require('expo-haptics') as typeof import('expo-haptics');
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
     } catch {
       /* ignore */
     }
@@ -507,6 +606,7 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
       removeCustomTrack,
       unlockAndPlay,
       playKeyClick,
+      playMatchChime,
     }),
     [
       addCustomTrack,
@@ -515,6 +615,7 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
       enabled,
       needsUnlock,
       playKeyClick,
+      playMatchChime,
       ready,
       removeCustomTrack,
       selectTrack,

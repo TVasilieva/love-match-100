@@ -5,6 +5,9 @@ import { colors, radii } from '../../theme';
 import { HoverPress, isHovered } from '../../theme/press';
 import { useSpawnMatchBubbles } from './MatchBubbles';
 
+/** Both cells of a pair flip in one commit — play the chime once. */
+let lastMatchChimeAt = 0;
+
 export type DigitCellForceState =
   | 'default'
   | 'hover'
@@ -36,7 +39,9 @@ export function DigitCell({
   forceState,
   onPress,
 }: Props) {
-  const { playKeyClick } = useMusic();
+  const { playKeyClick, playMatchChime } = useMusic();
+  const playMatchChimeRef = useRef(playMatchChime);
+  playMatchChimeRef.current = playMatchChime;
   const spawnBubbles = useSpawnMatchBubbles();
   const spawnBubblesRef = useRef(spawnBubbles);
   spawnBubblesRef.current = spawnBubbles;
@@ -89,6 +94,11 @@ export function DigitCell({
     crossedBefore.current = showCrossed;
     if (!becameCrossed || forceState) {
       return;
+    }
+    const now = Date.now();
+    if (now - lastMatchChimeAt > 40) {
+      lastMatchChimeAt = now;
+      playMatchChimeRef.current();
     }
     const node = cellRef.current;
     const emit = (x: number, y: number, width: number, height: number) => {

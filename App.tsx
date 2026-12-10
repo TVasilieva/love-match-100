@@ -30,6 +30,7 @@ import SignInScreen from './src/screens/SignInScreen';
 import SignUpScreen from './src/screens/SignUpScreen';
 import WelcomeScreen from './src/screens/WelcomeScreen';
 import { HeaderBack } from './src/components/ui/HeaderBack';
+import { clearFortuneReminders } from './src/notifications/fortuneReminders';
 import { colors } from './src/theme';
 
 const AuthStack = createNativeStackNavigator<AuthStackParamList>();
@@ -86,7 +87,13 @@ function MainNavigator() {
       />
       <AppStack.Screen name="Game" component={GameScreen} options={{ headerShown: false }} />
       <AppStack.Screen name="Result" component={ResultScreen} options={{ title: t('result.title') }} />
-      <AppStack.Screen name="Gallery" component={GalleryScreen} options={{ title: t('profile.openGallery') }} />
+      {__DEV__ ? (
+        <AppStack.Screen
+          name="Gallery"
+          component={GalleryScreen}
+          options={{ title: t('profile.openGallery') }}
+        />
+      ) : null}
       <AppStack.Screen
         name="MusicSettings"
         component={MusicSettingsScreen}
@@ -159,6 +166,11 @@ export default function App() {
   useEffect(() => {
     // Allow portrait + landscape for the whole app (not only the game board).
     ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.DEFAULT).catch(() => undefined);
+  }, []);
+
+  useEffect(() => {
+    // Older builds could schedule local fortune reminders — clear them on launch.
+    void clearFortuneReminders();
   }, []);
 
   return (

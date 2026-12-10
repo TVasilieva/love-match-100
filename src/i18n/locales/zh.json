@@ -45,6 +45,13 @@
       "心比你算得更快。"
     ]
   },
+  "askName": {
+    "title": "怎么称呼您？",
+    "message": "请填写在应用中显示的名字。",
+    "label": "您的名字",
+    "placeholder": "…",
+    "save": "保存"
+  },
   "home": {
     "hello": "你好",
     "newFortune": "新的占卜",
@@ -94,9 +101,19 @@
     "galleryDesc": "Shared component catalog: every button style and common UI.",
     "openGallery": "Open gallery",
     "logout": "退出",
-    "hint": "本地账户，可稍后接入云同步。",
+    "hint": "账户仅保存在本设备，不会上传到服务器。",
     "language": "语言",
-    "soundSettings": "声音与音乐"
+    "soundSettings": "声音与音乐",
+    "privacy": "隐私"
+  },
+  "legal": {
+    "privacyTitle": "隐私",
+    "updated": "更新：2026年12月",
+    "summary": "Love Match 100 为娱乐占卜应用。我们不出售您的数据。",
+    "localData": "账户、伙伴、草稿与占卜记录仅保存在本设备。",
+    "noServer": "没有服务器存储：无云端资料、无占卜提醒、无远程备份。卸载应用会清除本机本地数据。",
+    "contact": "联系：tonya1997vasilieva@gmail.com",
+    "openWeb": "打开完整政策（URL）"
   },
   "music": {
     "title": "声音",

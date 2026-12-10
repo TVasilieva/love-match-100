@@ -26,6 +26,7 @@ import { Screen } from '../components/ui/Screen';
 import { SwitchRow } from '../components/ui/SwitchRow';
 import { TextField } from '../components/ui/TextField';
 import { AppStackParamList } from '../navigation/types';
+import { useRedirectNotFoundWhen } from '../navigation/useRedirectNotFound';
 import { colors, spacing, typography } from '../theme';
 
 type Props = NativeStackScreenProps<AppStackParamList, 'Gallery'>;
@@ -59,9 +60,16 @@ export default function GalleryScreen({ navigation }: Props) {
   const [splash, setSplash] = useState(false);
   const [switchOn, setSwitchOn] = useState(true);
 
+  // Catalog is a local/dev tool — never expose it in production builds.
+  useRedirectNotFoundWhen(navigation, !__DEV__);
+
   useLayoutEffect(() => {
     navigation.setOptions({ title: t('gallery.title') });
   }, [navigation, t]);
+
+  if (!__DEV__) {
+    return null;
+  }
 
   return (
     <Screen withHeader>

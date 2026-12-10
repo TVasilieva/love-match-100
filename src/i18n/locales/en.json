@@ -51,6 +51,13 @@
       "Your heart counts faster than you do."
     ]
   },
+  "askName": {
+    "title": "What’s your name?",
+    "message": "Tell us how to show you in the app.",
+    "label": "Your name",
+    "placeholder": "…",
+    "save": "Save"
+  },
   "home": {
     "hello": "Hello",
     "blurb": "Pick a person and a date. See what is between you.",
@@ -102,19 +109,17 @@
     "galleryDesc": "Shared component catalog: every button style and common UI.",
     "openGallery": "Open gallery",
     "logout": "Sign out",
-    "hint": "Local account. Cloud sync can come later.",
+    "hint": "Account stays on this device. Nothing is sent to a server.",
     "language": "Language",
     "soundSettings": "Sound & music",
-    "reminders": "Reading reminders",
-    "remindersHint": "Day before and on the fortune date (local only)",
     "privacy": "Privacy"
   },
   "legal": {
     "privacyTitle": "Privacy",
-    "updated": "Updated: November 2026",
+    "updated": "Updated: December 2026",
     "summary": "Love Match 100 is entertainment. We do not sell your data.",
-    "localData": "Account, partners, and history stay on device until you enable cloud sync.",
-    "notifications": "Reminders are scheduled locally. Turn off in Profile.",
+    "localData": "Account, partners, drafts, and reading history stay only on this device.",
+    "noServer": "There is no server-side storage: no cloud profile, no fortune reminders, and no remote backup. Uninstalling the app removes local data on this phone.",
     "contact": "Questions: tonya1997vasilieva@gmail.com",
     "openWeb": "Open full policy (URL)"
   },

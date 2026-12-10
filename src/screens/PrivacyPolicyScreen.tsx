@@ -20,7 +20,7 @@ export default function PrivacyPolicyScreen(_props: Props) {
         <Text style={styles.date}>{t('legal.updated')}</Text>
         <Text style={styles.body}>{t('legal.summary')}</Text>
         <Text style={styles.body}>{t('legal.localData')}</Text>
-        <Text style={styles.body}>{t('legal.notifications')}</Text>
+        <Text style={styles.body}>{t('legal.noServer')}</Text>
         <Text style={styles.body}>{t('legal.contact')}</Text>
         <Button
           title={t('legal.openWeb')}

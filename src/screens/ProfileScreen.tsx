@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Pressable, StyleSheet, Text } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
@@ -6,14 +6,8 @@ import { LanguagePicker } from '../components/i18n/LanguagePicker';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { Screen } from '../components/ui/Screen';
-import { SwitchRow } from '../components/ui/SwitchRow';
 import { TextField } from '../components/ui/TextField';
 import { useAuth } from '../context/AuthContext';
-import {
-  ensureNotificationPermission,
-  getRemindersEnabled,
-  setRemindersEnabled,
-} from '../notifications/fortuneReminders';
 import { AppStackParamList } from '../navigation/types';
 import { colors, spacing, typography } from '../theme';
 import { HoverPress, isHovered } from '../theme/press';
@@ -26,14 +20,23 @@ export default function ProfileScreen({ navigation }: Props) {
   const { t } = useTranslation();
   const [name, setName] = useState(user?.name ?? '');
   const [saved, setSaved] = useState(false);
-  const [reminders, setReminders] = useState(true);
   const [nameError, setNameError] = useState<string | undefined>();
 
-  useEffect(() => {
-    getRemindersEnabled().then(setReminders);
-  }, []);
-
   const onSave = async () => {
+    // Empty name is allowed — Home will ask again via AskDisplayNameModal.
+    if (!name.trim()) {
+      setNameError(undefined);
+      try {
+        await rename('');
+        setName('');
+        setSaved(true);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : 'validation.name';
+        setNameError(message.startsWith('validation.') ? t(message) : t('validation.name'));
+        setSaved(false);
+      }
+      return;
+    }
     const result = validateDisplayName(name);
     setNameError(result.errors.name ? t(result.errors.name) : undefined);
     if (result.errors.name) {
@@ -49,17 +52,6 @@ export default function ProfileScreen({ navigation }: Props) {
       setNameError(message.startsWith('validation.') ? t(message) : t('validation.name'));
       setSaved(false);
     }
-  };
-
-  const onReminders = async (value: boolean) => {
-    if (value) {
-      const granted = await ensureNotificationPermission();
-      if (!granted) {
-        return;
-      }
-    }
-    setReminders(value);
-    await setRemindersEnabled(value);
   };
 
   return (
@@ -85,12 +77,6 @@ export default function ProfileScreen({ navigation }: Props) {
       </Card>
 
       <Card style={styles.sectionCard}>
-        <SwitchRow
-          label={t('profile.reminders')}
-          hint={t('profile.remindersHint')}
-          value={reminders}
-          onValueChange={onReminders}
-        />
         <Pressable
           onPress={() => navigation.navigate('MusicSettings')}
           style={(state: HoverPress) => [styles.settingsRow, isHovered(state) && styles.settingsRowHover]}
@@ -107,14 +93,16 @@ export default function ProfileScreen({ navigation }: Props) {
         </Pressable>
       </Card>
 
-      <Card style={styles.sectionCard}>
-        <Text style={styles.galleryDesc}>{t('profile.galleryDesc')}</Text>
-        <Button
-          title={t('profile.openGallery')}
-          variant="secondary"
-          onPress={() => navigation.navigate('Gallery')}
-        />
-      </Card>
+      {__DEV__ ? (
+        <Card style={styles.sectionCard}>
+          <Text style={styles.galleryDesc}>{t('profile.galleryDesc')}</Text>
+          <Button
+            title={t('profile.openGallery')}
+            variant="secondary"
+            onPress={() => navigation.navigate('Gallery')}
+          />
+        </Card>
+      ) : null}
 
       <Button title={t('profile.logout')} variant="danger" onPress={logout} style={styles.logoutBtn} />
       <Text style={styles.hint}>{t('profile.hint')}</Text>

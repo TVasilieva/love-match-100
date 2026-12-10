@@ -108,7 +108,8 @@ export async function signInGuest() {
     const salt = createId();
     user = {
       id: createId(),
-      name: 'Гость',
+      // Empty until AskDisplayNameModal collects a real name.
+      name: '',
       email,
       salt,
       passwordHash: await hashPassword('guest', salt),
@@ -121,6 +122,14 @@ export async function signInGuest() {
 }
 
 export async function updateProfile(userId: string, name: string) {
+  const trimmed = name.trim();
+  // Empty clears the display name and re-opens the ask-name modal.
+  if (!trimmed) {
+    const users = await readJson<UserProfile[]>(KEYS.users, []);
+    const next = users.map((user) => (user.id === userId ? { ...user, name: '' } : user));
+    await writeJson(KEYS.users, next);
+    return next.find((user) => user.id === userId) ?? null;
+  }
   const checked = validateDisplayName(name);
   if (Object.keys(checked.errors).length) {
     throw new Error(firstError(checked.errors, 'Invalid name'));

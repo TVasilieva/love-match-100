@@ -6,6 +6,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useTranslation } from 'react-i18next';
 import { UserMenu } from '../components/home/UserMenu';
 import { AppModal } from '../components/ui/AppModal';
+import { AskDisplayNameModal } from '../components/ui/AskDisplayNameModal';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { IconEdit, IconPlay } from '../components/ui/Icons';
@@ -21,6 +22,7 @@ import { shouldShowHowToPlay } from '../storage/tutorial';
 import { FortuneRecord, SavedPerson } from '../storage/types';
 import { colors, radii, spacing, typography } from '../theme';
 import { HoverPress, isHovered } from '../theme/press';
+import { needsDisplayName } from '../utils/displayName';
 import { displayPartnerName } from '../utils/maskName';
 import { formatBirthDate } from '../utils/validation';
 
@@ -41,12 +43,13 @@ function formatDateTime(iso: string, locale: string) {
 }
 
 export default function HomeScreen({ navigation }: Props) {
-  const { user } = useAuth();
+  const { user, rename } = useAuth();
   const { playKeyClick } = useMusic();
   const privacy = usePrivacy();
   const { t, i18n } = useTranslation();
   const landscape = useLandscape();
   const hideNames = privacy.hidePartnerName;
+  const askName = needsDisplayName(user?.name);
   const [people, setPeople] = useState<SavedPerson[]>([]);
   const [history, setHistory] = useState<FortuneRecord[]>([]);
   const [draft, setDraft] = useState<GameDraft | null>(null);
@@ -66,7 +69,7 @@ export default function HomeScreen({ navigation }: Props) {
 
   useFocusEffect(
     useCallback(() => {
-      if (!user || tutorialChecked.current) {
+      if (!user || askName || tutorialChecked.current) {
         return;
       }
       tutorialChecked.current = true;
@@ -75,7 +78,7 @@ export default function HomeScreen({ navigation }: Props) {
           navigation.navigate('HowToPlay');
         }
       });
-    }, [navigation, user]),
+    }, [askName, navigation, user]),
   );
 
   const detailMessage = useMemo(() => {
@@ -106,11 +109,11 @@ export default function HomeScreen({ navigation }: Props) {
           <View style={styles.headerText}>
             <Text style={styles.hello}>{t('home.hello')}</Text>
             <Text style={styles.userName} numberOfLines={1}>
-              {user?.name}
+              {askName ? t('askName.placeholder') : user?.name}
             </Text>
           </View>
           <UserMenu
-            userInitial={(user?.name ?? '?')[0].toUpperCase()}
+            userInitial={(askName ? '?' : (user?.name?.trim()?.[0] ?? '?')).toUpperCase()}
             onOpenProfile={() => navigation.navigate('Profile')}
             onOpenMusic={() => navigation.navigate('MusicSettings')}
             onOpenHowTo={() => navigation.navigate('HowToPlay')}
@@ -259,6 +262,13 @@ export default function HomeScreen({ navigation }: Props) {
         message={detailMessage}
         confirmText={t('common.close')}
         onConfirm={() => setSelected(null)}
+      />
+      <AskDisplayNameModal
+        visible={askName}
+        initialName=""
+        onSave={async (nextName) => {
+          await rename(nextName);
+        }}
       />
     </Screen>
   );

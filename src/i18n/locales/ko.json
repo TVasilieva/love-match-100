@@ -45,6 +45,13 @@
       "마음이 너보다 빨리 세고 있어."
     ]
   },
+  "askName": {
+    "title": "이름이 뭐예요?",
+    "message": "앱에서 어떻게 불러드릴지 알려주세요.",
+    "label": "이름",
+    "placeholder": "…",
+    "save": "저장"
+  },
   "home": {
     "hello": "안녕하세요",
     "newFortune": "새 점",
@@ -94,9 +101,19 @@
     "galleryDesc": "Shared component catalog: every button style and common UI.",
     "openGallery": "Open gallery",
     "logout": "로그아웃",
-    "hint": "로컬 계정. 클라우드는 나중에.",
+    "hint": "계정은 이 기기에만 있습니다. 서버로 보내지 않습니다.",
     "language": "언어",
-    "soundSettings": "사운드"
+    "soundSettings": "사운드",
+    "privacy": "개인정보"
+  },
+  "legal": {
+    "privacyTitle": "개인정보",
+    "updated": "업데이트: 2026년 12월",
+    "summary": "Love Match 100은 오락용 점술입니다. 데이터를 판매하지 않습니다.",
+    "localData": "계정, 상대, 임시 저장, 기록은 이 기기에만 보관됩니다.",
+    "noServer": "서버 저장이 없습니다. 클라우드 프로필, 점술 알림, 원격 백업이 없습니다. 앱을 삭제하면 이 휴대폰의 로컬 데이터도 사라집니다.",
+    "contact": "문의: tonya1997vasilieva@gmail.com",
+    "openWeb": "전체 정책 열기 (URL)"
   },
   "music": {
     "title": "사운드",

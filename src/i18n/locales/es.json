@@ -45,6 +45,13 @@
       "El corazón cuenta más rápido que tú."
     ]
   },
+  "askName": {
+    "title": "¿Cómo te llamas?",
+    "message": "Dinos cómo mostrarte en la app.",
+    "label": "Tu nombre",
+    "placeholder": "…",
+    "save": "Guardar"
+  },
   "home": {
     "hello": "Hola",
     "newFortune": "Nueva lectura",
@@ -94,9 +101,19 @@
     "galleryDesc": "Shared component catalog: every button style and common UI.",
     "openGallery": "Open gallery",
     "logout": "Salir",
-    "hint": "Cuenta local. La nube puede añadirse después.",
+    "hint": "La cuenta queda en este dispositivo. No se envía nada a un servidor.",
     "language": "Idioma",
-    "soundSettings": "Sonido y música"
+    "soundSettings": "Sonido y música",
+    "privacy": "Privacidad"
+  },
+  "legal": {
+    "privacyTitle": "Privacidad",
+    "updated": "Actualizado: diciembre 2026",
+    "summary": "Love Match 100 es entretenimiento. No vendemos tus datos.",
+    "localData": "La cuenta, parejas, borradores e historial se quedan solo en este dispositivo.",
+    "noServer": "No hay almacenamiento en servidor: sin perfil en la nube, sin recordatorios de lectura y sin copia remota. Desinstalar la app borra los datos locales de este teléfono.",
+    "contact": "Preguntas: tonya1997vasilieva@gmail.com",
+    "openWeb": "Abrir política completa (URL)"
   },
   "music": {
     "title": "Sonido",
