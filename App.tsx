@@ -8,7 +8,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { I18nextProvider, useTranslation } from 'react-i18next';
 import { MatchBubbleProvider } from './src/components/game/MatchBubbles';
-import { BootSplash } from './src/components/ui/BootSplash';
+import { InitialSplash } from './src/components/ui/InitialSplash';
 import { AuthProvider, useAuth } from './src/context/AuthContext';
 import { MusicProvider } from './src/context/MusicContext';
 import { PrivacyProvider } from './src/context/PrivacyContext';
@@ -111,13 +111,26 @@ function MainNavigator() {
   );
 }
 
-function Root() {
-  const { user, ready } = useAuth();
-  const linking = useMemo(() => createLinking(user != null), [user]);
+function SplashGate({
+  i18nReady,
+  children,
+}: {
+  i18nReady: boolean;
+  children: React.ReactNode;
+}) {
+  const { ready } = useAuth();
+  const [gone, setGone] = useState(false);
 
-  if (!ready) {
-    return <BootSplash />;
+  if (!gone) {
+    return <InitialSplash ready={i18nReady && ready} onFinished={() => setGone(true)} />;
   }
+
+  return <>{children}</>;
+}
+
+function Root() {
+  const { user } = useAuth();
+  const linking = useMemo(() => createLinking(user != null), [user]);
 
   return (
     <NavigationContainer
@@ -148,29 +161,23 @@ export default function App() {
     ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.DEFAULT).catch(() => undefined);
   }, []);
 
-  if (!i18nReady) {
-    return (
-      <GestureHandlerRootView style={styles.fill}>
-        <BootSplash />
-      </GestureHandlerRootView>
-    );
-  }
-
   return (
     <GestureHandlerRootView style={styles.fill}>
-      <MatchBubbleProvider>
-        <SafeAreaProvider>
-          <I18nextProvider i18n={i18n}>
-            <AuthProvider>
-              <PrivacyProvider>
-                <MusicProvider>
-                  <Root />
-                </MusicProvider>
-              </PrivacyProvider>
-            </AuthProvider>
-          </I18nextProvider>
-        </SafeAreaProvider>
-      </MatchBubbleProvider>
+      <SafeAreaProvider>
+        <I18nextProvider i18n={i18n}>
+          <AuthProvider>
+            <SplashGate i18nReady={i18nReady}>
+              <MatchBubbleProvider>
+                <PrivacyProvider>
+                  <MusicProvider>
+                    <Root />
+                  </MusicProvider>
+                </PrivacyProvider>
+              </MatchBubbleProvider>
+            </SplashGate>
+          </AuthProvider>
+        </I18nextProvider>
+      </SafeAreaProvider>
     </GestureHandlerRootView>
   );
 }

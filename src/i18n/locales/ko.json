@@ -34,6 +34,17 @@
     "guest": "계정 없이 체험",
     "privacy": "데이터는 기기에만 남습니다. 서버 불필요."
   },
+  "initial": {
+    "tapForMusic": "누르면 음악이 시작돼",
+    "phases": ["패를 여는 중", "숫자를 섞는 중", "둘을 찾는 중", "거의 다 됐어"],
+    "hooks": [
+      "너무 자주 생각나는 사람, 있지?",
+      "숫자는 이미 이 마음이 기우는 쪽을 알아.",
+      "이름 하나. 날짜 하나. 답 하나.",
+      "그냥 넘기지 마. 지금 점쳐.",
+      "마음이 너보다 빨리 세고 있어."
+    ]
+  },
   "home": {
     "hello": "안녕하세요",
     "newFortune": "새 점",
@@ -198,6 +209,7 @@
   },
   "gallery": {
     "title": "UI Gallery",
+    "initial": "인트로 Initial",
     "lead": "Live catalog of shared app components.",
     "buttons": "Buttons",
     "primary": "Primary — main action",

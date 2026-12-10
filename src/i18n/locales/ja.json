@@ -34,6 +34,17 @@
     "guest": "登録なしで試す",
     "privacy": "データは端末内のみ。サーバー不要。"
   },
+  "initial": {
+    "tapForMusic": "タップで音楽スタート",
+    "phases": ["カードを開く", "数字を混ぜる", "ふたりを探す", "もうすぐ"],
+    "hooks": [
+      "考えすぎてしまう人、いる？",
+      "数字はもう、この関係の傾きを知っている。",
+      "名前ひとつ。日付ひとつ。答えひとつ。",
+      "流し見しないで。今、占って。",
+      "心は、あなたより早く数える。"
+    ]
+  },
   "home": {
     "hello": "こんにちは",
     "newFortune": "新しい占い",
@@ -198,6 +209,7 @@
   },
   "gallery": {
     "title": "UI Gallery",
+    "initial": "初期画面 Initial",
     "lead": "Live catalog of shared app components.",
     "buttons": "Buttons",
     "primary": "Primary — main action",

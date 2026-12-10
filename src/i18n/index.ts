@@ -36,20 +36,21 @@ function deviceLanguage(): AppLanguage {
   return 'ru';
 }
 
+const i18nReady = i18n.use(initReactI18next).init({
+  resources,
+  lng: deviceLanguage(),
+  fallbackLng: 'ru',
+  interpolation: { escapeValue: false },
+});
+
 export async function initI18n() {
+  await i18nReady;
   const saved = await AsyncStorage.getItem(LANG_KEY);
   const lng =
     saved && supportedLngs.includes(saved as AppLanguage)
       ? (saved as AppLanguage)
       : deviceLanguage();
-  if (!i18n.isInitialized) {
-    await i18n.use(initReactI18next).init({
-      resources,
-      lng,
-      fallbackLng: 'ru',
-      interpolation: { escapeValue: false },
-    });
-  } else {
+  if (i18n.language !== lng) {
     await i18n.changeLanguage(lng);
   }
 }

@@ -34,6 +34,17 @@
     "guest": "Probar sin cuenta",
     "privacy": "Los datos permanecen en el dispositivo, sin servidor."
   },
+  "initial": {
+    "tapForMusic": "Toca y arranca la música",
+    "phases": ["Abriendo la baraja", "Mezclando cifras", "Buscando vuestra pareja", "Casi listo"],
+    "hooks": [
+      "¿Hay alguien en quien piensas demasiado?",
+      "Los números ya saben hacia dónde se inclina.",
+      "Un nombre. Una fecha. Una respuesta.",
+      "No sigas de largo. Piénsalo.",
+      "El corazón cuenta más rápido que tú."
+    ]
+  },
   "home": {
     "hello": "Hola",
     "newFortune": "Nueva lectura",
@@ -200,6 +211,7 @@
   },
   "gallery": {
     "title": "UI Gallery",
+    "initial": "Pantalla Initial",
     "lead": "Live catalog of shared app components.",
     "buttons": "Buttons",
     "primary": "Primary — main action",

@@ -40,6 +40,17 @@
     "guest": "Try without an account",
     "privacy": "Data stays on this device. No server needed."
   },
+  "initial": {
+    "tapForMusic": "Tap and the music kicks in",
+    "phases": ["Opening the deck", "Shuffling the digits", "Looking for your pair", "Almost there"],
+    "hooks": [
+      "Someone you think about too often?",
+      "The numbers already know where this leans.",
+      "One name. One date. One answer.",
+      "Don't scroll past. Name them.",
+      "Your heart counts faster than you do."
+    ]
+  },
   "home": {
     "hello": "Hello",
     "blurb": "Pick a person and a date. See what is between you.",
@@ -220,6 +231,7 @@
   },
   "gallery": {
     "title": "UI Gallery",
+    "initial": "Initial splash",
     "lead": "Live catalog of shared app components.",
     "icons": "Icons",
     "iconButtons": "IconButton",

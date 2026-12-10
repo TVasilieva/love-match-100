@@ -1,5 +1,5 @@
 import React, { useLayoutEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
 import { DigitCell } from '../components/game/DigitCell';
@@ -21,6 +21,7 @@ import {
   IconStar,
   IconUndo,
 } from '../components/ui/Icons';
+import { InitialSplash } from '../components/ui/InitialSplash';
 import { Screen } from '../components/ui/Screen';
 import { SwitchRow } from '../components/ui/SwitchRow';
 import { TextField } from '../components/ui/TextField';
@@ -55,6 +56,7 @@ function stateLabel(t: (key: string) => string, state: string) {
 export default function GalleryScreen({ navigation }: Props) {
   const { t } = useTranslation();
   const [modal, setModal] = useState(false);
+  const [splash, setSplash] = useState(false);
   const [switchOn, setSwitchOn] = useState(true);
 
   useLayoutEffect(() => {
@@ -66,6 +68,10 @@ export default function GalleryScreen({ navigation }: Props) {
       <Text style={styles.lead}>{t('gallery.lead')}</Text>
 
       <Card>
+        <Button title={t('gallery.initial')} variant="secondary" onPress={() => setSplash(true)} />
+      </Card>
+
+      <Card style={styles.block}>
         <Text style={styles.sectionLabel}>{t('gallery.icons')}</Text>
         <View style={styles.iconRow}>
           {ICONS.map((icon) => (
@@ -209,6 +215,20 @@ export default function GalleryScreen({ navigation }: Props) {
         <Button title={t('gallery.showModal')} variant="secondary" onPress={() => setModal(true)} />
       </Card>
 
+      <Modal visible={splash} animationType="fade" onRequestClose={() => setSplash(false)} statusBarTranslucent>
+        <View style={styles.splashHost}>
+          <InitialSplash loop />
+          <Pressable
+            style={styles.splashClose}
+            onPress={() => setSplash(false)}
+            accessibilityRole="button"
+            accessibilityLabel={t('common.close')}
+          >
+            <Text style={styles.splashCloseText}>{t('common.close')}</Text>
+          </Pressable>
+        </View>
+      </Modal>
+
       <AppModal
         visible={modal}
         title={t('gallery.modalTitle')}
@@ -224,6 +244,25 @@ const styles = StyleSheet.create({
   lead: {
     ...typography.subtitle,
     marginBottom: spacing.lg,
+  },
+  splashHost: {
+    flex: 1,
+  },
+  splashClose: {
+    position: 'absolute',
+    top: 52,
+    right: 16,
+    zIndex: 2,
+    backgroundColor: colors.surface,
+    borderRadius: 999,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  splashCloseText: {
+    color: colors.lilacDeep,
+    fontWeight: '700',
   },
   sectionLabel: {
     ...typography.label,

@@ -34,6 +34,17 @@
     "guest": "免账户试用",
     "privacy": "数据留在本设备，无需服务器。"
   },
+  "initial": {
+    "tapForMusic": "点一下，音乐就响起来",
+    "phases": ["打开牌组", "洗着数字", "寻找你们的一对", "马上好"],
+    "hooks": [
+      "有一个你想得太多的人吗？",
+      "数字已经知道这段关系往哪边倒。",
+      "一个名字。一个日期。一个答案。",
+      "别滑过去。现在就占。",
+      "心比你算得更快。"
+    ]
+  },
   "home": {
     "hello": "你好",
     "newFortune": "新的占卜",
@@ -198,6 +209,7 @@
   },
   "gallery": {
     "title": "UI Gallery",
+    "initial": "开场 Initial",
     "lead": "Live catalog of shared app components.",
     "buttons": "Buttons",
     "primary": "Primary — main action",
