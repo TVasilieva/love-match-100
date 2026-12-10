@@ -1,4 +1,7 @@
-import { LinkingOptions } from '@react-navigation/native';
+import {
+  getStateFromPath as getStateFromPathDefault,
+  LinkingOptions,
+} from '@react-navigation/native';
 import * as Linking from 'expo-linking';
 import { RootParamList } from './types';
 
@@ -15,6 +18,7 @@ const authScreens: NonNullable<LinkingOptions<RootParamList>['config']> = {
     Welcome: '',
     SignIn: 'sign-in',
     SignUp: 'sign-up',
+    NotFound: 'not-found',
   },
 };
 
@@ -45,13 +49,27 @@ const appScreens: NonNullable<LinkingOptions<RootParamList>['config']> = {
     MusicSettings: 'music',
     PrivacyPolicy: 'privacy',
     HowToPlay: 'how-to',
+    NotFound: 'not-found',
   },
 };
 
 /** Browser / deep-link map. Auth and app stacks share prefixes but swap configs. */
 export function createLinking(signedIn: boolean): LinkingOptions<RootParamList> {
+  const config = signedIn ? appScreens : authScreens;
+  const root = signedIn ? 'Home' : 'Welcome';
+
   return {
     prefixes,
-    config: signedIn ? appScreens : authScreens,
+    config,
+    getStateFromPath(path, options) {
+      const state = getStateFromPathDefault(path, options);
+      if (state) {
+        return state;
+      }
+      return {
+        index: 1,
+        routes: [{ name: root }, { name: 'NotFound' }],
+      };
+    },
   };
 }

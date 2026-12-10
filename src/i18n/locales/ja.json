@@ -7,6 +7,11 @@
     "close": "閉じる",
     "back": "戻る"
   },
+  "notFound": {
+    "title": "ページが見つかりません",
+    "body": "このリンクはアプリ内のどこにもつながりません。",
+    "home": "ホームへ"
+  },
   "auth": {
     "signInTitle": "おかえりなさい",
     "signInSubtitle": "ログインして相手と履歴を保存。",

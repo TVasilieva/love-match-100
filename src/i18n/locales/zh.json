@@ -7,6 +7,11 @@
     "close": "关闭",
     "back": "返回"
   },
+  "notFound": {
+    "title": "找不到页面",
+    "body": "这个链接在应用里没有对应页面。",
+    "home": "回首页"
+  },
   "auth": {
     "signInTitle": "欢迎回来",
     "signInSubtitle": "登录以保存对象与历史记录。",

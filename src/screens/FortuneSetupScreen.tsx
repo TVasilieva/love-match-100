@@ -12,7 +12,7 @@ import { useMusic } from '../context/MusicContext';
 import { AppStackParamList } from '../navigation/types';
 import { usePersonFormSeed } from '../navigation/usePersonFormSeed';
 import { usePersonRoute } from '../navigation/usePersonRoute';
-import { useRedirectHomeWhen } from '../navigation/useRedirectHome';
+import { useRedirectNotFoundWhen } from '../navigation/useRedirectNotFound';
 import { scheduleFortuneReminders } from '../notifications/fortuneReminders';
 import { clearGameDraft } from '../storage/gameDraft';
 import {
@@ -43,7 +43,7 @@ export default function FortuneSetupScreen({ navigation, route }: Props) {
   const [people, setPeople] = useState<SavedPerson[]>([]);
   const [nameFocused, setNameFocused] = useState(false);
 
-  useRedirectHomeWhen(navigation, missing);
+  useRedirectNotFoundWhen(navigation, missing);
 
   useLayoutEffect(() => {
     navigation.setOptions({ title: t('fortuneSetup.title') });

@@ -25,7 +25,7 @@ import { useMusic } from '../context/MusicContext';
 import { useFortuneGame } from '../engine/useFortuneGame';
 import { readGameParams } from '../navigation/routeParams';
 import { AppStackParamList } from '../navigation/types';
-import { useRedirectHomeWhen } from '../navigation/useRedirectHome';
+import { useRedirectNotFoundWhen } from '../navigation/useRedirectNotFound';
 import { clearGameDraft, loadGameDraft, saveGameDraft } from '../storage/gameDraft';
 import { createId } from '../storage/store';
 import { colors, radii, spacing, typography } from '../theme';
@@ -68,7 +68,7 @@ export default function GameScreen({ navigation, route }: Props) {
   const gameRef = useRef(game);
   gameRef.current = game;
 
-  useRedirectHomeWhen(navigation, !valid);
+  useRedirectNotFoundWhen(navigation, !valid);
 
   const warmLine = useMemo(() => {
     const list = t('warmPhrases', { returnObjects: true }) as string[];

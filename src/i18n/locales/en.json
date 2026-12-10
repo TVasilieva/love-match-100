@@ -7,6 +7,11 @@
     "close": "Close",
     "back": "Back"
   },
+  "notFound": {
+    "title": "Page not found",
+    "body": "This link does not lead anywhere in the app.",
+    "home": "Go home"
+  },
   "auth": {
     "signInTitle": "Welcome back",
     "signInSubtitle": "Sign in to keep partners and history.",

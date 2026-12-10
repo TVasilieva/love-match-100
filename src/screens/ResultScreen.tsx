@@ -10,7 +10,7 @@ import { useAuth } from '../context/AuthContext';
 import { reduceMeaningCount } from '../engine/matching';
 import { readResultParams } from '../navigation/routeParams';
 import { AppStackParamList } from '../navigation/types';
-import { useRedirectHomeWhen } from '../navigation/useRedirectHome';
+import { useRedirectNotFoundWhen } from '../navigation/useRedirectNotFound';
 import { saveHistory } from '../storage/store';
 import { colors, radii, spacing, typography } from '../theme';
 
@@ -27,7 +27,7 @@ export default function ResultScreen({ navigation, route }: Props) {
   const extra = detailedMeanings[count];
   const reduced = remainingCount !== count;
 
-  useRedirectHomeWhen(navigation, !valid);
+  useRedirectNotFoundWhen(navigation, !valid);
 
   useLayoutEffect(() => {
     navigation.setOptions({ title: t('result.title') });

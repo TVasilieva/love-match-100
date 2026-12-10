@@ -19,6 +19,7 @@ import PrivacyPolicyScreen from './src/screens/PrivacyPolicyScreen';
 import GameScreen from './src/screens/GameScreen';
 import HomeScreen from './src/screens/HomeScreen';
 import HowToPlayScreen from './src/screens/HowToPlayScreen';
+import NotFoundScreen from './src/screens/NotFoundScreen';
 import PersonEditorScreen from './src/screens/PersonEditorScreen';
 import ProfileScreen from './src/screens/ProfileScreen';
 import ResultScreen from './src/screens/ResultScreen';
@@ -46,6 +47,7 @@ function AuthNavigator() {
       <AuthStack.Screen name="Welcome" component={WelcomeScreen} />
       <AuthStack.Screen name="SignIn" component={SignInScreen} />
       <AuthStack.Screen name="SignUp" component={SignUpScreen} />
+      <AuthStack.Screen name="NotFound" component={NotFoundScreen} />
     </AuthStack.Navigator>
   );
 }
@@ -95,6 +97,11 @@ function MainNavigator() {
         name="HowToPlay"
         component={HowToPlayScreen}
         options={{ title: t('tutorial.title') }}
+      />
+      <AppStack.Screen
+        name="NotFound"
+        component={NotFoundScreen}
+        options={{ title: t('notFound.title'), headerShown: false }}
       />
     </AppStack.Navigator>
   );

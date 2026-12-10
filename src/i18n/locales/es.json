@@ -7,6 +7,11 @@
     "close": "Cerrar",
     "back": "Atrás"
   },
+  "notFound": {
+    "title": "Página no encontrada",
+    "body": "Este enlace no lleva a ninguna parte de la app.",
+    "home": "Ir al inicio"
+  },
   "auth": {
     "signInTitle": "Bienvenida de nuevo",
     "signInSubtitle": "Inicia sesión para guardar parejas e historial.",

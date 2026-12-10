@@ -10,7 +10,7 @@ import { useAuth } from '../context/AuthContext';
 import { AppStackParamList } from '../navigation/types';
 import { usePersonFormSeed } from '../navigation/usePersonFormSeed';
 import { usePersonRoute } from '../navigation/usePersonRoute';
-import { useRedirectHomeWhen } from '../navigation/useRedirectHome';
+import { useRedirectNotFoundWhen } from '../navigation/useRedirectNotFound';
 import { deletePerson, savePerson, updatePerson } from '../storage/store';
 import { spacing, typography } from '../theme';
 import { validatePartner } from '../utils/validation';
@@ -25,7 +25,7 @@ export default function PersonEditorScreen({ navigation, route }: Props) {
   const { t } = useTranslation();
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  useRedirectHomeWhen(navigation, missing);
+  useRedirectNotFoundWhen(navigation, missing);
 
   useLayoutEffect(() => {
     navigation.setOptions({

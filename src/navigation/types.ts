@@ -2,6 +2,7 @@ export type AuthStackParamList = {
   Welcome: undefined;
   SignIn: undefined;
   SignUp: undefined;
+  NotFound: undefined;
 };
 
 export type AppStackParamList = {
@@ -24,6 +25,7 @@ export type AppStackParamList = {
   MusicSettings: undefined;
   PrivacyPolicy: undefined;
   HowToPlay: undefined;
+  NotFound: undefined;
 };
 
 /** Flat union used by NavigationContainer linking (only one stack is mounted). */
