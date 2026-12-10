@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
-"""Generate a short, clearly audible key-click WAV."""
+"""Generate one short UI click: a single fixed sine, no second tone."""
 import math
 import os
-import random
 import struct
 import wave
 
@@ -10,25 +9,18 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PATH = os.path.join(ROOT, "assets", "audio", "click.wav")
 
 SR = 44100
-DUR = 0.16
+DUR = 0.02
 N = int(SR * DUR)
+FREQ = 1800
 
 
 def main() -> None:
     frames: list[bytes] = []
     for i in range(N):
         t = i / SR
-        # Fast attack, audible body, short tail.
-        env = math.exp(-t * 22)
-        if t < 0.004:
-            env *= t / 0.004
-        sample = (
-            0.78 * math.sin(2 * math.pi * 980 * t)
-            + 0.42 * math.sin(2 * math.pi * 1470 * t)
-            + 0.22 * math.sin(2 * math.pi * 1960 * t)
-            + 0.10 * (random.random() * 2 - 1) * math.exp(-t * 40)
-        )
-        value = max(-1.0, min(1.0, sample * env))
+        env = (t / 0.001) if t < 0.001 else math.exp(-(t - 0.001) * 220)
+        sample = math.sin(2 * math.pi * FREQ * t) * env * 0.5
+        value = max(-1.0, min(1.0, sample))
         frames.append(struct.pack("<h", int(value * 32767)))
 
     with wave.open(PATH, "w") as wav:

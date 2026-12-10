@@ -165,7 +165,7 @@
   "validation": {
     "name": "名前：2文字以上",
     "nameMax": "名前は40文字以内",
-    "age": "年齢は6〜110",
+    "age": "年齢は10〜100",
     "dateFormat": "DD.MM.YYYY形式",
     "dateFuture": "未来の日付を選んでください",
     "dateFar": "日付は50年以内にしてください",

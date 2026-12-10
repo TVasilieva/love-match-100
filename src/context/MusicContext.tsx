@@ -114,24 +114,18 @@ function playWebClick(volume: number) {
     master.gain.value = Math.min(1, Math.max(0.45, volume));
     master.connect(ctx.destination);
 
-    const tones = [
-      { f: 1046.5, a: 0.7 },
-      { f: 1568.0, a: 0.38 },
-      { f: 2093.0, a: 0.18 },
-    ];
-    tones.forEach(({ f, a }) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'triangle';
-      osc.frequency.value = f;
-      gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.exponentialRampToValueAtTime(a, now + 0.008);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.12);
-      osc.connect(gain);
-      gain.connect(master);
-      osc.start(now);
-      osc.stop(now + 0.13);
-    });
+    // One fixed sine, gone in ~15ms. A falling second tone read as a laser shot.
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(1800, now);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.5, now + 0.001);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.016);
+    osc.connect(gain);
+    gain.connect(master);
+    osc.start(now);
+    osc.stop(now + 0.02);
   };
   if (ctx.state === 'suspended') {
     void ctx.resume().then(fire).catch(() => undefined);

@@ -15,7 +15,7 @@ type Props = {
 
 type BaseProps = Props & { underHeader: boolean };
 
-function ScreenBase({ children, scroll = true, withHeader = false, underHeader }: BaseProps) {
+function ScreenBase({ children, scroll = true, underHeader }: BaseProps) {
   const landscape = useLandscape();
   // Keep top edge so content never hides under status bar when the host
   // draws the scene under a stack header.
@@ -32,6 +32,9 @@ function ScreenBase({ children, scroll = true, withHeader = false, underHeader }
       contentContainerStyle={contentStyle}
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
+      // iOS: inset the scroll content instead of padding the whole screen.
+      // Padding left a tall pink gap above the number pad.
+      automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
     >
       {children}
     </ScrollView>
@@ -39,16 +42,18 @@ function ScreenBase({ children, scroll = true, withHeader = false, underHeader }
     <View style={[styles.fill, contentStyle]}>{children}</View>
   );
 
+  const avoidKeyboard = Platform.OS === 'ios' && !scroll;
+
   return (
     <LinearGradient colors={[colors.bgWarm, colors.bg, '#EFE6F7']} style={styles.fill}>
       <SafeAreaView style={styles.fill} edges={edges}>
-        <KeyboardAvoidingView
-          style={styles.fill}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          keyboardVerticalOffset={withHeader ? (landscape ? 48 : 64) : 0}
-        >
-          {body}
-        </KeyboardAvoidingView>
+        {avoidKeyboard ? (
+          <KeyboardAvoidingView style={styles.fill} behavior="padding">
+            {body}
+          </KeyboardAvoidingView>
+        ) : (
+          body
+        )}
       </SafeAreaView>
     </LinearGradient>
   );

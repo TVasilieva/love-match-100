@@ -25,13 +25,13 @@ export function usePersonFormSeed(
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [age, setAge] = useState('');
-  const [saveToo, setSaveToo] = useState(true);
+  const [saveToo, setSaveToo] = useState(false);
 
   if (sourceKey !== null && sourceKey !== loadedKey) {
     setLoadedKey(sourceKey);
     setName(person?.name ?? '');
     setAge(person ? String(person.age) : '');
-    setSaveToo(!person);
+    setSaveToo(false);
   }
 
   return {

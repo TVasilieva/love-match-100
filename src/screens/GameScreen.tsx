@@ -73,13 +73,14 @@ export default function GameScreen({ navigation, route }: Props) {
 
   useRedirectNotFoundWhen(navigation, !valid);
 
+  // Pick once per stage so the cloud height stays stable while crossing pairs.
   const warmLine = useMemo(() => {
     const list = t('warmPhrases', { returnObjects: true }) as string[];
     if (!Array.isArray(list) || list.length === 0) {
       return '';
     }
     return list[Math.floor(Math.random() * list.length)];
-  }, [game.remainingCount, game.stage, t]);
+  }, [game.stage, t]);
 
   const persistDraft = useCallback(async () => {
     const current = gameRef.current;

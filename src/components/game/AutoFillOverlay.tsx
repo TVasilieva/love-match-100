@@ -51,10 +51,6 @@ export function AutoFillOverlay({ visible, progress }: Props) {
     };
   }, [pulse, spin, visible]);
 
-  if (!visible) {
-    return null;
-  }
-
   const rotate = spin.interpolate({
     inputRange: [0, 1],
     outputRange: ['0deg', '360deg'],
@@ -69,6 +65,10 @@ export function AutoFillOverlay({ visible, progress }: Props) {
     }),
     [pct, pulse, rotate],
   );
+
+  if (!visible) {
+    return null;
+  }
 
   return (
     <View style={styles.overlay} pointerEvents="auto">

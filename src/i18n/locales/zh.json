@@ -165,7 +165,7 @@
   "validation": {
     "name": "姓名：字母，至少 2 个字符",
     "nameMax": "姓名最多 40 个字符",
-    "age": "年龄 6-110",
+    "age": "年龄 10-100",
     "dateFormat": "格式 DD.MM.YYYY",
     "dateFuture": "请选择将来的日期",
     "dateFar": "日期不能超过未来 50 年",

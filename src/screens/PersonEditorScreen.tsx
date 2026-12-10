@@ -86,9 +86,10 @@ export default function PersonEditorScreen({ navigation, route }: Props) {
         />
         <TextField
           label={t('fortuneSetup.age')}
-          keyboardType="numeric"
+          keyboardType="number-pad"
+          maxLength={3}
           value={form.age}
-          onChangeText={form.setAge}
+          onChangeText={(text) => form.setAge(text.replace(/\D/g, '').slice(0, 3))}
           error={mapError(errors.age)}
         />
         <Button title={t('personEditor.save')} onPress={onSave} />

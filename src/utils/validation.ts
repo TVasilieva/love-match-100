@@ -2,8 +2,8 @@ const NAME_MAX = 40;
 const PASSWORD_MIN = 6;
 const PASSWORD_MAX = 72;
 const EMAIL_MAX = 254;
-const AGE_MIN = 6;
-const AGE_MAX = 110;
+export const AGE_MIN = 10;
+export const AGE_MAX = 100;
 const DATE_HORIZON_YEARS = 50;
 const AUDIO_TITLE_MAX = 80;
 const AUDIO_MAX_BYTES = 20 * 1024 * 1024;
@@ -12,6 +12,10 @@ export const CUSTOM_TRACK_LIMIT = 20;
 const NAME_PATTERN = /^[A-Za-zА-Яа-яЁёІіЇїЄєҐґ'’\s-]+$/;
 const HAS_LETTER = /[A-Za-zА-Яа-яЁёІіЇїЄєҐґ]/;
 const AGE_DIGITS = /^\d{1,3}$/;
+
+export function isFortuneAge(age: number): boolean {
+  return Number.isInteger(age) && age >= AGE_MIN && age <= AGE_MAX;
+}
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const AUDIO_EXT = /\.(mp3|m4a|wav|aac|ogg)(?:\?.*)?$/i;
 const AUDIO_MIME = /^(audio\/(mpeg|mp4|x-m4a|wav|x-wav|aac|ogg|mp3)|application\/ogg)(\s*;.*)?$/i;
@@ -121,7 +125,7 @@ export function validatePartner(input: { name: string; age: string }) {
     errors.age = 'validation.age';
   } else {
     age = Number(ageRaw);
-    if (!Number.isInteger(age) || age < AGE_MIN || age > AGE_MAX) {
+    if (!isFortuneAge(age)) {
       errors.age = 'validation.age';
     }
   }

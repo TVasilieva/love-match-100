@@ -167,7 +167,7 @@
   "validation": {
     "name": "Nombre: letras, mínimo 2",
     "nameMax": "El nombre no puede superar 40 caracteres",
-    "age": "Edad entre 6 y 110",
+    "age": "Edad entre 10 y 100",
     "dateFormat": "Formato DD.MM.AAAA",
     "dateFuture": "Elige una fecha futura",
     "dateFar": "La fecha debe estar dentro de 50 años",

@@ -145,6 +145,16 @@ export async function getPerson(ownerId: string, personId: string) {
   return people.find((person) => person.ownerId === ownerId && person.id === personId) ?? null;
 }
 
+function samePartner(
+  left: { name: string; age: number },
+  right: { name: string; age: number },
+) {
+  return (
+    left.age === right.age &&
+    left.name.trim().toLowerCase() === right.name.trim().toLowerCase()
+  );
+}
+
 export async function savePerson(
   ownerId: string,
   input: { name: string; age: number },
@@ -154,6 +164,14 @@ export async function savePerson(
     throw new Error(firstError(checked.errors, 'Invalid person'));
   }
   const people = await readJson<SavedPerson[]>(KEYS.people, []);
+  const existing = people.find(
+    (person) =>
+      person.ownerId === ownerId &&
+      samePartner(person, { name: checked.name, age: checked.age }),
+  );
+  if (existing) {
+    return existing;
+  }
   const person: SavedPerson = {
     id: createId(),
     ownerId,
@@ -183,6 +201,15 @@ export async function updatePerson(person: SavedPerson) {
   );
   if (!exists) {
     throw new Error('Person not found');
+  }
+  const duplicate = people.some(
+    (item) =>
+      item.id !== cleaned.id &&
+      item.ownerId === cleaned.ownerId &&
+      samePartner(item, cleaned),
+  );
+  if (duplicate) {
+    return;
   }
   await writeJson(
     KEYS.people,

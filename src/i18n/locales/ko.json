@@ -165,7 +165,7 @@
   "validation": {
     "name": "이름: 글자 2자 이상",
     "nameMax": "이름은 40자 이하여야 합니다",
-    "age": "나이 6-110",
+    "age": "나이 10-100",
     "dateFormat": "DD.MM.YYYY 형식",
     "dateFuture": "미래 날짜를 선택하세요",
     "dateFar": "날짜는 50년 이내여야 합니다",

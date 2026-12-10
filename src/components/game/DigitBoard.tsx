@@ -1,5 +1,13 @@
-import React, { useMemo } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import React, { useEffect, useMemo, useRef } from 'react';
+import {
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { chunkRows } from '../../engine/digits';
 import { DigitCell as DigitCellModel } from '../../engine/matching';
@@ -7,6 +15,24 @@ import { colors, radii } from '../../theme';
 import { HoverPress, isHovered } from '../../theme/press';
 import { IconEye, IconStar } from '../ui/Icons';
 import { DigitCell } from './DigitCell';
+
+const GRID_PAD = 8;
+
+type Scrollable = {
+  scrollTo: (options: { x?: number; y?: number; animated?: boolean }) => void;
+};
+
+type Measurable = {
+  measureInWindow: (
+    callback: (x: number, y: number, width: number, height: number) => void,
+  ) => void;
+};
+
+type WebScrollNode = {
+  scrollTo: (options: { left?: number; top?: number; behavior?: string }) => void;
+  clientWidth?: number;
+  clientHeight?: number;
+};
 
 type Props = {
   cells: DigitCellModel[];
@@ -38,10 +64,14 @@ export function DigitBoard({
   const { width } = useWindowDimensions();
   const cellSize = compact ? 36 : width < 380 ? 40 : 44;
   const cellMargin = Math.max(2, Math.round(cellSize * 0.06));
+  const step = cellSize + cellMargin * 2;
   const showLetters = Boolean(columnLetters && columnLetters.length > 0);
-  // Explicit width so wide boards (50+ cols) overflow and scroll instead of shrinking.
+  const letterRowHeight = showLetters ? Math.max(28, Math.round(cellSize * 0.72)) + cellMargin * 2 + 4 : 0;
+  // Include grid padding so the last column is not clipped by the fixed width.
   const boardWidth =
-    columns * (cellSize + cellMargin * 2) + (onToggleLettersHidden ? cellSize + cellMargin * 2 : 0);
+    columns * step +
+    (onToggleLettersHidden ? step : 0) +
+    GRID_PAD * 2;
   const layout = useMemo(
     () =>
       StyleSheet.create({
@@ -62,6 +92,72 @@ export function DigitBoard({
     [boardWidth, cellMargin, cellSize],
   );
 
+  const hScrollRef = useRef<Scrollable | null>(null);
+  const vScrollRef = useRef<Scrollable | null>(null);
+  const webScrollRef = useRef<WebScrollNode | null>(null);
+  const viewportRef = useRef<Measurable | null>(null);
+  const hintedKey = cells
+    .filter((cell) => cell.hinted)
+    .map((cell) => cell.id)
+    .join('|');
+
+  useEffect(() => {
+    if (!hintedKey) {
+      return;
+    }
+    const hinted = cells.filter((cell) => cell.hinted);
+    if (hinted.length === 0) {
+      return;
+    }
+
+    let minCol = columns;
+    let maxCol = 0;
+    let minRow = rows.length;
+    let maxRow = 0;
+    hinted.forEach((cell) => {
+      const index = cells.findIndex((item) => item.id === cell.id);
+      if (index < 0) {
+        return;
+      }
+      const col = index % columns;
+      const row = Math.floor(index / columns);
+      minCol = Math.min(minCol, col);
+      maxCol = Math.max(maxCol, col);
+      minRow = Math.min(minRow, row);
+      maxRow = Math.max(maxRow, row);
+    });
+
+    const targetX = GRID_PAD + ((minCol + maxCol) / 2) * step + step / 2;
+    const targetY =
+      GRID_PAD + letterRowHeight + ((minRow + maxRow) / 2) * step + step / 2;
+
+    const scrollNative = (viewW: number, viewH: number) => {
+      const x = Math.max(0, targetX - viewW / 2);
+      const y = Math.max(0, targetY - viewH / 2);
+      hScrollRef.current?.scrollTo({ x, animated: true });
+      vScrollRef.current?.scrollTo({ y, animated: true });
+    };
+
+    const scrollWeb = (node: WebScrollNode, viewW: number, viewH: number) => {
+      const x = Math.max(0, targetX - viewW / 2);
+      const y = Math.max(0, targetY - viewH / 2);
+      node.scrollTo({ left: x, top: y, behavior: 'smooth' });
+    };
+
+    requestAnimationFrame(() => {
+      if (Platform.OS === 'web') {
+        const node = webScrollRef.current;
+        if (node && typeof node.scrollTo === 'function') {
+          scrollWeb(node, node.clientWidth || width, node.clientHeight || 240);
+        }
+        return;
+      }
+      viewportRef.current?.measureInWindow((_x, _y, viewW, viewH) => {
+        scrollNative(viewW || width, viewH || 240);
+      });
+    });
+  }, [cells, columns, hintedKey, letterRowHeight, rows.length, step, width]);
+
   const grid = (
     <View style={[layout.grid, styles.gridPad]}>
       {showLetters ? (
@@ -78,9 +174,9 @@ export function DigitBoard({
           {onToggleLettersHidden ? (
             <Pressable
               accessibilityRole="button"
-                    accessibilityLabel={
-                      lettersHidden ? t('privacy.showPartnerName') : t('privacy.hidePartnerName')
-                    }
+              accessibilityLabel={
+                lettersHidden ? t('privacy.showPartnerName') : t('privacy.hidePartnerName')
+              }
               onPress={onToggleLettersHidden}
               hitSlop={8}
               style={(state: HoverPress) => [
@@ -119,12 +215,28 @@ export function DigitBoard({
   );
 
   return (
-    <View style={[styles.viewport, !interactive && styles.dimmed]}>
+    <View
+      ref={(node) => {
+        viewportRef.current = node as Measurable | null;
+      }}
+      style={[styles.viewport, !interactive && styles.dimmed]}
+      collapsable={false}
+    >
       {Platform.OS === 'web' ? (
         // One overflow box scrolls both axes on Safari / Chrome (nested RN ScrollViews fight).
-        <View style={styles.webScroll}>{grid}</View>
+        <View
+          ref={(node) => {
+            webScrollRef.current = node as unknown as WebScrollNode | null;
+          }}
+          style={styles.webScroll}
+        >
+          {grid}
+        </View>
       ) : (
         <ScrollView
+          ref={(node) => {
+            hScrollRef.current = node as Scrollable | null;
+          }}
           horizontal
           nestedScrollEnabled
           directionalLockEnabled
@@ -135,6 +247,9 @@ export function DigitBoard({
           contentContainerStyle={styles.hContent}
         >
           <ScrollView
+            ref={(node) => {
+              vScrollRef.current = node as Scrollable | null;
+            }}
             nestedScrollEnabled
             directionalLockEnabled
             bounces
@@ -176,7 +291,7 @@ const styles = StyleSheet.create({
     flexGrow: 1,
   },
   gridPad: {
-    padding: 8,
+    padding: GRID_PAD,
     paddingBottom: 16,
   },
   row: {

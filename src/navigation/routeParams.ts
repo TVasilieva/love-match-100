@@ -1,3 +1,4 @@
+import { isFortuneAge } from '../utils/validation';
 import { AppStackParamList } from './types';
 
 export function readGameParams(params?: AppStackParamList['Game']) {
@@ -8,7 +9,7 @@ export function readGameParams(params?: AppStackParamList['Game']) {
     name,
     age,
     birthDate,
-    valid: Boolean(name && birthDate && Number.isFinite(age)),
+    valid: Boolean(name && birthDate && isFortuneAge(age)),
   };
 }
 
