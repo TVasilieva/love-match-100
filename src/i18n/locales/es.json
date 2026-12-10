@@ -7,6 +7,11 @@
     "close": "Cerrar",
     "back": "Atrás"
   },
+  "errorBoundary": {
+    "title": "Algo salió mal",
+    "body": "Esta pantalla tuvo un error inesperado. Puedes intentarlo de nuevo sin cerrar la app.",
+    "retry": "Intentar de nuevo"
+  },
   "notFound": {
     "title": "Página no encontrada",
     "body": "Este enlace no lleva a ninguna parte de la app.",

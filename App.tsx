@@ -29,6 +29,7 @@ import ResultScreen from './src/screens/ResultScreen';
 import SignInScreen from './src/screens/SignInScreen';
 import SignUpScreen from './src/screens/SignUpScreen';
 import WelcomeScreen from './src/screens/WelcomeScreen';
+import { ErrorBoundary } from './src/components/ui/ErrorBoundary';
 import { HeaderBack } from './src/components/ui/HeaderBack';
 import { clearFortuneReminders } from './src/notifications/fortuneReminders';
 import { colors } from './src/theme';
@@ -176,19 +177,23 @@ export default function App() {
   return (
     <GestureHandlerRootView style={styles.fill}>
       <SafeAreaProvider>
-        <I18nextProvider i18n={i18n}>
-          <AuthProvider>
-            <SplashGate i18nReady={i18nReady}>
-              <MatchBubbleProvider>
-                <PrivacyProvider>
-                  <MusicProvider>
-                    <Root />
-                  </MusicProvider>
-                </PrivacyProvider>
-              </MatchBubbleProvider>
-            </SplashGate>
-          </AuthProvider>
-        </I18nextProvider>
+        <ErrorBoundary name="root">
+          <I18nextProvider i18n={i18n}>
+            <AuthProvider>
+              <SplashGate i18nReady={i18nReady}>
+                <MatchBubbleProvider>
+                  <PrivacyProvider>
+                    <MusicProvider>
+                      <ErrorBoundary name="app">
+                        <Root />
+                      </ErrorBoundary>
+                    </MusicProvider>
+                  </PrivacyProvider>
+                </MatchBubbleProvider>
+              </SplashGate>
+            </AuthProvider>
+          </I18nextProvider>
+        </ErrorBoundary>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );

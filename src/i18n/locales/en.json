@@ -7,6 +7,11 @@
     "close": "Close",
     "back": "Back"
   },
+  "errorBoundary": {
+    "title": "Something went wrong",
+    "body": "This screen hit an unexpected error. You can try again without closing the app.",
+    "retry": "Try again"
+  },
   "notFound": {
     "title": "Page not found",
     "body": "This link does not lead anywhere in the app.",
