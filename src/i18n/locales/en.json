@@ -63,7 +63,7 @@
     "name": "Name",
     "age": "Age",
     "fortuneDate": "Reading date (in the future)",
-    "fortuneDatePlaceholder": "09/03/2027",
+    "fortuneDatePlaceholder": "03.09.2027",
     "savePartner": "Save partner details",
     "savePartnerHint": "For the next readings without retyping",
     "start": "Start reading"

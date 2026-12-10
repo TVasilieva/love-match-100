@@ -1,8 +1,9 @@
-import React, { useMemo } from 'react';
-import { Platform, Pressable, StyleSheet, Text, TextStyle, ViewStyle } from 'react-native';
+import React, { useEffect, useMemo, useRef } from 'react';
+import { Platform, Pressable, StyleSheet, Text, TextStyle, View, ViewStyle } from 'react-native';
 import { useMusic } from '../../context/MusicContext';
 import { colors, radii } from '../../theme';
 import { HoverPress, isHovered } from '../../theme/press';
+import { useSpawnMatchBubbles } from './MatchBubbles';
 
 export type DigitCellForceState =
   | 'default'
@@ -36,6 +37,13 @@ export function DigitCell({
   onPress,
 }: Props) {
   const { playKeyClick } = useMusic();
+  const spawnBubbles = useSpawnMatchBubbles();
+  const spawnBubblesRef = useRef(spawnBubbles);
+  spawnBubblesRef.current = spawnBubbles;
+  const cellRef = useRef<{
+    measureInWindow?: (callback: (x: number, y: number, width: number, height: number) => void) => void;
+    getBoundingClientRect?: () => { x: number; y: number; width: number; height: number };
+  } | null>(null);
   const fontSize = size >= 42 ? 18 : size >= 36 ? 15 : 13;
   const layout = useMemo(
     () =>
@@ -75,6 +83,37 @@ export function DigitCell({
     };
     return style;
   }, [fontSize, showCrossed, textColor]);
+  const crossedBefore = useRef(showCrossed);
+  useEffect(() => {
+    const becameCrossed = showCrossed && !crossedBefore.current;
+    crossedBefore.current = showCrossed;
+    if (!becameCrossed || forceState) {
+      return;
+    }
+    const node = cellRef.current;
+    const emit = (x: number, y: number, width: number, height: number) => {
+      if (width < 1 || height < 1) {
+        return;
+      }
+      spawnBubblesRef.current(x + width / 2, y + height / 2);
+    };
+    const measure = () => {
+      if (node?.measureInWindow) {
+        node.measureInWindow(emit);
+        return;
+      }
+      const rect = node?.getBoundingClientRect?.();
+      if (rect) {
+        emit(rect.x, rect.y, rect.width, rect.height);
+      }
+    };
+    if (Platform.OS === 'web') {
+      requestAnimationFrame(() => requestAnimationFrame(measure));
+    } else {
+      measure();
+    }
+  }, [forceState, showCrossed]);
+
   const webButtonStyle = useMemo(() => {
     if (Platform.OS !== 'web') {
       return null;
@@ -87,6 +126,13 @@ export function DigitCell({
   }, [textColor]);
 
   return (
+    <View
+      ref={(node) => {
+        cellRef.current = node as typeof cellRef.current;
+      }}
+      collapsable={false}
+      style={layout.box}
+    >
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ selected: showSelected, disabled: showCrossed || showDisabled }}
@@ -112,7 +158,7 @@ export function DigitCell({
           : state.pressed && !showCrossed && !showDisabled;
         return [
           styles.cell,
-          layout.box,
+          styles.fill,
           showHinted && styles.highlight,
           showSelected && styles.selected,
           showCrossed && styles.crossed,
@@ -127,11 +173,17 @@ export function DigitCell({
         {value}
       </Text>
     </Pressable>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  fill: {
+    flex: 1,
+    alignSelf: 'stretch',
+  },
   cell: {
+    flex: 1,
     borderRadius: radii.sm,
     backgroundColor: colors.cell,
     borderWidth: 1,

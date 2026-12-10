@@ -7,6 +7,7 @@ import * as ScreenOrientation from 'expo-screen-orientation';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { I18nextProvider, useTranslation } from 'react-i18next';
+import { MatchBubbleProvider } from './src/components/game/MatchBubbles';
 import { BootSplash } from './src/components/ui/BootSplash';
 import { AuthProvider, useAuth } from './src/context/AuthContext';
 import { MusicProvider } from './src/context/MusicContext';
@@ -157,17 +158,19 @@ export default function App() {
 
   return (
     <GestureHandlerRootView style={styles.fill}>
-      <SafeAreaProvider>
-        <I18nextProvider i18n={i18n}>
-          <AuthProvider>
-            <PrivacyProvider>
-              <MusicProvider>
-                <Root />
-              </MusicProvider>
-            </PrivacyProvider>
-          </AuthProvider>
-        </I18nextProvider>
-      </SafeAreaProvider>
+      <MatchBubbleProvider>
+        <SafeAreaProvider>
+          <I18nextProvider i18n={i18n}>
+            <AuthProvider>
+              <PrivacyProvider>
+                <MusicProvider>
+                  <Root />
+                </MusicProvider>
+              </PrivacyProvider>
+            </AuthProvider>
+          </I18nextProvider>
+        </SafeAreaProvider>
+      </MatchBubbleProvider>
     </GestureHandlerRootView>
   );
 }
