@@ -96,6 +96,19 @@ export function firstMatch(cells: DigitCell[]): [DigitCell, DigitCell] | null {
   return matches[0] ?? null;
 }
 
+/** Live cells that can legally cross with `cellId`. */
+export function partnerIdsFor(cells: DigitCell[], cellId: string): string[] {
+  const ids: string[] = [];
+  for (const [a, b] of findMatches(cells)) {
+    if (a.id === cellId) {
+      ids.push(b.id);
+    } else if (b.id === cellId) {
+      ids.push(a.id);
+    }
+  }
+  return ids;
+}
+
 export function reduceMeaningCount(count: number): number {
   let value = count;
   while (value > 27) {

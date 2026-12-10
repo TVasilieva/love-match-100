@@ -114,6 +114,8 @@
     "noMoves": "둘 수가 없어요. 다음으로 갈 수 있어요.",
     "rulesShort": "같거나 합이 10: 이웃, 건너뛰기, 열, 끝.",
     "hint": "힌트",
+    "hintNoPartner": "이 숫자는 둘 수 없어요.",
+    "undoSelection": "선택 해제",
     "autoOnce": "한 쌍",
     "autoOnceHint": "규칙에 맞는 쌍 하나를 찾아 지웁니다.",
     "autoAll": "단계의 모든 쌍",

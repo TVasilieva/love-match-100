@@ -114,6 +114,8 @@
     "noMoves": "没有可走的步了。可以继续。",
     "rulesShort": "相同或相加为 10：相邻、隔格、列、两端。",
     "hint": "提示",
+    "hintNoPartner": "这个数字没有可配对的步。",
+    "undoSelection": "取消选择",
     "autoOnce": "一对",
     "autoOnceHint": "自动找出一对合法数字并划掉。",
     "autoAll": "本阶段全部",

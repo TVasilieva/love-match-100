@@ -60,6 +60,7 @@ export default function GameScreen({ navigation, route }: Props) {
   const [leaveOpen, setLeaveOpen] = useState(false);
   const [resetOpen, setResetOpen] = useState(false);
   const [highlightNext, setHighlightNext] = useState(false);
+  const [noPartnerHint, setNoPartnerHint] = useState(false);
   const displayName = displayPartnerName(name, privacy.hidePartnerName);
   const nextPulse = useRef(new Animated.Value(1)).current;
   const nextPulseStyle = useMemo(() => ({ transform: [{ scale: nextPulse }] }), [nextPulse]);
@@ -269,16 +270,39 @@ export default function GameScreen({ navigation, route }: Props) {
     return () => loop.stop();
   }, [highlightNext, nextPulse]);
 
+  const hasSelection = game.cells.some((cell) => cell.selected && !cell.crossed);
+
   const onHint = () => {
     if (game.busy) {
       return;
     }
     if (movesLocked) {
+      setNoPartnerHint(false);
       setHighlightNext(true);
       return;
     }
     setHighlightNext(false);
-    game.hint();
+    const outcome = game.hint();
+    setNoPartnerHint(outcome === 'no-partner');
+    if (outcome === 'no-moves') {
+      setHighlightNext(true);
+    }
+  };
+
+  useEffect(() => {
+    if (!hasSelection) {
+      setNoPartnerHint(false);
+    }
+  }, [hasSelection]);
+
+  const onUndo = () => {
+    setNoPartnerHint(false);
+    game.undo();
+  };
+
+  const onCell = (id: string) => {
+    setNoPartnerHint(false);
+    game.selectCell(id);
   };
 
   const onNextLine = () => {
@@ -291,8 +315,8 @@ export default function GameScreen({ navigation, route }: Props) {
       <View style={[styles.row, landscape && styles.rowLandscape]}>
         <IconButton
           variant="toolbar"
-          accessibilityLabel={t('game.undo')}
-          onPress={game.undo}
+          accessibilityLabel={hasSelection ? t('game.undoSelection') : t('game.undo')}
+          onPress={onUndo}
           disabled={!game.canUndo || game.busy}
         >
           <IconUndo size={22} color={colors.primaryDark} />
@@ -398,6 +422,10 @@ export default function GameScreen({ navigation, route }: Props) {
               <View style={styles.noticeCloud}>
                 <Text style={styles.notice}>{t('game.noMoves')}</Text>
               </View>
+            ) : noPartnerHint ? (
+              <View style={styles.noticeCloud}>
+                <Text style={styles.notice}>{t('game.hintNoPartner')}</Text>
+              </View>
             ) : (
               <Text style={styles.rules} numberOfLines={landscape ? 1 : 2}>
                 {t('game.rulesShort')}
@@ -418,7 +446,7 @@ export default function GameScreen({ navigation, route }: Props) {
                   ? () => void privacy.setHidePartnerName(!privacy.hidePartnerName)
                   : undefined
               }
-              onPress={game.selectCell}
+              onPress={onCell}
             />
           </View>
         </View>
@@ -443,6 +471,7 @@ export default function GameScreen({ navigation, route }: Props) {
         onCancel={() => setResetOpen(false)}
         onConfirm={() => {
           setResetOpen(false);
+          setNoPartnerHint(false);
           void enqueueDraft(() => clearGameDraft());
           game.start({ name, age, birthDate: new Date(birthDate) });
         }}

@@ -114,6 +114,8 @@
     "noMoves": "手がありません。次へ進めます。",
     "rulesShort": "同じか10になるペア：隣、飛び、列、端。",
     "hint": "ヒント",
+    "hintNoPartner": "この数字には手がありません。",
+    "undoSelection": "選択を解除",
     "autoOnce": "1ペア",
     "autoOnceHint": "有効なペアを1つ見つけて消します。",
     "autoAll": "この段階すべて",

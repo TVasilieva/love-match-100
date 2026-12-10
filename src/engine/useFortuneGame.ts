@@ -7,7 +7,10 @@ import {
   findMatches,
   firstMatch,
   liveCells,
+  partnerIdsFor,
 } from './matching';
+
+export type HintOutcome = 'shown' | 'no-partner' | 'no-moves';
 
 export type FortuneInput = {
   name: string;
@@ -132,12 +135,17 @@ export function useFortuneGame() {
   }, []);
 
   const applySnapshot = useCallback((snap: GameSnapshot) => {
-    setCells(cloneCells(snap.cells));
+    const next = cloneCells(snap.cells).map((cell) => ({
+      ...cell,
+      selected: false,
+      hinted: false,
+    }));
+    setCells(next);
     setStage(snap.stage);
     setColumns(snap.columns);
     setNameWidth(Boolean(snap.nameWidth));
     setComplete(false);
-    setNoMoves(findMatches(snap.cells).length === 0);
+    setNoMoves(findMatches(next).length === 0);
   }, []);
 
   const selectCell = useCallback((cellId: string) => {
@@ -185,15 +193,33 @@ export function useFortuneGame() {
     });
   }, [columns, nameWidth, pushHistory, stage]);
 
-  const hint = useCallback(() => {
+  const hint = useCallback((): HintOutcome => {
     if (busyRef.current) {
-      return;
+      return 'no-moves';
     }
-    const pair = firstMatch(cells);
-    if (!pair) {
+    const selected = cells.find((cell) => cell.selected && !cell.crossed);
+    if (selected) {
+      const partnerIds = partnerIdsFor(cells, selected.id);
+      if (partnerIds.length === 0) {
+        setCells((prev) => prev.map((cell) => ({ ...cell, hinted: false })));
+        return 'no-partner';
+      }
+      const partnerSet = new Set(partnerIds);
+      setCells((prev) =>
+        prev.map((cell) => ({
+          ...cell,
+          hinted: partnerSet.has(cell.id),
+          selected: cell.id === selected.id,
+        })),
+      );
+      return 'shown';
+    }
+    const matches = findMatches(cells);
+    if (matches.length === 0) {
       setNoMoves(true);
-      return;
+      return 'no-moves';
     }
+    const pair = matches[Math.floor(Math.random() * matches.length)];
     const [a, b] = pair;
     setCells((prev) =>
       prev.map((cell) => ({
@@ -202,6 +228,7 @@ export function useFortuneGame() {
         selected: false,
       })),
     );
+    return 'shown';
   }, [cells]);
 
   const autoFillOnce = useCallback(() => {
@@ -328,6 +355,14 @@ export function useFortuneGame() {
     if (busyRef.current) {
       return;
     }
+    if (snapshotRef.current.cells.some((cell) => cell.selected && !cell.crossed)) {
+      setCells((prev) => {
+        const cleared = prev.map((cell) => ({ ...cell, selected: false, hinted: false }));
+        snapshotRef.current = { ...snapshotRef.current, cells: cleared };
+        return cleared;
+      });
+      return;
+    }
     setHistory((prev) => {
       const last = prev[prev.length - 1];
       if (!last) {
@@ -418,7 +453,7 @@ export function useFortuneGame() {
     noMoves,
     busy,
     busyProgress,
-    canUndo: history.length > 0 && !busy,
+    canUndo: (history.length > 0 || cells.some((cell) => cell.selected && !cell.crossed)) && !busy,
     canRedo: future.length > 0 && !busy,
     start,
     restore,

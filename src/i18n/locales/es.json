@@ -116,6 +116,8 @@
     "noMoves": "No quedan jugadas. Puedes seguir.",
     "rulesShort": "Pares iguales o que sumen 10: vecinos, cruzados, columnas, extremos.",
     "hint": "Pista",
+    "hintNoPartner": "Este dígito no tiene jugada.",
+    "undoSelection": "Quitar la selección",
     "autoOnce": "Un par",
     "autoOnceHint": "El juego encuentra un par válido y lo tacha por ti.",
     "autoAll": "Todos los pares",

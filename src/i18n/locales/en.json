@@ -136,6 +136,8 @@
     "noMoves": "No moves left. You can go next.",
     "rulesShort": "Pairs: equal digits or sum to 10. Neighbors, through crossed, column, edges.",
     "hint": "Hint",
+    "hintNoPartner": "This digit has no move.",
+    "undoSelection": "Clear selection",
     "autoOnce": "One pair",
     "autoOnceHint": "The game finds one valid pair and crosses it for you.",
     "autoAll": "All pairs this stage",
