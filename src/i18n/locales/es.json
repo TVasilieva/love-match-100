@@ -69,6 +69,11 @@
     "deleteConfirmTitle": "¿Eliminar ficha?",
     "deleteConfirmBody": "Desaparecerá de la lista."
   },
+  "privacy": {
+    "hidePartnerName": "Ocultar nombre de la pareja",
+    "showPartnerName": "Mostrar nombre de la pareja",
+    "hidePartnerNameHint": "En el tablero y las listas el nombre se muestra con estrellas. En el resultado se ve el nombre real."
+  },
   "profile": {
     "title": "Perfil",
     "displayName": "Nombre en la app",

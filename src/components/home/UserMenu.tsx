@@ -5,14 +5,16 @@ import {
   Modal,
   Pressable,
   StyleSheet,
+  Switch,
   Text,
   View,
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { LanguagePicker } from '../i18n/LanguagePicker';
 import { HeaderIconButton } from '../ui/HeaderIconButton';
-import { IconClose, IconSpeaker } from '../ui/Icons';
+import { IconClose, IconEye, IconSpeaker } from '../ui/Icons';
 import { useMusic } from '../../context/MusicContext';
+import { usePrivacy } from '../../context/PrivacyContext';
 import { colors, radii, spacing, typography } from '../../theme';
 import { HoverPress, isHovered } from '../../theme/press';
 
@@ -25,9 +27,12 @@ type Props = {
 
 const DRAWER_WIDTH = Math.min(320, Dimensions.get('window').width * 0.86);
 
+const OFF_TRACK = '#D4C8D0';
+
 export function UserMenu({ userInitial, onOpenProfile, onOpenMusic, onOpenHowTo }: Props) {
   const { t } = useTranslation();
   const music = useMusic();
+  const privacy = usePrivacy();
   const [open, setOpen] = useState(false);
   const slide = useRef(new Animated.Value(DRAWER_WIDTH)).current;
   const drawerMotion = useMemo(
@@ -106,6 +111,28 @@ export function UserMenu({ userInitial, onOpenProfile, onOpenMusic, onOpenHowTo 
 
             <View style={styles.item}>
               <LanguagePicker variant="row" />
+            </View>
+
+            <View style={styles.privacyBlock}>
+              <View style={styles.privacyRow}>
+                <IconEye
+                  size={20}
+                  color={colors.primaryDark}
+                  off={privacy.hidePartnerName}
+                />
+                <Text style={styles.privacyLabel}>{t('privacy.hidePartnerName')}</Text>
+                <Switch
+                  value={privacy.hidePartnerName}
+                  onValueChange={(value) => {
+                    music.playKeyClick();
+                    void privacy.setHidePartnerName(value);
+                  }}
+                  trackColor={{ false: OFF_TRACK, true: colors.primary }}
+                  thumbColor="#FFFFFF"
+                  ios_backgroundColor={OFF_TRACK}
+                />
+              </View>
+              <Text style={styles.privacyHint}>{t('privacy.hidePartnerNameHint')}</Text>
             </View>
 
             <Pressable
@@ -206,5 +233,28 @@ const styles = StyleSheet.create({
     fontSize: 22,
     color: colors.primaryDark,
     fontWeight: '700',
+  },
+  privacyBlock: {
+    paddingVertical: 10,
+    paddingHorizontal: 10,
+    borderRadius: radii.md,
+    gap: 6,
+  },
+  privacyRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  privacyLabel: {
+    ...typography.body,
+    fontWeight: '600',
+    flex: 1,
+    minWidth: 0,
+  },
+  privacyHint: {
+    ...typography.subtitle,
+    fontSize: 13,
+    lineHeight: 18,
+    paddingLeft: 30,
   },
 });

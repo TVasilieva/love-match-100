@@ -10,6 +10,7 @@ import { I18nextProvider, useTranslation } from 'react-i18next';
 import { BootSplash } from './src/components/ui/BootSplash';
 import { AuthProvider, useAuth } from './src/context/AuthContext';
 import { MusicProvider } from './src/context/MusicContext';
+import { PrivacyProvider } from './src/context/PrivacyContext';
 import i18n, { initI18n } from './src/i18n';
 import { createLinking } from './src/navigation/linking';
 import { AppStackParamList, AuthStackParamList } from './src/navigation/types';
@@ -159,9 +160,11 @@ export default function App() {
       <SafeAreaProvider>
         <I18nextProvider i18n={i18n}>
           <AuthProvider>
-            <MusicProvider>
-              <Root />
-            </MusicProvider>
+            <PrivacyProvider>
+              <MusicProvider>
+                <Root />
+              </MusicProvider>
+            </PrivacyProvider>
           </AuthProvider>
         </I18nextProvider>
       </SafeAreaProvider>

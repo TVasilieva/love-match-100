@@ -78,9 +78,9 @@ export function DigitBoard({
           {onToggleLettersHidden ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={
-                lettersHidden ? t('game.showNameLetters') : t('game.hideNameLetters')
-              }
+                    accessibilityLabel={
+                      lettersHidden ? t('privacy.showPartnerName') : t('privacy.hidePartnerName')
+                    }
               onPress={onToggleLettersHidden}
               hitSlop={8}
               style={(state: HoverPress) => [

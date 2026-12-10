@@ -77,6 +77,11 @@
     "deleteConfirmTitle": "Удалить карточку?",
     "deleteConfirmBody": "Партнёр исчезнет из списка."
   },
+  "privacy": {
+    "hidePartnerName": "Скрывать имя партнёра",
+    "showPartnerName": "Показать имя партнёра",
+    "hidePartnerNameHint": "На поле и в списках имя заменяется звёздочками. В результате гадания имя снова видно."
+  },
   "profile": {
     "title": "Профиль",
     "displayName": "Как вас показывать в приложении",

@@ -12,6 +12,7 @@ import { IconEdit, IconPlay } from '../components/ui/Icons';
 import { Screen } from '../components/ui/Screen';
 import { useAuth } from '../context/AuthContext';
 import { useMusic } from '../context/MusicContext';
+import { usePrivacy } from '../context/PrivacyContext';
 import { useLandscape } from '../hooks/useLandscape';
 import { AppStackParamList } from '../navigation/types';
 import { loadGameDraft, GameDraft } from '../storage/gameDraft';
@@ -20,6 +21,7 @@ import { shouldShowHowToPlay } from '../storage/tutorial';
 import { FortuneRecord, SavedPerson } from '../storage/types';
 import { colors, radii, spacing, typography } from '../theme';
 import { HoverPress, isHovered } from '../theme/press';
+import { displayPartnerName } from '../utils/maskName';
 import { formatBirthDate } from '../utils/validation';
 
 type Props = NativeStackScreenProps<AppStackParamList, 'Home'>;
@@ -41,8 +43,10 @@ function formatDateTime(iso: string, locale: string) {
 export default function HomeScreen({ navigation }: Props) {
   const { user } = useAuth();
   const { playKeyClick } = useMusic();
+  const privacy = usePrivacy();
   const { t, i18n } = useTranslation();
   const landscape = useLandscape();
+  const hideNames = privacy.hidePartnerName;
   const [people, setPeople] = useState<SavedPerson[]>([]);
   const [history, setHistory] = useState<FortuneRecord[]>([]);
   const [draft, setDraft] = useState<GameDraft | null>(null);
@@ -93,6 +97,8 @@ export default function HomeScreen({ navigation }: Props) {
     return lines.filter(Boolean).join('\n\n');
   }, [i18n.language, selected, t]);
 
+  const partnerLabel = (raw: string) => displayPartnerName(raw, hideNames);
+
   return (
     <Screen>
       <LinearGradient colors={[colors.bgWarm, colors.bg]} style={styles.hero}>
@@ -116,7 +122,7 @@ export default function HomeScreen({ navigation }: Props) {
       <View style={[styles.actions, landscape && styles.actionsLandscape]}>
         {draft ? (
           <Button
-            title={t('home.continueFortune', { name: draft.name })}
+            title={t('home.continueFortune', { name: partnerLabel(draft.name) })}
             onPress={() =>
               navigation.navigate('Game', {
                 name: draft.name,
@@ -151,7 +157,7 @@ export default function HomeScreen({ navigation }: Props) {
             people.map((person) => (
               <View key={person.id} style={styles.person}>
                 <View style={styles.personMain}>
-                  <Text style={styles.personName}>{person.name}</Text>
+                  <Text style={styles.personName}>{partnerLabel(person.name)}</Text>
                   <Text style={styles.personAge}>
                     {person.age} {t('home.years')}
                   </Text>
@@ -214,8 +220,8 @@ export default function HomeScreen({ navigation }: Props) {
               >
                 <Text style={styles.personName}>
                   {item.personAge != null
-                    ? `${item.personName}, ${item.personAge} ${t('home.years')}`
-                    : item.personName}
+                    ? `${partnerLabel(item.personName)}, ${item.personAge} ${t('home.years')}`
+                    : partnerLabel(item.personName)}
                 </Text>
                 <Text style={styles.historyLabel}>{item.label}</Text>
                 {item.meaningText ? (
@@ -246,8 +252,8 @@ export default function HomeScreen({ navigation }: Props) {
         title={
           selected
             ? selected.personAge != null
-              ? `${selected.personName}, ${selected.personAge} ${t('home.years')}`
-              : selected.personName
+              ? `${partnerLabel(selected.personName)}, ${selected.personAge} ${t('home.years')}`
+              : partnerLabel(selected.personName)
             : ''
         }
         message={detailMessage}

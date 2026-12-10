@@ -77,6 +77,11 @@
     "deleteConfirmTitle": "Видалити картку?",
     "deleteConfirmBody": "Партнер зникне зі списку."
   },
+  "privacy": {
+    "hidePartnerName": "Ховати ім’я партнера",
+    "showPartnerName": "Показати ім’я партнера",
+    "hidePartnerNameHint": "На полі та в списках ім’я замінюється зірочками. У результаті ворожіння ім’я знову видно."
+  },
   "profile": {
     "title": "Профіль",
     "displayName": "Ім’я в застосунку",

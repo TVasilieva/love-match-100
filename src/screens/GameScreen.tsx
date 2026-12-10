@@ -18,8 +18,9 @@ import { DigitBoard } from '../components/game/DigitBoard';
 import { AppModal } from '../components/ui/AppModal';
 import { Button } from '../components/ui/Button';
 import { IconButton } from '../components/ui/IconButton';
-import { IconForward, IconHint, IconMore, IconUndo } from '../components/ui/Icons';
+import { IconEye, IconForward, IconHint, IconMore, IconUndo } from '../components/ui/Icons';
 import { useMusic } from '../context/MusicContext';
+import { usePrivacy } from '../context/PrivacyContext';
 import { useFortuneGame } from '../engine/useFortuneGame';
 import { useLandscape } from '../hooks/useLandscape';
 import { readGameParams } from '../navigation/routeParams';
@@ -30,6 +31,7 @@ import { createId } from '../storage/store';
 import { colors, radii, spacing, typography } from '../theme';
 import { HoverPress, isHovered } from '../theme/press';
 import { createSerialQueue } from '../utils/serialQueue';
+import { displayPartnerName } from '../utils/maskName';
 
 type Props = NativeStackScreenProps<AppStackParamList, 'Game'>;
 
@@ -52,12 +54,13 @@ export default function GameScreen({ navigation, route }: Props) {
   const { name, age, birthDate, valid } = readGameParams(route.params);
   const { t } = useTranslation();
   const { playKeyClick } = useMusic();
+  const privacy = usePrivacy();
   const game = useFortuneGame();
   const landscape = useLandscape();
   const [leaveOpen, setLeaveOpen] = useState(false);
   const [resetOpen, setResetOpen] = useState(false);
   const [highlightNext, setHighlightNext] = useState(false);
-  const [lettersHidden, setLettersHidden] = useState(false);
+  const displayName = displayPartnerName(name, privacy.hidePartnerName);
   const nextPulse = useRef(new Animated.Value(1)).current;
   const nextPulseStyle = useMemo(() => ({ transform: [{ scale: nextPulse }] }), [nextPulse]);
   const allowLeave = useRef(false);
@@ -119,7 +122,6 @@ export default function GameScreen({ navigation, route }: Props) {
         });
         return;
       }
-      setLettersHidden(false);
       game.start({ name, age, birthDate: new Date(birthDate) });
     })();
   }, [age, birthDate, name, valid]);
@@ -361,9 +363,31 @@ export default function GameScreen({ navigation, route }: Props) {
           <View style={[styles.top, landscape && styles.topLandscape]}>
             <View style={styles.metaCloud}>
               <Text style={styles.metaText} numberOfLines={1}>
-                {lettersHidden && game.nameWidth ? '★★★★' : name} · {t('game.stage')}{' '}
-                {game.stage}
+                {displayName} · {t('game.stage')} {game.stage}
               </Text>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={
+                  privacy.hidePartnerName
+                    ? t('privacy.showPartnerName')
+                    : t('privacy.hidePartnerName')
+                }
+                hitSlop={8}
+                onPress={() => {
+                  playKeyClick();
+                  void privacy.setHidePartnerName(!privacy.hidePartnerName);
+                }}
+                style={(state: HoverPress) => [
+                  styles.metaEye,
+                  isHovered(state) && styles.metaEyeHover,
+                ]}
+              >
+                <IconEye
+                  size={18}
+                  color={colors.primaryDark}
+                  off={privacy.hidePartnerName}
+                />
+              </Pressable>
             </View>
             {!landscape && warmLine ? (
               <View style={styles.warmCloud}>
@@ -388,9 +412,11 @@ export default function GameScreen({ navigation, route }: Props) {
               compact={landscape || game.columns > 20}
               interactive={!game.busy && !movesLocked}
               columnLetters={game.columnLetters}
-              lettersHidden={lettersHidden}
+              lettersHidden={privacy.hidePartnerName}
               onToggleLettersHidden={
-                game.nameWidth ? () => setLettersHidden((value) => !value) : undefined
+                game.nameWidth
+                  ? () => void privacy.setHidePartnerName(!privacy.hidePartnerName)
+                  : undefined
               }
               onPress={game.selectCell}
             />
@@ -461,17 +487,31 @@ const styles = StyleSheet.create({
   },
   metaCloud: {
     alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
     backgroundColor: colors.primarySoft,
     borderRadius: radii.pill,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    gap: 2,
+    paddingLeft: 14,
+    paddingRight: 6,
+    paddingVertical: 6,
+    gap: 6,
     maxWidth: '100%',
   },
   metaText: {
     fontSize: 15,
     fontWeight: '700',
     color: colors.primaryDark,
+    flexShrink: 1,
+  },
+  metaEye: {
+    width: 34,
+    height: 34,
+    borderRadius: radii.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  metaEyeHover: {
+    backgroundColor: colors.surface,
   },
   warmCloud: {
     backgroundColor: '#FFF7FB',

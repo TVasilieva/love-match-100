@@ -77,6 +77,11 @@
     "deleteConfirmTitle": "Delete card?",
     "deleteConfirmBody": "This partner will leave your list."
   },
+  "privacy": {
+    "hidePartnerName": "Hide partner name",
+    "showPartnerName": "Show partner name",
+    "hidePartnerNameHint": "On the board and in lists the name becomes stars. The result screen still shows the real name."
+  },
   "profile": {
     "title": "Profile",
     "displayName": "Name shown in the app",

@@ -69,6 +69,11 @@
     "deleteConfirmTitle": "删除卡片？",
     "deleteConfirmBody": "将从列表中移除。"
   },
+  "privacy": {
+    "hidePartnerName": "隐藏伴侣姓名",
+    "showPartnerName": "显示伴侣姓名",
+    "hidePartnerNameHint": "在棋盘和列表中姓名会显示为星号。结果页仍显示真实姓名。"
+  },
   "profile": {
     "title": "个人资料",
     "displayName": "应用内显示名",

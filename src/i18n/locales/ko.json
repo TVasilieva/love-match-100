@@ -69,6 +69,11 @@
     "deleteConfirmTitle": "카드를 삭제할까요?",
     "deleteConfirmBody": "목록에서 사라집니다."
   },
+  "privacy": {
+    "hidePartnerName": "상대 이름 숨기기",
+    "showPartnerName": "상대 이름 보이기",
+    "hidePartnerNameHint": "보드와 목록에서는 이름이 별표로 가려집니다. 결과 화면에서는 실제 이름이 보입니다."
+  },
   "profile": {
     "title": "프로필",
     "displayName": "앱에서 보이는 이름",

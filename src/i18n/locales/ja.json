@@ -69,6 +69,11 @@
     "deleteConfirmTitle": "カードを削除？",
     "deleteConfirmBody": "一覧から消えます。"
   },
+  "privacy": {
+    "hidePartnerName": "相手の名前を隠す",
+    "showPartnerName": "相手の名前を表示",
+    "hidePartnerNameHint": "盤面と一覧では名前が星になります。結果画面では本名が表示されます。"
+  },
   "profile": {
     "title": "プロフィール",
     "displayName": "アプリでの名前",
