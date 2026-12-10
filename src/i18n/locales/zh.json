@@ -96,10 +96,9 @@
     "tapToStartHint": "浏览器需先点击 : 使用按钮或首页 🔈。",
     "customTitle": "本机曲目",
     "customHint": "从手机选择音频文件。",
-    "linkTitle": "名称",
-    "linkUrl": "Mp3 链接",
-    "addLink": "添加",
-    "removeLinkTitle": "删除？",
+    "addTrack": "添加",
+    "removeTrackTitle": "删除曲目？",
+    "addError": "无法添加曲目",
     "remove": "删除",
     "pickFile": "选择文件",
     "deviceTrack": "本机曲目"
@@ -147,11 +146,18 @@
   },
   "validation": {
     "name": "姓名：字母，至少 2 个字符",
+    "nameMax": "姓名最多 40 个字符",
     "age": "年龄 6-110",
     "dateFormat": "格式 DD.MM.YYYY",
     "dateFuture": "请选择将来的日期",
+    "dateFar": "日期不能超过未来 50 年",
     "email": "请输入有效邮箱",
-    "password": "密码至少 6 位"
+    "password": "密码：6 到 72 位",
+    "passwordBlank": "密码不能为空",
+    "audioRemote": "不支持音乐链接，请从设备选择文件",
+    "audioType": "请使用 mp3、m4a、wav、aac 或 ogg 音频",
+    "audioSize": "文件过大（最大 20 MB）",
+    "audioLimit": "最多可添加 20 首自定义曲目"
   },
   "languages": {
     "ru": "Русский",

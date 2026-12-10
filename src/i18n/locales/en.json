@@ -118,10 +118,9 @@
     "tapToStartHint": "In the browser, audio needs a tap first. Use the button or 🔈 on Home.",
     "customTitle": "Tracks from device",
     "customHint": "Pick an audio file from your device.",
-    "linkTitle": "Title",
-    "linkUrl": "Mp3 URL",
-    "addLink": "Add",
-    "removeLinkTitle": "Remove track?",
+    "addTrack": "Add",
+    "removeTrackTitle": "Remove track?",
+    "addError": "Could not add the track",
     "remove": "Remove",
     "pickFile": "Choose file",
     "deviceTrack": "Device track"
@@ -169,11 +168,18 @@
   },
   "validation": {
     "name": "Name: letters, 2+ characters",
+    "nameMax": "Name must be 40 characters or fewer",
     "age": "Age 6-110",
     "dateFormat": "Use DD.MM.YYYY",
     "dateFuture": "Pick a future date: that is what we read for",
+    "dateFar": "Date must be within 50 years",
     "email": "Enter a valid email",
-    "password": "Password: 6+ characters"
+    "password": "Password: 6 to 72 characters",
+    "passwordBlank": "Password cannot be blank",
+    "audioRemote": "Music links are not supported — pick a file from your device",
+    "audioType": "Use an mp3, m4a, wav, aac, or ogg audio file",
+    "audioSize": "File is too large (20 MB max)",
+    "audioLimit": "You can add up to 20 custom tracks"
   },
   "languages": {
     "ru": "Русский",

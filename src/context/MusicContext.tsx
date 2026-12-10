@@ -17,6 +17,11 @@ import React, {
 import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { BUILT_IN_TRACKS, DEFAULT_TRACK_ID, DEFAULT_VOLUME, MusicTrackDef } from '../audio/tracks';
+import {
+  CUSTOM_TRACK_LIMIT,
+  isRemoteAudioUri,
+  validateCustomAudio,
+} from '../utils/validation';
 
 const KEYS = {
   volume: 'lm100.music.volume',
@@ -279,14 +284,39 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
           nextSfx = 0;
         }
 
-        const nextTrack = trackRaw ?? DEFAULT_TRACK_ID;
+        let nextTrack = trackRaw ?? DEFAULT_TRACK_ID;
         let nextCustom: CustomTrack[] = [];
+        let rawCustomCount = 0;
         if (customRaw) {
           try {
-            nextCustom = JSON.parse(customRaw) as CustomTrack[];
+            const parsed = JSON.parse(customRaw) as CustomTrack[];
+            if (Array.isArray(parsed)) {
+              rawCustomCount = parsed.length;
+              // Drop remote URL leftovers; keep local URIs even if extension is missing in cache paths.
+              nextCustom = parsed.filter(
+                (track) =>
+                  track &&
+                  typeof track.uri === 'string' &&
+                  typeof track.id === 'string' &&
+                  typeof track.title === 'string' &&
+                  track.uri.trim().length > 0 &&
+                  !isRemoteAudioUri(track.uri),
+              );
+            }
           } catch {
             nextCustom = [];
+            rawCustomCount = -1;
           }
+        }
+        if (rawCustomCount !== nextCustom.length) {
+          void AsyncStorage.setItem(KEYS.custom, JSON.stringify(nextCustom));
+        }
+        if (
+          nextTrack.startsWith('custom-') &&
+          !nextCustom.some((track) => track.id === nextTrack)
+        ) {
+          nextTrack = DEFAULT_TRACK_ID;
+          void AsyncStorage.setItem(KEYS.trackId, nextTrack);
         }
 
         nextVolume = Math.min(1, Math.max(0, nextVolume));
@@ -357,14 +387,21 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
 
   const addCustomTrack = useCallback(
     async (uri: string, title?: string) => {
-      const trimmed = uri.trim();
-      if (!trimmed) {
-        return;
+      const checked = validateCustomAudio({
+        uri,
+        title,
+        currentCount: customRef.current.length,
+      });
+      if (Object.keys(checked.errors).length) {
+        throw new Error(checked.errors.audio ?? 'validation.audioType');
+      }
+      if (customRef.current.length >= CUSTOM_TRACK_LIMIT) {
+        throw new Error('validation.audioLimit');
       }
       const track: CustomTrack = {
         id: `custom-${Date.now().toString(36)}`,
-        title: title?.trim() || trimmed.split('/').pop() || 'Track',
-        uri: trimmed,
+        title: checked.title,
+        uri: checked.uri,
       };
       const next = [...customRef.current, track];
       setCustomTracks(next);

@@ -44,9 +44,11 @@ export default function SignUpScreen({ navigation }: Props) {
     }
     setLoading(true);
     try {
-      await register(name, email, password);
+      const display = name.trim();
+      await register(display, email.trim(), password);
     } catch (error) {
-      setFormError(error instanceof Error ? error.message : t('auth.failSignUp'));
+      const message = error instanceof Error ? error.message : t('auth.failSignUp');
+      setFormError(message.startsWith('validation.') ? t(message) : message);
     } finally {
       setLoading(false);
     }

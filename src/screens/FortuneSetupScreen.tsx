@@ -110,15 +110,15 @@ export default function FortuneSetupScreen({ navigation, route }: Props) {
       return;
     }
     if (user) {
-      await rememberNameSelected(user.id, form.name);
+      await rememberNameSelected(user.id, result.name);
     }
     if (form.saveToo && user && !person) {
-      await savePerson(user.id, { name: form.name, age: result.age });
+      await savePerson(user.id, { name: result.name, age: result.age });
     }
-    await scheduleFortuneReminders({ personName: form.name.trim(), fortuneDate: result.date });
+    await scheduleFortuneReminders({ personName: result.name, fortuneDate: result.date });
     await clearGameDraft();
     navigation.navigate('Game', {
-      name: form.name.trim(),
+      name: result.name,
       age: result.age,
       birthDate: result.date.toISOString(),
     });

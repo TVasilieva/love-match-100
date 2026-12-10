@@ -3,6 +3,7 @@ import { StyleSheet } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
+import * as ScreenOrientation from 'expo-screen-orientation';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { I18nextProvider, useTranslation } from 'react-i18next';
@@ -39,6 +40,7 @@ const screenOptions = {
   headerShadowVisible: false,
   contentStyle: { backgroundColor: colors.bg },
   animation: 'slide_from_right' as const,
+  orientation: 'all' as const,
 };
 
 function AuthNavigator() {
@@ -80,7 +82,7 @@ function MainNavigator() {
         component={FortuneSetupScreen}
         options={{ title: t('fortuneSetup.title') }}
       />
-      <AppStack.Screen name="Game" component={GameScreen} options={{ headerShown: false, orientation: 'all' }} />
+      <AppStack.Screen name="Game" component={GameScreen} options={{ headerShown: false }} />
       <AppStack.Screen name="Result" component={ResultScreen} options={{ title: t('result.title') }} />
       <AppStack.Screen name="Gallery" component={GalleryScreen} options={{ title: t('profile.openGallery') }} />
       <AppStack.Screen
@@ -137,6 +139,11 @@ export default function App() {
 
   useEffect(() => {
     initI18n().finally(() => setI18nReady(true));
+  }, []);
+
+  useEffect(() => {
+    // Allow portrait + landscape for the whole app (not only the game board).
+    ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.DEFAULT).catch(() => undefined);
   }, []);
 
   if (!i18nReady) {

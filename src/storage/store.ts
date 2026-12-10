@@ -1,6 +1,17 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Crypto from 'expo-crypto';
+import {
+  normalizeName,
+  validateAuth,
+  validateDisplayName,
+  validatePartner,
+} from '../utils/validation';
 import { FortuneRecord, SavedPerson, UserProfile } from './types';
+
+function firstError(errors: Record<string, string>, fallback: string) {
+  const code = Object.values(errors)[0];
+  return code ?? fallback;
+}
 
 export function createId() {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
@@ -47,15 +58,20 @@ export async function getSessionUser(): Promise<UserProfile | null> {
 }
 
 export async function signUp(name: string, email: string, password: string) {
+  const authErrors = validateAuth({ name, email, password, needName: true });
+  if (Object.keys(authErrors).length) {
+    throw new Error(firstError(authErrors, 'Invalid signup data'));
+  }
   const users = await readJson<UserProfile[]>(KEYS.users, []);
   const normalized = email.trim().toLowerCase();
   if (users.some((user) => user.email === normalized)) {
     throw new Error('Этот email уже зарегистрирован');
   }
+  const display = validateDisplayName(name);
   const salt = createId();
   const user: UserProfile = {
     id: createId(),
-    name: name.trim(),
+    name: display.name,
     email: normalized,
     salt,
     passwordHash: await hashPassword(password, salt),
@@ -105,9 +121,13 @@ export async function signInGuest() {
 }
 
 export async function updateProfile(userId: string, name: string) {
+  const checked = validateDisplayName(name);
+  if (Object.keys(checked.errors).length) {
+    throw new Error(firstError(checked.errors, 'Invalid name'));
+  }
   const users = await readJson<UserProfile[]>(KEYS.users, []);
   const next = users.map((user) =>
-    user.id === userId ? { ...user, name: name.trim() } : user,
+    user.id === userId ? { ...user, name: checked.name } : user,
   );
   await writeJson(KEYS.users, next);
   return next.find((user) => user.id === userId) ?? null;
@@ -129,12 +149,16 @@ export async function savePerson(
   ownerId: string,
   input: { name: string; age: number },
 ) {
+  const checked = validatePartner({ name: input.name, age: String(input.age) });
+  if (Object.keys(checked.errors).length || !Number.isInteger(checked.age)) {
+    throw new Error(firstError(checked.errors, 'Invalid person'));
+  }
   const people = await readJson<SavedPerson[]>(KEYS.people, []);
   const person: SavedPerson = {
     id: createId(),
     ownerId,
-    name: input.name.trim(),
-    age: input.age,
+    name: checked.name,
+    age: checked.age,
     createdAt: new Date().toISOString(),
   };
   await writeJson(KEYS.people, [person, ...people]);
@@ -142,17 +166,29 @@ export async function savePerson(
 }
 
 export async function updatePerson(person: SavedPerson) {
+  const checked = validatePartner({ name: person.name, age: String(person.age) });
+  if (Object.keys(checked.errors).length || !Number.isInteger(checked.age)) {
+    throw new Error(firstError(checked.errors, 'Invalid person'));
+  }
   const people = await readJson<SavedPerson[]>(KEYS.people, []);
   const cleaned: SavedPerson = {
     id: person.id,
     ownerId: person.ownerId,
-    name: person.name.trim(),
-    age: person.age,
+    name: checked.name,
+    age: checked.age,
     createdAt: person.createdAt,
   };
+  const exists = people.some(
+    (item) => item.id === cleaned.id && item.ownerId === cleaned.ownerId,
+  );
+  if (!exists) {
+    throw new Error('Person not found');
+  }
   await writeJson(
     KEYS.people,
-    people.map((item) => (item.id === cleaned.id ? cleaned : item)),
+    people.map((item) =>
+      item.id === cleaned.id && item.ownerId === cleaned.ownerId ? cleaned : item,
+    ),
   );
 }
 
@@ -174,6 +210,22 @@ export async function listHistory(ownerId: string) {
 export async function saveHistory(
   record: Omit<FortuneRecord, 'id' | 'createdAt'> & { id?: string },
 ) {
+  const personName = normalizeName(record.personName);
+  if (!personName) {
+    throw new Error('Invalid history name');
+  }
+  const remainingCount = Number(record.remainingCount);
+  if (!Number.isFinite(remainingCount) || remainingCount < 0) {
+    throw new Error('Invalid remaining count');
+  }
+  let personAge = record.personAge;
+  if (personAge != null) {
+    const age = Number(personAge);
+    if (!Number.isInteger(age) || age < 0) {
+      throw new Error('Invalid history age');
+    }
+    personAge = age;
+  }
   const history = await readJson<FortuneRecord[]>(KEYS.history, []);
   if (record.id) {
     const existing = history.find((item) => item.id === record.id);
@@ -183,13 +235,14 @@ export async function saveHistory(
   }
   const next: FortuneRecord = {
     ...record,
+    personName,
+    personAge,
+    remainingCount: Math.floor(remainingCount),
     id: record.id ?? createId(),
     createdAt: new Date().toISOString(),
   };
   await writeJson(KEYS.history, [next, ...history].slice(0, 50));
-  if (record.personName.trim()) {
-    await rememberNameSelected(record.ownerId, record.personName);
-  }
+  await rememberNameSelected(record.ownerId, personName);
   return next;
 }
 

@@ -8,6 +8,7 @@ import { Button } from '../components/ui/Button';
 import { HeaderIconButton } from '../components/ui/HeaderIconButton';
 import { useAuth } from '../context/AuthContext';
 import { Screen } from '../components/ui/Screen';
+import { useLandscape } from '../hooks/useLandscape';
 import { AuthStackParamList } from '../navigation/types';
 import { colors, radii, shadow, spacing, typography } from '../theme';
 
@@ -16,6 +17,7 @@ type Props = NativeStackScreenProps<AuthStackParamList, 'Welcome'>;
 export default function WelcomeScreen({ navigation }: Props) {
   const { loginGuest } = useAuth();
   const { t } = useTranslation();
+  const landscape = useLandscape();
 
   return (
     <Screen>
@@ -30,21 +32,25 @@ export default function WelcomeScreen({ navigation }: Props) {
         <LanguagePicker />
       </View>
 
-      <View style={styles.hero}>
-        <LinearGradient
-          colors={['#FFFFFF', '#FFE8F2', '#EED9FF']}
-          start={{ x: 0.1, y: 0 }}
-          end={{ x: 0.9, y: 1 }}
-          style={styles.heroInner}
-        >
-          <Text style={styles.heart}>♡</Text>
-          <Text style={styles.title}>{t('appName')}</Text>
-          <Text style={styles.hook}>{t('welcome.hook')}</Text>
-          <Text style={styles.support}>{t('welcome.hookSupport')}</Text>
-        </LinearGradient>
-      </View>
+      <View style={[styles.layout, landscape && styles.layoutLandscape]}>
+        <View style={[styles.hero, landscape && styles.heroLandscape]}>
+          <LinearGradient
+            colors={['#FFFFFF', '#FFE8F2', '#EED9FF']}
+            start={{ x: 0.1, y: 0 }}
+            end={{ x: 0.9, y: 1 }}
+            style={[styles.heroInner, landscape && styles.heroInnerLandscape]}
+          >
+            <Text style={[styles.heart, landscape && styles.heartLandscape]}>♡</Text>
+            <Text style={styles.title}>{t('appName')}</Text>
+            <Text style={styles.hook}>{t('welcome.hook')}</Text>
+            <Text style={styles.support}>{t('welcome.hookSupport')}</Text>
+          </LinearGradient>
+        </View>
 
-      <Button title={t('welcome.startNow')} onPress={() => loginGuest()} />
+        <View style={[styles.cta, landscape && styles.ctaLandscape]}>
+          <Button title={t('welcome.startNow')} onPress={() => loginGuest()} />
+        </View>
+      </View>
     </Screen>
   );
 }
@@ -61,10 +67,22 @@ const styles = StyleSheet.create({
     color: colors.lilacDeep,
     fontWeight: '700',
   },
+  layout: {
+    flexGrow: 1,
+  },
+  layoutLandscape: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xl,
+  },
   hero: {
     marginBottom: spacing.xl,
     borderRadius: radii.xl,
     ...shadow.card,
+  },
+  heroLandscape: {
+    flex: 1.4,
+    marginBottom: 0,
   },
   heroInner: {
     alignItems: 'center',
@@ -75,9 +93,20 @@ const styles = StyleSheet.create({
     borderColor: colors.borderStrong,
     gap: 12,
   },
+  heroInnerLandscape: {
+    paddingVertical: 28,
+  },
+  cta: {},
+  ctaLandscape: {
+    flex: 1,
+    justifyContent: 'center',
+  },
   heart: {
     fontSize: 56,
     color: colors.primary,
+  },
+  heartLandscape: {
+    fontSize: 44,
   },
   title: {
     ...typography.title,

@@ -17,6 +17,7 @@ import {
 import { AppStackParamList } from '../navigation/types';
 import { colors, spacing, typography } from '../theme';
 import { HoverPress, isHovered } from '../theme/press';
+import { validateDisplayName } from '../utils/validation';
 
 type Props = NativeStackScreenProps<AppStackParamList, 'Profile'>;
 
@@ -26,14 +27,28 @@ export default function ProfileScreen({ navigation }: Props) {
   const [name, setName] = useState(user?.name ?? '');
   const [saved, setSaved] = useState(false);
   const [reminders, setReminders] = useState(true);
+  const [nameError, setNameError] = useState<string | undefined>();
 
   useEffect(() => {
     getRemindersEnabled().then(setReminders);
   }, []);
 
   const onSave = async () => {
-    await rename(name);
-    setSaved(true);
+    const result = validateDisplayName(name);
+    setNameError(result.errors.name ? t(result.errors.name) : undefined);
+    if (result.errors.name) {
+      setSaved(false);
+      return;
+    }
+    setName(result.name);
+    try {
+      await rename(result.name);
+      setSaved(true);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'validation.name';
+      setNameError(message.startsWith('validation.') ? t(message) : t('validation.name'));
+      setSaved(false);
+    }
   };
 
   const onReminders = async (value: boolean) => {
@@ -52,7 +67,16 @@ export default function ProfileScreen({ navigation }: Props) {
       <Text style={styles.title}>{t('profile.title')}</Text>
       <Text style={styles.email}>{user?.email}</Text>
       <Card>
-        <TextField label={t('profile.displayName')} value={name} onChangeText={setName} />
+        <TextField
+          label={t('profile.displayName')}
+          value={name}
+          onChangeText={(value) => {
+            setSaved(false);
+            setNameError(undefined);
+            setName(value);
+          }}
+          error={nameError}
+        />
         <Button title={saved ? t('profile.saved') : t('profile.save')} onPress={onSave} />
       </Card>
 

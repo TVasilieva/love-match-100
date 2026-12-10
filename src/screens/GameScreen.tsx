@@ -8,12 +8,10 @@ import {
   Pressable,
   StyleSheet,
   Text,
-  useWindowDimensions,
   View,
 } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
-import * as ScreenOrientation from 'expo-screen-orientation';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AutoFillOverlay } from '../components/game/AutoFillOverlay';
 import { DigitBoard } from '../components/game/DigitBoard';
@@ -23,6 +21,7 @@ import { IconButton } from '../components/ui/IconButton';
 import { IconForward, IconHint, IconMore, IconUndo } from '../components/ui/Icons';
 import { useMusic } from '../context/MusicContext';
 import { useFortuneGame } from '../engine/useFortuneGame';
+import { useLandscape } from '../hooks/useLandscape';
 import { readGameParams } from '../navigation/routeParams';
 import { AppStackParamList } from '../navigation/types';
 import { useRedirectNotFoundWhen } from '../navigation/useRedirectNotFound';
@@ -54,8 +53,7 @@ export default function GameScreen({ navigation, route }: Props) {
   const { t } = useTranslation();
   const { playKeyClick } = useMusic();
   const game = useFortuneGame();
-  const { width, height } = useWindowDimensions();
-  const landscape = width > height;
+  const landscape = useLandscape();
   const [leaveOpen, setLeaveOpen] = useState(false);
   const [resetOpen, setResetOpen] = useState(false);
   const [highlightNext, setHighlightNext] = useState(false);
@@ -103,11 +101,8 @@ export default function GameScreen({ navigation, route }: Props) {
   }, [age, birthDate, enqueueDraft, name]);
 
   useEffect(() => {
-    ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.DEFAULT).catch(() => undefined);
     if (!valid || started.current) {
-      return () => {
-        ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP).catch(() => undefined);
-      };
+      return;
     }
     started.current = true;
     (async () => {
@@ -127,9 +122,6 @@ export default function GameScreen({ navigation, route }: Props) {
       setLettersHidden(false);
       game.start({ name, age, birthDate: new Date(birthDate) });
     })();
-    return () => {
-      ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP).catch(() => undefined);
-    };
   }, [age, birthDate, name, valid]);
 
   useEffect(() => {
@@ -454,6 +446,8 @@ const styles = StyleSheet.create({
   },
   boardArea: {
     flex: 1,
+    minWidth: 0,
+    minHeight: 0,
     position: 'relative',
   },
   top: {

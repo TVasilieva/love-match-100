@@ -6,6 +6,7 @@ import { DigitBoard } from '../components/game/DigitBoard';
 import { Button } from '../components/ui/Button';
 import { Screen } from '../components/ui/Screen';
 import { boardForStep, HOW_TO_STEPS, trySelectDemoCell } from '../engine/howToPlayDemo';
+import { useLandscape } from '../hooks/useLandscape';
 import { AppStackParamList } from '../navigation/types';
 import { markHowToPlayDone } from '../storage/tutorial';
 import { colors, radii, spacing, typography } from '../theme';
@@ -14,6 +15,7 @@ type Props = NativeStackScreenProps<AppStackParamList, 'HowToPlay'>;
 
 export default function HowToPlayScreen({ navigation }: Props) {
   const { t } = useTranslation();
+  const landscape = useLandscape();
   const [step, setStep] = useState(0);
   const current = HOW_TO_STEPS[step];
   const [cells, setCells] = useState(() => boardForStep(HOW_TO_STEPS[0]));
@@ -62,23 +64,42 @@ export default function HowToPlayScreen({ navigation }: Props) {
     setStep((value) => value + 1);
   };
 
+  const coach = (
+    <View style={[styles.coach, landscape && styles.coachLandscape]}>
+      <Text style={styles.stepLabel}>
+        {step + 1}/{HOW_TO_STEPS.length}
+      </Text>
+      <Text style={styles.message}>{t(current.messageKey)}</Text>
+      <Text style={styles.hint}>{t('tutorial.tapPair')}</Text>
+    </View>
+  );
+
+  const board = (
+    <View style={[styles.boardWrap, landscape && styles.boardWrapLandscape]}>
+      <DigitBoard
+        cells={cells}
+        columns={current.columns}
+        highlightIds={targetIds}
+        compact={landscape}
+        onPress={onPressCell}
+      />
+    </View>
+  );
+
   return (
     <Screen withHeader scroll={false}>
-      <View style={styles.coach}>
-        <Text style={styles.stepLabel}>
-          {step + 1}/{HOW_TO_STEPS.length}
-        </Text>
-        <Text style={styles.message}>{t(current.messageKey)}</Text>
-        <Text style={styles.hint}>{t('tutorial.tapPair')}</Text>
-      </View>
-
-      <View style={styles.boardWrap}>
-        <DigitBoard
-          cells={cells}
-          columns={current.columns}
-          highlightIds={targetIds}
-          onPress={onPressCell}
-        />
+      <View style={[styles.body, landscape && styles.bodyLandscape]}>
+        {landscape ? (
+          <>
+            <View style={styles.side}>{coach}</View>
+            <View style={styles.sideGrow}>{board}</View>
+          </>
+        ) : (
+          <>
+            {coach}
+            {board}
+          </>
+        )}
       </View>
 
       <View style={styles.actions}>
@@ -94,6 +115,24 @@ export default function HowToPlayScreen({ navigation }: Props) {
 }
 
 const styles = StyleSheet.create({
+  body: {
+    flex: 1,
+    minHeight: 0,
+  },
+  bodyLandscape: {
+    flexDirection: 'row',
+    gap: spacing.md,
+  },
+  side: {
+    width: '38%',
+    minWidth: 220,
+    maxWidth: 360,
+  },
+  sideGrow: {
+    flex: 1,
+    minWidth: 0,
+    minHeight: 0,
+  },
   coach: {
     backgroundColor: colors.surface,
     borderRadius: radii.lg,
@@ -102,6 +141,10 @@ const styles = StyleSheet.create({
     borderColor: colors.gold,
     marginBottom: spacing.md,
     gap: 6,
+  },
+  coachLandscape: {
+    marginBottom: 0,
+    flex: 1,
   },
   stepLabel: {
     ...typography.label,
@@ -119,6 +162,11 @@ const styles = StyleSheet.create({
     minHeight: 140,
     maxHeight: 200,
     marginBottom: spacing.md,
+  },
+  boardWrapLandscape: {
+    flex: 1,
+    maxHeight: undefined,
+    marginBottom: 0,
   },
   actions: {
     flexDirection: 'row',

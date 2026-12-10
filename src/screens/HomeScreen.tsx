@@ -12,6 +12,7 @@ import { IconEdit, IconPlay } from '../components/ui/Icons';
 import { Screen } from '../components/ui/Screen';
 import { useAuth } from '../context/AuthContext';
 import { useMusic } from '../context/MusicContext';
+import { useLandscape } from '../hooks/useLandscape';
 import { AppStackParamList } from '../navigation/types';
 import { loadGameDraft, GameDraft } from '../storage/gameDraft';
 import { listHistory, listPeople } from '../storage/store';
@@ -41,6 +42,7 @@ export default function HomeScreen({ navigation }: Props) {
   const { user } = useAuth();
   const { playKeyClick } = useMusic();
   const { t, i18n } = useTranslation();
+  const landscape = useLandscape();
   const [people, setPeople] = useState<SavedPerson[]>([]);
   const [history, setHistory] = useState<FortuneRecord[]>([]);
   const [draft, setDraft] = useState<GameDraft | null>(null);
@@ -111,119 +113,133 @@ export default function HomeScreen({ navigation }: Props) {
         <Text style={styles.heroText}>{t('home.blurb')}</Text>
       </LinearGradient>
 
-      {draft ? (
+      <View style={[styles.actions, landscape && styles.actionsLandscape]}>
+        {draft ? (
+          <Button
+            title={t('home.continueFortune', { name: draft.name })}
+            onPress={() =>
+              navigation.navigate('Game', {
+                name: draft.name,
+                age: draft.age,
+                birthDate: draft.birthDate,
+              })
+            }
+            style={landscape ? styles.actionBtn : styles.continueBtn}
+          />
+        ) : null}
         <Button
-          title={t('home.continueFortune', { name: draft.name })}
-          onPress={() =>
-            navigation.navigate('Game', {
-              name: draft.name,
-              age: draft.age,
-              birthDate: draft.birthDate,
-            })
-          }
-          style={styles.continueBtn}
+          title={t('home.newFortune')}
+          onPress={() => navigation.navigate('FortuneSetup')}
+          style={landscape ? styles.actionBtn : undefined}
         />
-      ) : null}
-      <Button title={t('home.newFortune')} onPress={() => navigation.navigate('FortuneSetup')} />
-      <Button
-        title={t('home.addPartner')}
-        variant="secondary"
-        onPress={() => navigation.navigate('PersonEditor')}
-        style={styles.addPartnerBtn}
-      />
+        <Button
+          title={t('home.addPartner')}
+          variant="secondary"
+          onPress={() => navigation.navigate('PersonEditor')}
+          style={landscape ? styles.actionBtn : styles.addPartnerBtn}
+        />
+      </View>
 
-      <Text style={styles.sectionLabel}>{t('home.savedPartners')}</Text>
-      {people.length === 0 ? (
-        <Card style={styles.block}>
-          <Text style={styles.emptyPartners}>{t('home.emptyPartners')}</Text>
-        </Card>
-      ) : (
-        people.map((person) => (
-          <View key={person.id} style={styles.person}>
-            <View style={styles.personMain}>
-              <Text style={styles.personName}>{person.name}</Text>
-              <Text style={styles.personAge}>
-                {person.age} {t('home.years')}
-              </Text>
-            </View>
-            <View style={styles.personActions}>
+      <View style={[styles.columns, landscape && styles.columnsLandscape]}>
+        <View style={[styles.column, landscape && styles.columnLandscape]}>
+          <Text style={styles.sectionLabel}>{t('home.savedPartners')}</Text>
+          {people.length === 0 ? (
+            <Card style={styles.block}>
+              <Text style={styles.emptyPartners}>{t('home.emptyPartners')}</Text>
+            </Card>
+          ) : (
+            people.map((person) => (
+              <View key={person.id} style={styles.person}>
+                <View style={styles.personMain}>
+                  <Text style={styles.personName}>{person.name}</Text>
+                  <Text style={styles.personAge}>
+                    {person.age} {t('home.years')}
+                  </Text>
+                </View>
+                <View style={styles.personActions}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t('home.startForPerson')}
+                    onPress={() => {
+                      playKeyClick();
+                      navigation.navigate('FortuneSetup', { personId: person.id });
+                    }}
+                    style={(state: HoverPress) => [
+                      styles.iconBtn,
+                      styles.iconBtnPrimary,
+                      isHovered(state) && styles.iconBtnPrimaryHover,
+                    ]}
+                  >
+                    <IconPlay size={20} color={colors.textOnPrimary} />
+                  </Pressable>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t('home.edit')}
+                    onPress={() => {
+                      playKeyClick();
+                      navigation.navigate('PersonEditor', { personId: person.id });
+                    }}
+                    style={(state: HoverPress) => [
+                      styles.iconBtn,
+                      styles.iconBtnSecondary,
+                      isHovered(state) && styles.iconBtnSecondaryHover,
+                    ]}
+                  >
+                    <IconEdit size={20} color={colors.primaryDark} />
+                  </Pressable>
+                </View>
+              </View>
+            ))
+          )}
+        </View>
+
+        <View style={[styles.column, landscape && styles.columnLandscape]}>
+          <Text style={[styles.historyTitle, landscape && styles.historyTitleLandscape]}>
+            {t('home.lastResults')}
+          </Text>
+          {history.length === 0 ? (
+            <Text style={styles.emptyHistory}>{t('home.emptyHistory')}</Text>
+          ) : (
+            history.slice(0, 8).map((item) => (
               <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t('home.startForPerson')}
+                key={item.id}
                 onPress={() => {
                   playKeyClick();
-                  navigation.navigate('FortuneSetup', { personId: person.id });
+                  setSelected(item);
                 }}
                 style={(state: HoverPress) => [
-                  styles.iconBtn,
-                  styles.iconBtnPrimary,
-                  isHovered(state) && styles.iconBtnPrimaryHover,
+                  styles.history,
+                  isHovered(state) && styles.historyHover,
                 ]}
               >
-                <IconPlay size={20} color={colors.textOnPrimary} />
+                <Text style={styles.personName}>
+                  {item.personAge != null
+                    ? `${item.personName}, ${item.personAge} ${t('home.years')}`
+                    : item.personName}
+                </Text>
+                <Text style={styles.historyLabel}>{item.label}</Text>
+                {item.meaningText ? (
+                  <Text style={styles.historyContext} numberOfLines={2}>
+                    {item.meaningText}
+                  </Text>
+                ) : null}
+                {item.fortuneDate ? (
+                  <Text style={styles.historyDate}>
+                    {t('home.historyForDate', {
+                      date: formatBirthDate(new Date(item.fortuneDate)),
+                    })}
+                  </Text>
+                ) : null}
+                <Text style={styles.historyMeta}>
+                  {t('home.historyDoneAt', {
+                    date: formatDateTime(item.createdAt, i18n.language),
+                  })}
+                </Text>
               </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t('home.edit')}
-                onPress={() => {
-                  playKeyClick();
-                  navigation.navigate('PersonEditor', { personId: person.id });
-                }}
-                style={(state: HoverPress) => [
-                  styles.iconBtn,
-                  styles.iconBtnSecondary,
-                  isHovered(state) && styles.iconBtnSecondaryHover,
-                ]}
-              >
-                <IconEdit size={20} color={colors.primaryDark} />
-              </Pressable>
-            </View>
-          </View>
-        ))
-      )}
-
-      <Text style={styles.historyTitle}>{t('home.lastResults')}</Text>
-      {history.length === 0 ? (
-        <Text style={styles.emptyHistory}>{t('home.emptyHistory')}</Text>
-      ) : (
-        history.slice(0, 8).map((item) => (
-          <Pressable
-            key={item.id}
-            onPress={() => {
-              playKeyClick();
-              setSelected(item);
-            }}
-            style={(state: HoverPress) => [
-              styles.history,
-              isHovered(state) && styles.historyHover,
-            ]}
-          >
-            <Text style={styles.personName}>
-              {item.personAge != null
-                ? `${item.personName}, ${item.personAge} ${t('home.years')}`
-                : item.personName}
-            </Text>
-            <Text style={styles.historyLabel}>{item.label}</Text>
-            {item.meaningText ? (
-              <Text style={styles.historyContext} numberOfLines={2}>
-                {item.meaningText}
-              </Text>
-            ) : null}
-            {item.fortuneDate ? (
-              <Text style={styles.historyDate}>
-                {t('home.historyForDate', {
-                  date: formatBirthDate(new Date(item.fortuneDate)),
-                })}
-              </Text>
-            ) : null}
-            <Text style={styles.historyMeta}>
-              {t('home.historyDoneAt', {
-                date: formatDateTime(item.createdAt, i18n.language),
-              })}
-            </Text>
-          </Pressable>
-        ))
-      )}
+            ))
+          )}
+        </View>
+      </View>
 
       <AppModal
         visible={Boolean(selected)}
@@ -280,16 +296,48 @@ const styles = StyleSheet.create({
   historyDate: {
     ...typography.subtitle,
   },
+  actions: {
+    marginBottom: spacing.lg,
+  },
+  actionsLandscape: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+    alignItems: 'stretch',
+  },
+  actionBtn: {
+    flexGrow: 1,
+    minWidth: 180,
+    marginTop: 0,
+    marginBottom: 0,
+  },
   continueBtn: {
     marginBottom: 10,
   },
   addPartnerBtn: {
     marginTop: 10,
-    marginBottom: spacing.lg,
+    marginBottom: 0,
+  },
+  columns: {
+    gap: 0,
+  },
+  columnsLandscape: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing.lg,
+  },
+  column: {
+    minWidth: 0,
+  },
+  columnLandscape: {
+    flex: 1,
   },
   historyTitle: {
     ...typography.label,
     marginTop: spacing.lg,
+  },
+  historyTitleLandscape: {
+    marginTop: 0,
   },
   emptyHistory: {
     ...typography.subtitle,

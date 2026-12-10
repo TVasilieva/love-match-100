@@ -96,10 +96,9 @@
     "tapToStartHint": "ブラウザはタップが必要です : ホームの 🔈 でも可。",
     "customTitle": "端末の曲",
     "customHint": "端末から音声ファイルを選びます。",
-    "linkTitle": "名前",
-    "linkUrl": "Mp3 URL",
-    "addLink": "追加",
-    "removeLinkTitle": "削除しますか？",
+    "addTrack": "追加",
+    "removeTrackTitle": "曲を削除しますか？",
+    "addError": "曲を追加できませんでした",
     "remove": "削除",
     "pickFile": "ファイルを選ぶ",
     "deviceTrack": "端末の曲"
@@ -147,11 +146,18 @@
   },
   "validation": {
     "name": "名前：2文字以上",
+    "nameMax": "名前は40文字以内",
     "age": "年齢は6〜110",
     "dateFormat": "DD.MM.YYYY形式",
     "dateFuture": "未来の日付を選んでください",
+    "dateFar": "日付は50年以内にしてください",
     "email": "有効なメールを入力",
-    "password": "パスワード6文字以上"
+    "password": "パスワード：6〜72文字",
+    "passwordBlank": "パスワードは空にできません",
+    "audioRemote": "音楽リンクは非対応です。端末からファイルを選んでください",
+    "audioType": "mp3 / m4a / wav / aac / ogg の音声ファイルを使ってください",
+    "audioSize": "ファイルが大きすぎます（最大20MB）",
+    "audioLimit": "追加できる曲は20曲までです"
   },
   "languages": {
     "ru": "Русский",

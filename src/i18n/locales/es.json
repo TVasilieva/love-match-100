@@ -98,10 +98,9 @@
     "tapToStartHint": "En el navegador hace falta un toque : botón o 🔈 en inicio.",
     "customTitle": "Pistas del dispositivo",
     "customHint": "Elige un audio del teléfono.",
-    "linkTitle": "Título",
-    "linkUrl": "URL mp3",
-    "addLink": "Añadir",
-    "removeLinkTitle": "¿Eliminar?",
+    "addTrack": "Añadir",
+    "removeTrackTitle": "¿Eliminar pista?",
+    "addError": "No se pudo añadir la pista",
     "remove": "Eliminar",
     "pickFile": "Elegir archivo",
     "deviceTrack": "Pista del dispositivo"
@@ -149,11 +148,18 @@
   },
   "validation": {
     "name": "Nombre: letras, mínimo 2",
+    "nameMax": "El nombre no puede superar 40 caracteres",
     "age": "Edad entre 6 y 110",
     "dateFormat": "Formato DD.MM.AAAA",
     "dateFuture": "Elige una fecha futura",
+    "dateFar": "La fecha debe estar dentro de 50 años",
     "email": "Correo válido",
-    "password": "Contraseña: mínimo 6 caracteres"
+    "password": "Contraseña: de 6 a 72 caracteres",
+    "passwordBlank": "La contraseña no puede estar vacía",
+    "audioRemote": "No se admiten enlaces de música: elige un archivo del dispositivo",
+    "audioType": "Usa un archivo mp3, m4a, wav, aac u ogg",
+    "audioSize": "El archivo es demasiado grande (máx. 20 MB)",
+    "audioLimit": "Puedes añadir hasta 20 pistas propias"
   },
   "languages": {
     "ru": "Русский",

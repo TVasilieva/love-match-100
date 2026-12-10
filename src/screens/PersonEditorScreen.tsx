@@ -44,11 +44,11 @@ export default function PersonEditorScreen({ navigation, route }: Props) {
     if (person) {
       await updatePerson({
         ...person,
-        name: form.name.trim(),
+        name: result.name,
         age: result.age,
       });
     } else {
-      await savePerson(user.id, { name: form.name, age: result.age });
+      await savePerson(user.id, { name: result.name, age: result.age });
     }
     navigation.goBack();
   };

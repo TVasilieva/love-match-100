@@ -11,15 +11,22 @@ import { useMusic } from '../context/MusicContext';
 import { AppStackParamList } from '../navigation/types';
 import { colors, radii, spacing, typography } from '../theme';
 import { HoverPress, isHovered } from '../theme/press';
+import { validateCustomAudio } from '../utils/validation';
 
 type Props = NativeStackScreenProps<AppStackParamList, 'MusicSettings'>;
 
-type PickedFile = { uri: string; name: string };
+type PickedFile = {
+  uri: string;
+  name: string;
+  size?: number | null;
+  mimeType?: string | null;
+};
 
 export default function MusicSettingsScreen({ navigation }: Props) {
   const { t } = useTranslation();
   const music = useMusic();
   const [picked, setPicked] = useState<PickedFile | null>(null);
+  const [addError, setAddError] = useState<string | undefined>();
 
   useLayoutEffect(() => {
     navigation.setOptions({ title: t('music.title') });
@@ -37,6 +44,7 @@ export default function MusicSettingsScreen({ navigation }: Props) {
   ];
 
   const pickFromDevice = async () => {
+    setAddError(undefined);
     const result = await DocumentPicker.getDocumentAsync({
       type: ['audio/*', 'audio/mpeg', 'audio/mp4', 'audio/x-m4a', 'audio/wav'],
       copyToCacheDirectory: true,
@@ -49,6 +57,8 @@ export default function MusicSettingsScreen({ navigation }: Props) {
     setPicked({
       uri: asset.uri,
       name: asset.name || t('music.deviceTrack'),
+      size: asset.size,
+      mimeType: asset.mimeType,
     });
   };
 
@@ -56,8 +66,30 @@ export default function MusicSettingsScreen({ navigation }: Props) {
     if (!picked) {
       return;
     }
-    await music.addCustomTrack(picked.uri, picked.name);
-    setPicked(null);
+    const check = validateCustomAudio({
+      uri: picked.uri,
+      title: picked.name,
+      name: picked.name,
+      size: picked.size,
+      mimeType: picked.mimeType,
+      currentCount: music.customTracks.length,
+    });
+    if (check.errors.audio) {
+      setAddError(t(check.errors.audio));
+      return;
+    }
+    setAddError(undefined);
+    try {
+      await music.addCustomTrack(check.uri, check.title);
+      setPicked(null);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'music.addError';
+      setAddError(
+        message.startsWith('validation.') || message.startsWith('music.')
+          ? t(message)
+          : t('music.addError'),
+      );
+    }
   };
 
   return (
@@ -131,7 +163,8 @@ export default function MusicSettingsScreen({ navigation }: Props) {
             {picked.name}
           </Text>
         ) : null}
-        <Button title={t('music.addLink')} onPress={onAddPicked} disabled={!picked} />
+        {addError ? <Text style={styles.addError}>{addError}</Text> : null}
+        <Button title={t('music.addTrack')} onPress={onAddPicked} disabled={!picked} />
         {music.customTracks.map((track) => (
           <View key={track.id} style={styles.customRow}>
             <Text style={styles.customTitle} numberOfLines={1}>
@@ -141,7 +174,7 @@ export default function MusicSettingsScreen({ navigation }: Props) {
               title="×"
               variant="ghost"
               onPress={() => {
-                Alert.alert(t('music.removeLinkTitle'), track.title, [
+                Alert.alert(t('music.removeTrackTitle'), track.title, [
                   { text: t('common.cancel'), style: 'cancel' },
                   {
                     text: t('music.remove'),
@@ -177,6 +210,11 @@ const styles = StyleSheet.create({
     color: colors.text,
   },
   warn: {
+    ...typography.subtitle,
+    color: colors.danger,
+    marginBottom: spacing.sm,
+  },
+  addError: {
     ...typography.subtitle,
     color: colors.danger,
     marginBottom: spacing.sm,

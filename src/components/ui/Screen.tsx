@@ -3,6 +3,7 @@ import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 're
 import { useHeaderHeight } from '@react-navigation/elements';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Edge, SafeAreaView } from 'react-native-safe-area-context';
+import { useLandscape } from '../../hooks/useLandscape';
 import { colors, spacing } from '../../theme';
 
 type Props = {
@@ -15,12 +16,15 @@ type Props = {
 type BaseProps = Props & { underHeader: boolean };
 
 function ScreenBase({ children, scroll = true, withHeader = false, underHeader }: BaseProps) {
+  const landscape = useLandscape();
   // Keep top edge so content never hides under status bar when the host
   // draws the scene under a stack header.
   const edges: Edge[] = ['top', 'left', 'right', 'bottom'];
   const contentStyle = [
     styles.content,
+    landscape && styles.contentLandscape,
     underHeader && (Platform.OS === 'web' ? styles.contentUnderHeaderWeb : styles.contentUnderHeader),
+    underHeader && landscape && styles.contentUnderHeaderLandscape,
   ];
 
   const body = scroll ? (
@@ -41,7 +45,7 @@ function ScreenBase({ children, scroll = true, withHeader = false, underHeader }
         <KeyboardAvoidingView
           style={styles.fill}
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          keyboardVerticalOffset={withHeader ? 64 : 0}
+          keyboardVerticalOffset={withHeader ? (landscape ? 48 : 64) : 0}
         >
           {body}
         </KeyboardAvoidingView>
@@ -71,10 +75,21 @@ const styles = StyleSheet.create({
     paddingTop: spacing.lg,
     flexGrow: 1,
   },
+  contentLandscape: {
+    maxWidth: 920,
+    width: '100%',
+    alignSelf: 'center',
+    paddingHorizontal: spacing.xl,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.md,
+  },
   contentUnderHeader: {
     paddingTop: spacing.lg + spacing.xl,
   },
   contentUnderHeaderWeb: {
     paddingTop: spacing.lg + 56,
+  },
+  contentUnderHeaderLandscape: {
+    paddingTop: spacing.md + 8,
   },
 });

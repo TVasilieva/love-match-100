@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, TextStyle, ViewStyle } from 'react-native';
 import { useMusic } from '../../context/MusicContext';
 import { colors, radii } from '../../theme';
 import { HoverPress, isHovered } from '../../theme/press';
@@ -44,12 +44,10 @@ export function DigitCell({
           width: size,
           height: size,
           margin: Math.max(2, Math.round(size * 0.06)),
-        },
-        value: {
-          fontSize,
+          flexShrink: 0,
         },
       }),
-    [fontSize, size],
+    [size],
   );
   const frozen = Boolean(forceState);
   const showSelected = forceState ? forceState === 'selected' : selected;
@@ -58,14 +56,47 @@ export function DigitCell({
     ? forceState === 'hinted'
     : Boolean((tutorial || hinted) && !selected);
   const showDisabled = forceState === 'disabled';
+  const textColor = showCrossed || showDisabled
+    ? colors.textMuted
+    : showSelected
+      ? colors.textOnPrimary
+      : colors.text;
+  // One object so iOS applies fontWeight and color together. A separate color
+  // style is dropped on the digit that was just tapped, and it stays black.
+  const textStyle = useMemo(() => {
+    const style: TextStyle = {
+      fontWeight: '700',
+      fontSize,
+      color: textColor,
+      ...(showCrossed
+        ? { textDecorationLine: 'line-through' as const, textDecorationColor: textColor }
+        : null),
+      ...(Platform.OS === 'web' ? ({ WebkitTextFillColor: textColor } as TextStyle) : null),
+    };
+    return style;
+  }, [fontSize, showCrossed, textColor]);
+  const webButtonStyle = useMemo(() => {
+    if (Platform.OS !== 'web') {
+      return null;
+    }
+    return {
+      color: textColor,
+      WebkitAppearance: 'none',
+      WebkitTextFillColor: textColor,
+    } as ViewStyle;
+  }, [textColor]);
 
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ selected: showSelected, disabled: showCrossed || showDisabled }}
-      disabled={showCrossed || showDisabled || frozen}
+      // A disabled <button> on iPhone Safari paints its label black and keeps
+      // that color. Block the tap without the native disabled attribute.
+      disabled={Platform.OS === 'web' ? showDisabled || frozen : showCrossed || showDisabled || frozen}
+      pointerEvents={showCrossed ? 'none' : 'auto'}
+      tabIndex={showCrossed || showDisabled ? -1 : undefined}
       onPress={
-        frozen
+        frozen || showCrossed || showDisabled
           ? undefined
           : () => {
               playKeyClick();
@@ -88,19 +119,11 @@ export function DigitCell({
           showDisabled && styles.disabledPreview,
           hovered && !showSelected && !showCrossed && styles.hover,
           pressed && styles.pressed,
+          webButtonStyle,
         ];
       }}
     >
-      <Text
-        style={[
-          styles.text,
-          layout.value,
-          showHinted && styles.textHighlight,
-          showSelected && styles.textSelected,
-          showCrossed && styles.textCrossed,
-          showDisabled && styles.textDisabled,
-        ]}
-      >
+      <Text key={textColor} style={textStyle}>
         {value}
       </Text>
     </Pressable>
@@ -138,26 +161,8 @@ const styles = StyleSheet.create({
   },
   crossed: {
     backgroundColor: colors.cellCrossed,
-    opacity: 0.55,
   },
   disabledPreview: {
     opacity: 0.4,
-  },
-  text: {
-    fontWeight: '700',
-    color: colors.text,
-  },
-  textSelected: {
-    color: colors.textOnPrimary,
-  },
-  textHighlight: {
-    color: colors.text,
-  },
-  textCrossed: {
-    textDecorationLine: 'line-through',
-    color: colors.textMuted,
-  },
-  textDisabled: {
-    color: colors.textMuted,
   },
 });
