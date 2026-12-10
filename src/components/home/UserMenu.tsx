@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
   Dimensions,
@@ -30,6 +30,10 @@ export function UserMenu({ userInitial, onOpenProfile, onOpenMusic, onOpenHowTo 
   const music = useMusic();
   const [open, setOpen] = useState(false);
   const slide = useRef(new Animated.Value(DRAWER_WIDTH)).current;
+  const drawerMotion = useMemo(
+    () => ({ transform: [{ translateX: slide }] }),
+    [slide],
+  );
 
   useEffect(() => {
     if (!open) {
@@ -60,12 +64,7 @@ export function UserMenu({ userInitial, onOpenProfile, onOpenMusic, onOpenHowTo 
       <Modal visible={open} transparent animationType="none" onRequestClose={close}>
         <View style={styles.root}>
           <Pressable style={styles.backdrop} onPress={close} accessibilityRole="button" />
-          <Animated.View
-            style={[
-              styles.drawer,
-              { width: DRAWER_WIDTH, transform: [{ translateX: slide }] },
-            ]}
-          >
+          <Animated.View style={[styles.drawer, drawerMotion]}>
             <View style={styles.header}>
               <Text style={styles.title}>{t('home.menu')}</Text>
               <Pressable
@@ -158,6 +157,7 @@ const styles = StyleSheet.create({
     zIndex: 1,
   },
   drawer: {
+    width: DRAWER_WIDTH,
     height: '100%',
     backgroundColor: colors.surface,
     paddingTop: spacing.xl,

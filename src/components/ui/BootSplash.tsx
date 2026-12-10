@@ -51,14 +51,18 @@ export function BootSplash({ label = 'Love Match 100' }: Props) {
     outputRange: [-80, 80],
   });
 
+  const fadeStyle = { opacity: fade };
+  const pulseStyle = { transform: [{ scale: pulse }] };
+  const shimmerStyle = { transform: [{ translateX: barTranslate }] };
+
   return (
     <LinearGradient colors={[colors.bgWarm, colors.bg, '#F3E8FF']} style={styles.fill}>
-      <Animated.View style={[styles.center, { opacity: fade }]}>
-        <Animated.Text style={[styles.heart, { transform: [{ scale: pulse }] }]}>♡</Animated.Text>
+      <Animated.View style={[styles.center, fadeStyle]}>
+        <Animated.Text style={[styles.heart, pulseStyle]}>♡</Animated.Text>
         <Text style={styles.title}>{label}</Text>
         <Text style={styles.sub}>Загружаем Love Match 100…</Text>
         <View style={styles.track}>
-          <Animated.View style={[styles.thumb, { transform: [{ translateX: barTranslate }] }]} />
+          <Animated.View style={[styles.thumb, shimmerStyle]} />
         </View>
       </Animated.View>
     </LinearGradient>

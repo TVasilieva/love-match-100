@@ -61,6 +61,7 @@ export default function GameScreen({ navigation, route }: Props) {
   const [highlightNext, setHighlightNext] = useState(false);
   const [lettersHidden, setLettersHidden] = useState(false);
   const nextPulse = useRef(new Animated.Value(1)).current;
+  const nextPulseStyle = useMemo(() => ({ transform: [{ scale: nextPulse }] }), [nextPulse]);
   const allowLeave = useRef(false);
   const started = useRef(false);
   const readingId = useRef(createId()).current;
@@ -344,12 +345,7 @@ export default function GameScreen({ navigation, route }: Props) {
         </IconButton>
       </View>
       {showNextLine ? (
-        <Animated.View
-          style={[
-            highlightNext && styles.nextHintWrap,
-            { transform: [{ scale: nextPulse }] },
-          ]}
-        >
+        <Animated.View style={[highlightNext && styles.nextHintWrap, nextPulseStyle]}>
           <Button
             title={t('game.nextLine')}
             onPress={onNextLine}

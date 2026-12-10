@@ -63,10 +63,10 @@ export default function GalleryScreen({ navigation }: Props) {
 
   return (
     <Screen withHeader>
-      <Text style={[typography.subtitle, styles.gap]}>{t('gallery.lead')}</Text>
+      <Text style={styles.lead}>{t('gallery.lead')}</Text>
 
       <Card>
-        <Text style={typography.label}>{t('gallery.icons')}</Text>
+        <Text style={styles.sectionLabel}>{t('gallery.icons')}</Text>
         <View style={styles.iconRow}>
           {ICONS.map((icon) => (
             <View key={icon.key} style={styles.iconTile}>
@@ -78,7 +78,7 @@ export default function GalleryScreen({ navigation }: Props) {
       </Card>
 
       <Card style={styles.block}>
-        <Text style={typography.label}>{t('gallery.iconButtons')}</Text>
+        <Text style={styles.sectionLabel}>{t('gallery.iconButtons')}</Text>
         <Text style={styles.caption}>{t('gallery.iconButtonsHeader')}</Text>
         <View style={styles.stateRow}>
           {ICON_STATES.map((state) => (
@@ -137,7 +137,7 @@ export default function GalleryScreen({ navigation }: Props) {
       </Card>
 
       <Card style={styles.block}>
-        <Text style={typography.label}>{t('gallery.buttons')}</Text>
+        <Text style={styles.sectionLabel}>{t('gallery.buttons')}</Text>
         {BUTTON_VARIANTS.map((variant) => (
           <View key={variant} style={styles.variantBlock}>
             <Text style={styles.caption}>{t(`gallery.variant.${variant}`)}</Text>
@@ -161,7 +161,7 @@ export default function GalleryScreen({ navigation }: Props) {
       </Card>
 
       <Card style={styles.block}>
-        <Text style={typography.label}>{t('gallery.cells')}</Text>
+        <Text style={styles.sectionLabel}>{t('gallery.cells')}</Text>
         <Text style={styles.caption}>{t('gallery.cellStates')}</Text>
         <View style={styles.cellGrid}>
           {(
@@ -191,12 +191,12 @@ export default function GalleryScreen({ navigation }: Props) {
       </Card>
 
       <Card style={styles.block}>
-        <Text style={typography.label}>{t('gallery.field')}</Text>
+        <Text style={styles.sectionLabel}>{t('gallery.field')}</Text>
         <TextField label={t('fortuneSetup.name')} placeholder={t('gallery.fieldPlaceholder')} />
       </Card>
 
       <Card style={styles.block}>
-        <Text style={typography.label}>{t('gallery.switch')}</Text>
+        <Text style={styles.sectionLabel}>{t('gallery.switch')}</Text>
         <SwitchRow
           label={t('music.master')}
           hint={switchOn ? t('music.on') : t('music.off')}
@@ -221,7 +221,13 @@ export default function GalleryScreen({ navigation }: Props) {
 }
 
 const styles = StyleSheet.create({
-  gap: { marginBottom: spacing.lg },
+  lead: {
+    ...typography.subtitle,
+    marginBottom: spacing.lg,
+  },
+  sectionLabel: {
+    ...typography.label,
+  },
   block: { marginTop: spacing.md },
   stack: { gap: 10, marginTop: 8 },
   variantBlock: { marginTop: 14 },

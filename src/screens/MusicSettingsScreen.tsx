@@ -62,7 +62,7 @@ export default function MusicSettingsScreen({ navigation }: Props) {
 
   return (
     <Screen withHeader>
-      <Text style={[typography.subtitle, styles.lead]}>{t('music.subtitle')}</Text>
+      <Text style={styles.lead}>{t('music.subtitle')}</Text>
 
       {music.needsUnlock ? (
         <Card style={styles.banner}>
@@ -92,7 +92,7 @@ export default function MusicSettingsScreen({ navigation }: Props) {
         ) : null}
       </Card>
 
-      <Text style={[typography.label, styles.section]}>{t('music.tracks')}</Text>
+      <Text style={styles.section}>{t('music.tracks')}</Text>
       <Card>
         {allTracks.map((track) => {
           const selected = music.trackId === track.id;
@@ -117,9 +117,9 @@ export default function MusicSettingsScreen({ navigation }: Props) {
         })}
       </Card>
 
-      <Text style={[typography.label, styles.section]}>{t('music.customTitle')}</Text>
+      <Text style={styles.section}>{t('music.customTitle')}</Text>
       <Card>
-        <Text style={typography.subtitle}>{t('music.customHint')}</Text>
+        <Text style={styles.customHint}>{t('music.customHint')}</Text>
         <Button
           title={t('music.pickFile')}
           variant="secondary"
@@ -160,7 +160,13 @@ export default function MusicSettingsScreen({ navigation }: Props) {
 }
 
 const styles = StyleSheet.create({
-  lead: { marginBottom: spacing.lg },
+  lead: {
+    ...typography.subtitle,
+    marginBottom: spacing.lg,
+  },
+  customHint: {
+    ...typography.subtitle,
+  },
   banner: {
     marginBottom: spacing.md,
     backgroundColor: colors.goldSoft,
@@ -176,6 +182,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
   },
   section: {
+    ...typography.label,
     marginTop: spacing.lg,
     marginBottom: spacing.sm,
   },

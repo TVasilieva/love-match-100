@@ -12,25 +12,27 @@ type Props = {
   withHeader?: boolean;
 };
 
-type BaseProps = Props & { headerPad: number };
+type BaseProps = Props & { underHeader: boolean };
 
-function ScreenBase({ children, scroll = true, withHeader = false, headerPad }: BaseProps) {
+function ScreenBase({ children, scroll = true, withHeader = false, underHeader }: BaseProps) {
   // Keep top edge so content never hides under status bar when the host
   // draws the scene under a stack header.
   const edges: Edge[] = ['top', 'left', 'right', 'bottom'];
+  const contentStyle = [
+    styles.content,
+    underHeader && (Platform.OS === 'web' ? styles.contentUnderHeaderWeb : styles.contentUnderHeader),
+  ];
 
   const body = scroll ? (
     <ScrollView
-      contentContainerStyle={[styles.content, { paddingTop: spacing.lg + headerPad }]}
+      contentContainerStyle={contentStyle}
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
     >
       {children}
     </ScrollView>
   ) : (
-    <View style={[styles.fill, styles.content, { paddingTop: spacing.lg + headerPad }]}>
-      {children}
-    </View>
+    <View style={[styles.fill, contentStyle]}>{children}</View>
   );
 
   return (
@@ -49,20 +51,30 @@ function ScreenBase({ children, scroll = true, withHeader = false, headerPad }: 
 }
 
 function ScreenWithHeader(props: Props) {
-  const headerHeight = useHeaderHeight();
-  // Prefer visible content: some hosts draw the scene under the stack header.
-  const headerPad = Platform.OS === 'web' ? Math.max(headerHeight, 56) : spacing.xl;
-  return <ScreenBase {...props} withHeader headerPad={headerPad} />;
+  // Touch the hook so layout stays in sync with the stack header on web hosts.
+  useHeaderHeight();
+  return <ScreenBase {...props} withHeader underHeader />;
 }
 
 export function Screen(props: Props) {
   if (props.withHeader) {
     return <ScreenWithHeader {...props} />;
   }
-  return <ScreenBase {...props} headerPad={0} />;
+  return <ScreenBase {...props} underHeader={false} />;
 }
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  content: { paddingHorizontal: spacing.lg, paddingBottom: spacing.lg, flexGrow: 1 },
+  content: {
+    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.lg,
+    paddingTop: spacing.lg,
+    flexGrow: 1,
+  },
+  contentUnderHeader: {
+    paddingTop: spacing.lg + spacing.xl,
+  },
+  contentUnderHeaderWeb: {
+    paddingTop: spacing.lg + 56,
+  },
 });

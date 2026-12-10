@@ -16,8 +16,8 @@ export default function PrivacyPolicyScreen(_props: Props) {
   return (
     <Screen withHeader>
       <ScrollView>
-        <Text style={typography.title}>{t('legal.privacyTitle')}</Text>
-        <Text style={[typography.subtitle, styles.date]}>{t('legal.updated')}</Text>
+        <Text style={styles.title}>{t('legal.privacyTitle')}</Text>
+        <Text style={styles.date}>{t('legal.updated')}</Text>
         <Text style={styles.body}>{t('legal.summary')}</Text>
         <Text style={styles.body}>{t('legal.localData')}</Text>
         <Text style={styles.body}>{t('legal.notifications')}</Text>
@@ -26,7 +26,7 @@ export default function PrivacyPolicyScreen(_props: Props) {
           title={t('legal.openWeb')}
           variant="secondary"
           onPress={() => Linking.openURL(PRIVACY_POLICY_URL).catch(() => undefined)}
-          style={{ marginTop: spacing.lg }}
+          style={styles.openWebBtn}
         />
       </ScrollView>
     </Screen>
@@ -34,9 +34,19 @@ export default function PrivacyPolicyScreen(_props: Props) {
 }
 
 const styles = StyleSheet.create({
-  date: { marginTop: 6, marginBottom: spacing.lg },
+  title: {
+    ...typography.title,
+  },
+  date: {
+    ...typography.subtitle,
+    marginTop: 6,
+    marginBottom: spacing.lg,
+  },
   body: {
     ...typography.body,
     marginBottom: spacing.md,
+  },
+  openWebBtn: {
+    marginTop: spacing.lg,
   },
 });

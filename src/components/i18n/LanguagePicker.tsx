@@ -59,9 +59,7 @@ export function LanguagePicker({ variant = 'compact' }: Props) {
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
         <Pressable style={styles.backdrop} onPress={() => setOpen(false)}>
           <Pressable style={styles.sheet} onPress={(e) => e.stopPropagation()}>
-            <Text style={[typography.title, { marginBottom: spacing.md }]}>
-              {t('common.chooseLanguage')}
-            </Text>
+            <Text style={styles.sheetTitle}>{t('common.chooseLanguage')}</Text>
             {supportedLngs.map((code) => (
               <Pressable
                 key={code}
@@ -129,6 +127,10 @@ const styles = StyleSheet.create({
     maxWidth: 400,
     width: '100%',
     alignSelf: 'center',
+  },
+  sheetTitle: {
+    ...typography.title,
+    marginBottom: spacing.md,
   },
   option: {
     flexDirection: 'row',

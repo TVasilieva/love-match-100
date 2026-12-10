@@ -96,8 +96,8 @@ export default function HomeScreen({ navigation }: Props) {
       <LinearGradient colors={[colors.bgWarm, colors.bg]} style={styles.hero}>
         <View style={styles.header}>
           <View style={styles.headerText}>
-            <Text style={typography.label}>{t('home.hello')}</Text>
-            <Text style={typography.title} numberOfLines={1}>
+            <Text style={styles.hello}>{t('home.hello')}</Text>
+            <Text style={styles.userName} numberOfLines={1}>
               {user?.name}
             </Text>
           </View>
@@ -121,7 +121,7 @@ export default function HomeScreen({ navigation }: Props) {
               birthDate: draft.birthDate,
             })
           }
-          style={{ marginBottom: 10 }}
+          style={styles.continueBtn}
         />
       ) : null}
       <Button title={t('home.newFortune')} onPress={() => navigation.navigate('FortuneSetup')} />
@@ -129,20 +129,20 @@ export default function HomeScreen({ navigation }: Props) {
         title={t('home.addPartner')}
         variant="secondary"
         onPress={() => navigation.navigate('PersonEditor')}
-        style={{ marginTop: 10, marginBottom: spacing.lg }}
+        style={styles.addPartnerBtn}
       />
 
-      <Text style={typography.label}>{t('home.savedPartners')}</Text>
+      <Text style={styles.sectionLabel}>{t('home.savedPartners')}</Text>
       {people.length === 0 ? (
         <Card style={styles.block}>
-          <Text style={typography.subtitle}>{t('home.emptyPartners')}</Text>
+          <Text style={styles.emptyPartners}>{t('home.emptyPartners')}</Text>
         </Card>
       ) : (
         people.map((person) => (
           <View key={person.id} style={styles.person}>
             <View style={styles.personMain}>
               <Text style={styles.personName}>{person.name}</Text>
-              <Text style={typography.subtitle}>
+              <Text style={styles.personAge}>
                 {person.age} {t('home.years')}
               </Text>
             </View>
@@ -182,9 +182,9 @@ export default function HomeScreen({ navigation }: Props) {
         ))
       )}
 
-      <Text style={[typography.label, { marginTop: spacing.lg }]}>{t('home.lastResults')}</Text>
+      <Text style={styles.historyTitle}>{t('home.lastResults')}</Text>
       {history.length === 0 ? (
-        <Text style={[typography.subtitle, { marginTop: 8 }]}>{t('home.emptyHistory')}</Text>
+        <Text style={styles.emptyHistory}>{t('home.emptyHistory')}</Text>
       ) : (
         history.slice(0, 8).map((item) => (
           <Pressable
@@ -210,7 +210,7 @@ export default function HomeScreen({ navigation }: Props) {
               </Text>
             ) : null}
             {item.fortuneDate ? (
-              <Text style={typography.subtitle}>
+              <Text style={styles.historyDate}>
                 {t('home.historyForDate', {
                   date: formatBirthDate(new Date(item.fortuneDate)),
                 })}
@@ -258,9 +258,42 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
   },
+  hello: {
+    ...typography.label,
+  },
+  userName: {
+    ...typography.title,
+  },
   heroText: {
     ...typography.subtitle,
     marginTop: spacing.sm,
+  },
+  sectionLabel: {
+    ...typography.label,
+  },
+  emptyPartners: {
+    ...typography.subtitle,
+  },
+  personAge: {
+    ...typography.subtitle,
+  },
+  historyDate: {
+    ...typography.subtitle,
+  },
+  continueBtn: {
+    marginBottom: 10,
+  },
+  addPartnerBtn: {
+    marginTop: 10,
+    marginBottom: spacing.lg,
+  },
+  historyTitle: {
+    ...typography.label,
+    marginTop: spacing.lg,
+  },
+  emptyHistory: {
+    ...typography.subtitle,
+    marginTop: 8,
   },
   block: { marginTop: 8 },
   person: {

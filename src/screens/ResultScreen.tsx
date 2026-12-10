@@ -68,7 +68,7 @@ export default function ResultScreen({ navigation, route }: Props) {
         <View style={styles.divider}>
           <Text style={styles.dividerHeart}>♥</Text>
         </View>
-        <Text style={[typography.body, styles.text]}>{meaning.text}</Text>
+        <Text style={styles.text}>{meaning.text}</Text>
         {extra ? <Text style={styles.extra}>{t('result.extra', { text: extra })}</Text> : null}
         <Text style={styles.heartsBottom}>♡  ♥  ♡</Text>
       </Card>
@@ -85,13 +85,13 @@ export default function ResultScreen({ navigation, route }: Props) {
       <Button
         title={t('result.again')}
         onPress={() => navigation.navigate('FortuneSetup')}
-        style={{ marginTop: spacing.lg }}
+        style={styles.againBtn}
       />
       <Button
         title={t('result.home')}
         variant="secondary"
         onPress={() => navigation.popToTop()}
-        style={{ marginTop: 10 }}
+        style={styles.homeBtn}
       />
     </Screen>
   );
@@ -160,6 +160,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   text: {
+    ...typography.body,
     textAlign: 'center',
   },
   extra: {
@@ -191,5 +192,11 @@ const styles = StyleSheet.create({
     ...typography.subtitle,
     color: colors.text,
     lineHeight: 22,
+  },
+  againBtn: {
+    marginTop: spacing.lg,
+  },
+  homeBtn: {
+    marginTop: 10,
   },
 });

@@ -64,8 +64,8 @@ export default function SignUpScreen({ navigation }: Props) {
         />
         <LanguagePicker />
       </View>
-      <Text style={typography.title}>{t('auth.signUpTitle')}</Text>
-      <Text style={[typography.subtitle, styles.gap]}>{t('auth.signUpSubtitle')}</Text>
+      <Text style={styles.title}>{t('auth.signUpTitle')}</Text>
+      <Text style={styles.subtitle}>{t('auth.signUpSubtitle')}</Text>
       <Card>
         <TextField
           label={t('auth.displayName')}
@@ -126,7 +126,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: spacing.sm,
   },
-  gap: { marginBottom: spacing.lg, marginTop: 6 },
+  title: {
+    ...typography.title,
+  },
+  subtitle: {
+    ...typography.subtitle,
+    marginBottom: spacing.lg,
+    marginTop: 6,
+  },
   error: { color: colors.danger, marginBottom: 12 },
   spacer: { height: spacing.sm },
 });

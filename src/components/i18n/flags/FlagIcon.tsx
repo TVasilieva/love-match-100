@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Circle, ClipPath, Defs, G, Path, Rect } from 'react-native-svg';
 import { AppLanguage } from '../../../i18n';
@@ -13,8 +13,19 @@ function Frame({ size, children }: { size: number; children: React.ReactNode }) 
   const w = size;
   const h = Math.round(size * 0.72);
   const r = Math.max(3, size * 0.14);
+  const frame = useMemo(
+    () =>
+      StyleSheet.create({
+        size: {
+          width: w,
+          height: h,
+          borderRadius: r,
+        },
+      }),
+    [h, r, w],
+  );
   return (
-    <View style={[styles.wrap, { width: w, height: h, borderRadius: r }]}>
+    <View style={[styles.wrap, frame.size]}>
       <Svg width={w} height={h} viewBox={`0 0 ${w} ${h}`}>
         <Defs>
           <ClipPath id="flagClip">

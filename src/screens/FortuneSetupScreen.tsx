@@ -130,9 +130,7 @@ export default function FortuneSetupScreen({ navigation, route }: Props) {
 
   return (
     <Screen withHeader>
-      <Text style={[typography.subtitle, { marginBottom: spacing.lg }]}>
-        {t('fortuneSetup.subtitle')}
-      </Text>
+      <Text style={styles.subtitle}>{t('fortuneSetup.subtitle')}</Text>
       <Card>
         <View style={styles.nameBlock}>
           <TextField
@@ -191,13 +189,20 @@ export default function FortuneSetupScreen({ navigation, route }: Props) {
             onValueChange={form.setSaveToo}
           />
         ) : null}
-        <Button title={t('fortuneSetup.start')} onPress={start} style={{ marginTop: spacing.sm }} />
+        <Button title={t('fortuneSetup.start')} onPress={start} style={styles.startBtn} />
       </Card>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
+  subtitle: {
+    ...typography.subtitle,
+    marginBottom: spacing.lg,
+  },
+  startBtn: {
+    marginTop: spacing.sm,
+  },
   nameBlock: {
     zIndex: 2,
     elevation: 2,

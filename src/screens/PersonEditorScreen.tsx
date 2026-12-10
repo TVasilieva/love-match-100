@@ -1,5 +1,5 @@
 import React, { useLayoutEffect, useState } from 'react';
-import { Alert, Text } from 'react-native';
+import { Alert, StyleSheet, Text } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../components/ui/Button';
@@ -76,9 +76,7 @@ export default function PersonEditorScreen({ navigation, route }: Props) {
 
   return (
     <Screen withHeader>
-      <Text style={[typography.subtitle, { marginBottom: spacing.lg }]}>
-        {t('personEditor.subtitle')}
-      </Text>
+      <Text style={styles.subtitle}>{t('personEditor.subtitle')}</Text>
       <Card>
         <TextField
           label={t('fortuneSetup.name')}
@@ -99,10 +97,20 @@ export default function PersonEditorScreen({ navigation, route }: Props) {
             title={t('personEditor.delete')}
             variant="danger"
             onPress={onDelete}
-            style={{ marginTop: 10 }}
+            style={styles.deleteBtn}
           />
         ) : null}
       </Card>
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  subtitle: {
+    ...typography.subtitle,
+    marginBottom: spacing.lg,
+  },
+  deleteBtn: {
+    marginTop: 10,
+  },
+});

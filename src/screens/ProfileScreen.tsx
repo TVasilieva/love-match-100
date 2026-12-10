@@ -49,18 +49,18 @@ export default function ProfileScreen({ navigation }: Props) {
 
   return (
     <Screen withHeader>
-      <Text style={typography.title}>{t('profile.title')}</Text>
-      <Text style={[typography.subtitle, styles.gap]}>{user?.email}</Text>
+      <Text style={styles.title}>{t('profile.title')}</Text>
+      <Text style={styles.email}>{user?.email}</Text>
       <Card>
         <TextField label={t('profile.displayName')} value={name} onChangeText={setName} />
         <Button title={saved ? t('profile.saved') : t('profile.save')} onPress={onSave} />
       </Card>
 
-      <Card style={{ marginTop: spacing.md }}>
+      <Card style={styles.sectionCard}>
         <LanguagePicker variant="row" />
       </Card>
 
-      <Card style={{ marginTop: spacing.md }}>
+      <Card style={styles.sectionCard}>
         <SwitchRow
           label={t('profile.reminders')}
           hint={t('profile.remindersHint')}
@@ -83,8 +83,8 @@ export default function ProfileScreen({ navigation }: Props) {
         </Pressable>
       </Card>
 
-      <Card style={{ marginTop: spacing.md }}>
-        <Text style={[typography.body, { marginBottom: 12 }]}>{t('profile.galleryDesc')}</Text>
+      <Card style={styles.sectionCard}>
+        <Text style={styles.galleryDesc}>{t('profile.galleryDesc')}</Text>
         <Button
           title={t('profile.openGallery')}
           variant="secondary"
@@ -92,14 +92,31 @@ export default function ProfileScreen({ navigation }: Props) {
         />
       </Card>
 
-      <Button title={t('profile.logout')} variant="danger" onPress={logout} style={{ marginTop: spacing.lg }} />
+      <Button title={t('profile.logout')} variant="danger" onPress={logout} style={styles.logoutBtn} />
       <Text style={styles.hint}>{t('profile.hint')}</Text>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  gap: { marginBottom: spacing.lg, marginTop: 6 },
+  title: {
+    ...typography.title,
+  },
+  email: {
+    ...typography.subtitle,
+    marginBottom: spacing.lg,
+    marginTop: 6,
+  },
+  sectionCard: {
+    marginTop: spacing.md,
+  },
+  galleryDesc: {
+    ...typography.body,
+    marginBottom: 12,
+  },
+  logoutBtn: {
+    marginTop: spacing.lg,
+  },
   hint: {
     ...typography.subtitle,
     fontSize: 13,

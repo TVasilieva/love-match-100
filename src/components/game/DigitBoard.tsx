@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { chunkRows } from '../../engine/digits';
@@ -39,6 +39,20 @@ export function DigitBoard({
   const cellSize = compact ? 36 : width < 380 ? 40 : 44;
   const cellMargin = Math.max(2, Math.round(cellSize * 0.06));
   const showLetters = Boolean(columnLetters && columnLetters.length > 0);
+  const layout = useMemo(
+    () =>
+      StyleSheet.create({
+        letterCell: {
+          width: cellSize,
+          height: Math.max(28, Math.round(cellSize * 0.72)),
+          margin: cellMargin,
+        },
+        letterText: {
+          fontSize: Math.max(13, Math.round(cellSize * 0.38)),
+        },
+      }),
+    [cellMargin, cellSize],
+  );
 
   return (
     <View style={[styles.flex, !interactive && styles.dimmed]}>
@@ -59,23 +73,11 @@ export function DigitBoard({
             {showLetters ? (
               <View style={styles.letterRow}>
                 {columnLetters!.slice(0, columns).map((letter, index) => (
-                  <View
-                    key={`letter-${index}`}
-                    style={[
-                      styles.letterCell,
-                      {
-                        width: cellSize,
-                        height: Math.max(28, Math.round(cellSize * 0.72)),
-                        margin: cellMargin,
-                      },
-                    ]}
-                  >
+                  <View key={`letter-${index}`} style={[styles.letterCell, layout.letterCell]}>
                     {lettersHidden ? (
                       <IconStar size={Math.max(14, Math.round(cellSize * 0.42))} color={colors.gold} />
                     ) : (
-                      <Text style={[styles.letterText, { fontSize: Math.max(13, Math.round(cellSize * 0.38)) }]}>
-                        {letter}
-                      </Text>
+                      <Text style={[styles.letterText, layout.letterText]}>{letter}</Text>
                     )}
                   </View>
                 ))}
@@ -89,11 +91,7 @@ export function DigitBoard({
                     hitSlop={8}
                     style={(state: HoverPress) => [
                       styles.hideBtn,
-                      {
-                        width: cellSize,
-                        height: Math.max(28, Math.round(cellSize * 0.72)),
-                        margin: cellMargin,
-                      },
+                      layout.letterCell,
                       isHovered(state) && styles.hideBtnHover,
                     ]}
                   >

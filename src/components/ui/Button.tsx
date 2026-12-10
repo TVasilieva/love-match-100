@@ -13,15 +13,6 @@ import { HoverPress, isHovered } from '../../theme/press';
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'gold';
 export type ButtonForceState = 'default' | 'hover' | 'pressed' | 'disabled' | 'loading';
 
-type Palette = {
-  bg: string;
-  hover: string;
-  pressed: string;
-  text: string;
-  border?: string;
-  shadow?: boolean;
-};
-
 type Props = {
   title: string;
   onPress?: () => void;
@@ -33,42 +24,59 @@ type Props = {
   style?: ViewStyle;
 };
 
-const palettes: Record<ButtonVariant, Palette> = {
+const VARIANT_BG = {
   primary: {
-    bg: colors.primary,
-    hover: colors.primaryDark,
-    pressed: '#A83F6A',
-    text: colors.textOnPrimary,
-    shadow: true,
+    default: 'bgPrimary',
+    hover: 'bgPrimaryHover',
+    pressed: 'bgPrimaryPressed',
   },
   secondary: {
-    bg: colors.buttonSecondaryFill,
-    hover: colors.buttonSecondaryFillHover,
-    pressed: colors.primarySoft,
-    text: colors.primaryDark,
-    border: colors.borderStrong,
-    shadow: true,
+    default: 'bgSecondary',
+    hover: 'bgSecondaryHover',
+    pressed: 'bgSecondaryPressed',
   },
   ghost: {
-    bg: 'transparent',
-    hover: colors.surfaceSoft,
-    pressed: colors.primarySoft,
-    text: colors.primaryDark,
+    default: 'bgGhost',
+    hover: 'bgGhostHover',
+    pressed: 'bgGhostPressed',
   },
   danger: {
-    bg: colors.danger,
-    hover: '#B94A66',
-    pressed: '#9E3F58',
-    text: colors.textOnPrimary,
-    shadow: true,
+    default: 'bgDanger',
+    hover: 'bgDangerHover',
+    pressed: 'bgDangerPressed',
   },
   gold: {
-    bg: colors.gold,
-    hover: '#D4A45A',
-    pressed: '#C4924A',
-    text: colors.text,
-    shadow: true,
+    default: 'bgGold',
+    hover: 'bgGoldHover',
+    pressed: 'bgGoldPressed',
   },
+} as const;
+
+const VARIANT_LABEL = {
+  primary: 'labelOnPrimary',
+  secondary: 'labelPrimaryDark',
+  ghost: 'labelPrimaryDark',
+  danger: 'labelOnPrimary',
+  gold: 'labelDefault',
+} as const;
+
+const VARIANT_OUTLINED: Partial<Record<ButtonVariant, true>> = {
+  secondary: true,
+};
+
+const VARIANT_SHADOW: Partial<Record<ButtonVariant, true>> = {
+  primary: true,
+  secondary: true,
+  danger: true,
+  gold: true,
+};
+
+const VARIANT_SPINNER: Record<ButtonVariant, string> = {
+  primary: colors.textOnPrimary,
+  secondary: colors.primaryDark,
+  ghost: colors.primaryDark,
+  danger: colors.textOnPrimary,
+  gold: colors.text,
 };
 
 export function Button({
@@ -81,10 +89,10 @@ export function Button({
   style,
 }: Props) {
   const { playKeyClick } = useMusic();
-  const palette = palettes[variant];
   const frozen = Boolean(forceState);
   const showLoading = forceState === 'loading' || Boolean(loading);
   const showDisabled = forceState === 'disabled' || Boolean(disabled);
+  const bgKeys = VARIANT_BG[variant];
 
   return (
     <Pressable
@@ -106,30 +114,30 @@ export function Button({
           ? forceState === 'pressed'
           : state.pressed && !showDisabled && !showLoading;
 
-        let backgroundColor = palette.bg;
+        let bgKey: keyof typeof styles = bgKeys.default;
         if (pressed) {
-          backgroundColor = palette.pressed;
+          bgKey = bgKeys.pressed;
         } else if (hovered) {
-          backgroundColor = palette.hover;
+          bgKey = bgKeys.hover;
         }
 
         return [
           styles.base,
-          { backgroundColor },
-          palette.border ? styles.outlined : null,
-          palette.border ? { borderColor: palette.border } : null,
-          palette.shadow ? shadow.soft : null,
-          hovered && !pressed && { transform: [{ scale: 1.02 }] },
-          pressed && { transform: [{ scale: 0.98 }] },
+          styles[bgKey],
+          VARIANT_OUTLINED[variant] ? styles.outlined : null,
+          VARIANT_OUTLINED[variant] ? styles.borderSecondary : null,
+          VARIANT_SHADOW[variant] ? styles.withShadow : null,
+          hovered && !pressed && styles.scaleHover,
+          pressed && styles.scalePressed,
           (showDisabled || showLoading) && styles.disabled,
           style,
         ];
       }}
     >
       {showLoading ? (
-        <ActivityIndicator color={palette.text} />
+        <ActivityIndicator color={VARIANT_SPINNER[variant]} />
       ) : (
-        <Text style={[typography.button, { color: palette.text }]}>{title}</Text>
+        <Text style={styles[VARIANT_LABEL[variant]]}>{title}</Text>
       )}
     </Pressable>
   );
@@ -146,7 +154,76 @@ const styles = StyleSheet.create({
   outlined: {
     borderWidth: 2,
   },
+  borderSecondary: {
+    borderColor: colors.borderStrong,
+  },
+  withShadow: {
+    ...shadow.soft,
+  },
   disabled: {
     opacity: 0.5,
+  },
+  scaleHover: {
+    transform: [{ scale: 1.02 }],
+  },
+  scalePressed: {
+    transform: [{ scale: 0.98 }],
+  },
+  bgPrimary: {
+    backgroundColor: colors.primary,
+  },
+  bgPrimaryHover: {
+    backgroundColor: colors.primaryDark,
+  },
+  bgPrimaryPressed: {
+    backgroundColor: '#A83F6A',
+  },
+  bgSecondary: {
+    backgroundColor: colors.buttonSecondaryFill,
+  },
+  bgSecondaryHover: {
+    backgroundColor: colors.buttonSecondaryFillHover,
+  },
+  bgSecondaryPressed: {
+    backgroundColor: colors.primarySoft,
+  },
+  bgGhost: {
+    backgroundColor: 'transparent',
+  },
+  bgGhostHover: {
+    backgroundColor: colors.surfaceSoft,
+  },
+  bgGhostPressed: {
+    backgroundColor: colors.primarySoft,
+  },
+  bgDanger: {
+    backgroundColor: colors.danger,
+  },
+  bgDangerHover: {
+    backgroundColor: '#B94A66',
+  },
+  bgDangerPressed: {
+    backgroundColor: '#9E3F58',
+  },
+  bgGold: {
+    backgroundColor: colors.gold,
+  },
+  bgGoldHover: {
+    backgroundColor: '#D4A45A',
+  },
+  bgGoldPressed: {
+    backgroundColor: '#C4924A',
+  },
+  labelOnPrimary: {
+    ...typography.button,
+    color: colors.textOnPrimary,
+  },
+  labelPrimaryDark: {
+    ...typography.button,
+    color: colors.primaryDark,
+  },
+  labelDefault: {
+    ...typography.button,
+    color: colors.text,
   },
 });

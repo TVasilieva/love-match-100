@@ -13,7 +13,7 @@ export function TextField({ label, error, style, onChangeText, onFocus, ...rest 
 
   return (
     <View style={styles.wrap}>
-      <Text style={typography.label}>{label}</Text>
+      <Text style={styles.label}>{label}</Text>
       <TextInput
         placeholderTextColor={colors.textPlaceholder}
         style={[styles.input, error ? styles.inputError : null, style]}
@@ -36,6 +36,9 @@ const styles = StyleSheet.create({
   wrap: {
     gap: 6,
     marginBottom: spacing.md,
+  },
+  label: {
+    ...typography.label,
   },
   input: {
     backgroundColor: colors.surface,

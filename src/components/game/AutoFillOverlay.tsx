@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { colors, radii, spacing, typography } from '../../theme';
@@ -60,22 +60,26 @@ export function AutoFillOverlay({ visible, progress }: Props) {
     outputRange: ['0deg', '360deg'],
   });
   const pct = Math.max(0, Math.min(100, Math.round(progress * 100)));
+  const motion = useMemo(
+    () => ({
+      ring: { transform: [{ scale: pulse }, { rotate }] },
+      bar: StyleSheet.create({
+        fill: { width: `${pct}%` },
+      }).fill,
+    }),
+    [pct, pulse, rotate],
+  );
 
   return (
     <View style={styles.overlay} pointerEvents="auto">
       <View style={styles.card}>
-        <Animated.View
-          style={[
-            styles.ringOuter,
-            { transform: [{ scale: pulse }, { rotate }] },
-          ]}
-        >
+        <Animated.View style={[styles.ringOuter, motion.ring]}>
           <View style={styles.ringInner} />
         </Animated.View>
         <Text style={styles.title}>{t('game.autoBusyTitle')}</Text>
         <Text style={styles.subtitle}>{t('game.autoBusyHint')}</Text>
         <View style={styles.barTrack}>
-          <View style={[styles.barFill, { width: `${pct}%` }]} />
+          <View style={[styles.barFill, motion.bar]} />
         </View>
         <Text style={styles.pct}>{pct}%</Text>
       </View>

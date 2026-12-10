@@ -26,8 +26,8 @@ export function AppModal({
     <Modal visible={visible} transparent animationType="fade">
       <View style={styles.overlay}>
         <View style={styles.card}>
-          <Text style={typography.title}>{title}</Text>
-          <Text style={[typography.subtitle, styles.message]}>{message}</Text>
+          <Text style={styles.title}>{title}</Text>
+          <Text style={styles.message}>{message}</Text>
           <View style={styles.row}>
             {onCancel ? (
               <Button title={cancelText} variant="secondary" onPress={onCancel} style={styles.flex} />
@@ -56,7 +56,11 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     gap: spacing.md,
   },
+  title: {
+    ...typography.title,
+  },
   message: {
+    ...typography.subtitle,
     textAlign: 'left',
   },
   row: {

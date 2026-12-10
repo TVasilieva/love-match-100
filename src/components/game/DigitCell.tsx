@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Pressable, StyleSheet, Text } from 'react-native';
 import { useMusic } from '../../context/MusicContext';
 import { colors, radii } from '../../theme';
@@ -37,6 +37,20 @@ export function DigitCell({
 }: Props) {
   const { playKeyClick } = useMusic();
   const fontSize = size >= 42 ? 18 : size >= 36 ? 15 : 13;
+  const layout = useMemo(
+    () =>
+      StyleSheet.create({
+        box: {
+          width: size,
+          height: size,
+          margin: Math.max(2, Math.round(size * 0.06)),
+        },
+        value: {
+          fontSize,
+        },
+      }),
+    [fontSize, size],
+  );
   const frozen = Boolean(forceState);
   const showSelected = forceState ? forceState === 'selected' : selected;
   const showCrossed = forceState ? forceState === 'crossed' : crossed;
@@ -67,7 +81,7 @@ export function DigitCell({
           : state.pressed && !showCrossed && !showDisabled;
         return [
           styles.cell,
-          { width: size, height: size, margin: Math.max(2, Math.round(size * 0.06)) },
+          layout.box,
           showHinted && styles.highlight,
           showSelected && styles.selected,
           showCrossed && styles.crossed,
@@ -80,7 +94,7 @@ export function DigitCell({
       <Text
         style={[
           styles.text,
-          { fontSize },
+          layout.value,
           showHinted && styles.textHighlight,
           showSelected && styles.textSelected,
           showCrossed && styles.textCrossed,
