@@ -1,0 +1,127 @@
+import React, { useEffect, useState } from 'react';
+import { Pressable, StyleSheet, Text } from 'react-native';
+import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { useTranslation } from 'react-i18next';
+import { LanguagePicker } from '../components/i18n/LanguagePicker';
+import { Button } from '../components/ui/Button';
+import { Card } from '../components/ui/Card';
+import { Screen } from '../components/ui/Screen';
+import { SwitchRow } from '../components/ui/SwitchRow';
+import { TextField } from '../components/ui/TextField';
+import { useAuth } from '../context/AuthContext';
+import {
+  ensureNotificationPermission,
+  getRemindersEnabled,
+  setRemindersEnabled,
+} from '../notifications/fortuneReminders';
+import { AppStackParamList } from '../navigation/types';
+import { colors, spacing, typography } from '../theme';
+import { HoverPress, isHovered } from '../theme/press';
+
+type Props = NativeStackScreenProps<AppStackParamList, 'Profile'>;
+
+export default function ProfileScreen({ navigation }: Props) {
+  const { user, rename, logout } = useAuth();
+  const { t } = useTranslation();
+  const [name, setName] = useState(user?.name ?? '');
+  const [saved, setSaved] = useState(false);
+  const [reminders, setReminders] = useState(true);
+
+  useEffect(() => {
+    getRemindersEnabled().then(setReminders);
+  }, []);
+
+  const onSave = async () => {
+    await rename(name);
+    setSaved(true);
+  };
+
+  const onReminders = async (value: boolean) => {
+    if (value) {
+      const granted = await ensureNotificationPermission();
+      if (!granted) {
+        return;
+      }
+    }
+    setReminders(value);
+    await setRemindersEnabled(value);
+  };
+
+  return (
+    <Screen withHeader>
+      <Text style={typography.title}>{t('profile.title')}</Text>
+      <Text style={[typography.subtitle, styles.gap]}>{user?.email}</Text>
+      <Card>
+        <TextField label={t('profile.displayName')} value={name} onChangeText={setName} />
+        <Button title={saved ? t('profile.saved') : t('profile.save')} onPress={onSave} />
+      </Card>
+
+      <Card style={{ marginTop: spacing.md }}>
+        <LanguagePicker variant="row" />
+      </Card>
+
+      <Card style={{ marginTop: spacing.md }}>
+        <SwitchRow
+          label={t('profile.reminders')}
+          hint={t('profile.remindersHint')}
+          value={reminders}
+          onValueChange={onReminders}
+        />
+        <Pressable
+          onPress={() => navigation.navigate('MusicSettings')}
+          style={(state: HoverPress) => [styles.settingsRow, isHovered(state) && styles.settingsRowHover]}
+        >
+          <Text style={styles.settingsLabel}>{t('profile.soundSettings')}</Text>
+          <Text style={styles.settingsChevron}>›</Text>
+        </Pressable>
+        <Pressable
+          onPress={() => navigation.navigate('PrivacyPolicy')}
+          style={(state: HoverPress) => [styles.settingsRow, isHovered(state) && styles.settingsRowHover]}
+        >
+          <Text style={styles.settingsLabel}>{t('profile.privacy')}</Text>
+          <Text style={styles.settingsChevron}>›</Text>
+        </Pressable>
+      </Card>
+
+      <Card style={{ marginTop: spacing.md }}>
+        <Text style={[typography.body, { marginBottom: 12 }]}>{t('profile.galleryDesc')}</Text>
+        <Button
+          title={t('profile.openGallery')}
+          variant="secondary"
+          onPress={() => navigation.navigate('Gallery')}
+        />
+      </Card>
+
+      <Button title={t('profile.logout')} variant="danger" onPress={logout} style={{ marginTop: spacing.lg }} />
+      <Text style={styles.hint}>{t('profile.hint')}</Text>
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  gap: { marginBottom: spacing.lg, marginTop: 6 },
+  hint: {
+    ...typography.subtitle,
+    fontSize: 13,
+    marginTop: spacing.md,
+    color: colors.textMuted,
+  },
+  settingsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: spacing.sm,
+  },
+  settingsRowHover: {
+    opacity: 0.92,
+  },
+  settingsLabel: {
+    ...typography.body,
+    fontWeight: '600',
+  },
+  settingsChevron: {
+    fontSize: 22,
+    color: colors.lilacDeep,
+    fontWeight: '600',
+  },
+});

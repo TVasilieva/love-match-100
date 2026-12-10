@@ -1,0 +1,148 @@
+import React, { useEffect, useState } from 'react';
+import { StyleSheet } from 'react-native';
+import { NavigationContainer } from '@react-navigation/native';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { StatusBar } from 'expo-status-bar';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { I18nextProvider, useTranslation } from 'react-i18next';
+import { BootSplash } from './src/components/ui/BootSplash';
+import { AuthProvider, useAuth } from './src/context/AuthContext';
+import { MusicProvider } from './src/context/MusicContext';
+import i18n, { initI18n } from './src/i18n';
+import { AppStackParamList, AuthStackParamList } from './src/navigation/types';
+import FortuneSetupScreen from './src/screens/FortuneSetupScreen';
+import GalleryScreen from './src/screens/GalleryScreen';
+import MusicSettingsScreen from './src/screens/MusicSettingsScreen';
+import PrivacyPolicyScreen from './src/screens/PrivacyPolicyScreen';
+import GameScreen from './src/screens/GameScreen';
+import HomeScreen from './src/screens/HomeScreen';
+import HowToPlayScreen from './src/screens/HowToPlayScreen';
+import PersonEditorScreen from './src/screens/PersonEditorScreen';
+import ProfileScreen from './src/screens/ProfileScreen';
+import ResultScreen from './src/screens/ResultScreen';
+import SignInScreen from './src/screens/SignInScreen';
+import SignUpScreen from './src/screens/SignUpScreen';
+import WelcomeScreen from './src/screens/WelcomeScreen';
+import { HeaderBack } from './src/components/ui/HeaderBack';
+import { colors } from './src/theme';
+
+const AuthStack = createNativeStackNavigator<AuthStackParamList>();
+const AppStack = createNativeStackNavigator<AppStackParamList>();
+
+const screenOptions = {
+  headerStyle: { backgroundColor: colors.bg },
+  headerTintColor: colors.primaryDark,
+  headerTitleStyle: { fontWeight: '700' as const, color: colors.text },
+  headerShadowVisible: false,
+  contentStyle: { backgroundColor: colors.bg },
+  animation: 'slide_from_right' as const,
+};
+
+function AuthNavigator() {
+  return (
+    <AuthStack.Navigator screenOptions={{ ...screenOptions, headerShown: false }}>
+      <AuthStack.Screen name="Welcome" component={WelcomeScreen} />
+      <AuthStack.Screen name="SignIn" component={SignInScreen} />
+      <AuthStack.Screen name="SignUp" component={SignUpScreen} />
+    </AuthStack.Navigator>
+  );
+}
+
+function MainNavigator() {
+  const { t } = useTranslation();
+  return (
+    <AppStack.Navigator
+      screenOptions={({ navigation }) => ({
+        ...screenOptions,
+        headerBackTitleVisible: false,
+        headerLeft: ({ canGoBack }) =>
+          canGoBack ? (
+            <HeaderBack
+              accessibilityLabel={t('common.back')}
+              onPress={() => navigation.goBack()}
+            />
+          ) : null,
+      })}
+    >
+      <AppStack.Screen name="Home" component={HomeScreen} options={{ headerShown: false }} />
+      <AppStack.Screen name="Profile" component={ProfileScreen} options={{ title: t('profile.title') }} />
+      <AppStack.Screen
+        name="PersonEditor"
+        component={PersonEditorScreen}
+        options={{ title: t('personEditor.new') }}
+      />
+      <AppStack.Screen
+        name="FortuneSetup"
+        component={FortuneSetupScreen}
+        options={{ title: t('fortuneSetup.title') }}
+      />
+      <AppStack.Screen name="Game" component={GameScreen} options={{ headerShown: false, orientation: 'all' }} />
+      <AppStack.Screen name="Result" component={ResultScreen} options={{ title: t('result.title') }} />
+      <AppStack.Screen name="Gallery" component={GalleryScreen} options={{ title: t('profile.openGallery') }} />
+      <AppStack.Screen
+        name="MusicSettings"
+        component={MusicSettingsScreen}
+        options={{ title: t('music.title') }}
+      />
+      <AppStack.Screen
+        name="PrivacyPolicy"
+        component={PrivacyPolicyScreen}
+        options={{ title: t('legal.privacyTitle') }}
+      />
+      <AppStack.Screen
+        name="HowToPlay"
+        component={HowToPlayScreen}
+        options={{ title: t('tutorial.title') }}
+      />
+    </AppStack.Navigator>
+  );
+}
+
+function Root() {
+  const { user, ready } = useAuth();
+  if (!ready) {
+    return <BootSplash />;
+  }
+  return user ? <MainNavigator /> : <AuthNavigator />;
+}
+
+export default function App() {
+  const [i18nReady, setI18nReady] = useState(false);
+
+  useEffect(() => {
+    initI18n().finally(() => setI18nReady(true));
+  }, []);
+
+  if (!i18nReady) {
+    return (
+      <GestureHandlerRootView style={styles.fill}>
+        <BootSplash />
+      </GestureHandlerRootView>
+    );
+  }
+
+  return (
+    <GestureHandlerRootView style={styles.fill}>
+      <SafeAreaProvider>
+        <I18nextProvider i18n={i18n}>
+          <AuthProvider>
+            <MusicProvider>
+              <NavigationContainer>
+                <StatusBar style="dark" />
+                <Root />
+              </NavigationContainer>
+            </MusicProvider>
+          </AuthProvider>
+        </I18nextProvider>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
+  );
+}
+
+const styles = StyleSheet.create({
+  fill: {
+    flex: 1,
+    backgroundColor: colors.bg,
+  },
+});

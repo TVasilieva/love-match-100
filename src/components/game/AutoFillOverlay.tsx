@@ -1,0 +1,154 @@
+import React, { useEffect, useRef } from 'react';
+import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
+import { colors, radii, spacing, typography } from '../../theme';
+
+type Props = {
+  visible: boolean;
+  progress: number; // 0..1
+};
+
+export function AutoFillOverlay({ visible, progress }: Props) {
+  const { t } = useTranslation();
+  const pulse = useRef(new Animated.Value(0.7)).current;
+  const spin = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    if (!visible) {
+      pulse.setValue(0.7);
+      spin.setValue(0);
+      return;
+    }
+    const pulseLoop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulse, {
+          toValue: 1,
+          duration: 700,
+          easing: Easing.inOut(Easing.quad),
+          useNativeDriver: true,
+        }),
+        Animated.timing(pulse, {
+          toValue: 0.72,
+          duration: 700,
+          easing: Easing.inOut(Easing.quad),
+          useNativeDriver: true,
+        }),
+      ]),
+    );
+    const spinLoop = Animated.loop(
+      Animated.timing(spin, {
+        toValue: 1,
+        duration: 1400,
+        easing: Easing.linear,
+        useNativeDriver: true,
+      }),
+    );
+    pulseLoop.start();
+    spinLoop.start();
+    return () => {
+      pulseLoop.stop();
+      spinLoop.stop();
+    };
+  }, [pulse, spin, visible]);
+
+  if (!visible) {
+    return null;
+  }
+
+  const rotate = spin.interpolate({
+    inputRange: [0, 1],
+    outputRange: ['0deg', '360deg'],
+  });
+  const pct = Math.max(0, Math.min(100, Math.round(progress * 100)));
+
+  return (
+    <View style={styles.overlay} pointerEvents="auto">
+      <View style={styles.card}>
+        <Animated.View
+          style={[
+            styles.ringOuter,
+            { transform: [{ scale: pulse }, { rotate }] },
+          ]}
+        >
+          <View style={styles.ringInner} />
+        </Animated.View>
+        <Text style={styles.title}>{t('game.autoBusyTitle')}</Text>
+        <Text style={styles.subtitle}>{t('game.autoBusyHint')}</Text>
+        <View style={styles.barTrack}>
+          <View style={[styles.barFill, { width: `${pct}%` }]} />
+        </View>
+        <Text style={styles.pct}>{pct}%</Text>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  overlay: {
+    ...StyleSheet.absoluteFill,
+    backgroundColor: 'rgba(253, 236, 243, 0.82)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 40,
+    elevation: 40,
+    padding: spacing.lg,
+  },
+  card: {
+    width: '100%',
+    maxWidth: 280,
+    backgroundColor: colors.surface,
+    borderRadius: radii.xl,
+    paddingVertical: spacing.lg,
+    paddingHorizontal: spacing.md,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: colors.border,
+    gap: 8,
+    elevation: 8,
+  },
+  ringOuter: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    borderWidth: 3,
+    borderColor: colors.primarySoft,
+    borderTopColor: colors.primary,
+    borderRightColor: colors.gold,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 6,
+  },
+  ringInner: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: colors.primarySoft,
+  },
+  title: {
+    ...typography.body,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
+  subtitle: {
+    ...typography.subtitle,
+    fontSize: 14,
+    textAlign: 'center',
+  },
+  barTrack: {
+    marginTop: 8,
+    width: '100%',
+    height: 8,
+    borderRadius: 999,
+    backgroundColor: colors.surfaceSoft,
+    overflow: 'hidden',
+  },
+  barFill: {
+    height: '100%',
+    borderRadius: 999,
+    backgroundColor: colors.primary,
+  },
+  pct: {
+    ...typography.label,
+    color: colors.primaryDark,
+  },
+});

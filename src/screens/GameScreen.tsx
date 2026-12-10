@@ -1,0 +1,535 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  ActionSheetIOS,
+  Alert,
+  Animated,
+  Easing,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
+import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { useTranslation } from 'react-i18next';
+import * as ScreenOrientation from 'expo-screen-orientation';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { AutoFillOverlay } from '../components/game/AutoFillOverlay';
+import { DigitBoard } from '../components/game/DigitBoard';
+import { AppModal } from '../components/ui/AppModal';
+import { Button } from '../components/ui/Button';
+import { IconButton } from '../components/ui/IconButton';
+import { IconForward, IconHint, IconMore, IconUndo } from '../components/ui/Icons';
+import { useMusic } from '../context/MusicContext';
+import { useFortuneGame } from '../engine/useFortuneGame';
+import { AppStackParamList } from '../navigation/types';
+import { clearGameDraft, loadGameDraft, saveGameDraft } from '../storage/gameDraft';
+import { colors, radii, spacing, typography } from '../theme';
+import { HoverPress, isHovered } from '../theme/press';
+
+type Props = NativeStackScreenProps<AppStackParamList, 'Game'>;
+
+export default function GameScreen({ navigation, route }: Props) {
+  const { name, age, birthDate, resume } = route.params;
+  const { t } = useTranslation();
+  const { playKeyClick } = useMusic();
+  const game = useFortuneGame();
+  const { width, height } = useWindowDimensions();
+  const landscape = width > height;
+  const [leaveOpen, setLeaveOpen] = useState(false);
+  const [resetOpen, setResetOpen] = useState(false);
+  const [highlightNext, setHighlightNext] = useState(false);
+  const [lettersHidden, setLettersHidden] = useState(false);
+  const nextPulse = useRef(new Animated.Value(1)).current;
+  const allowLeave = useRef(false);
+  const started = useRef(false);
+
+  const warmLine = useMemo(() => {
+    const list = t('warmPhrases', { returnObjects: true }) as string[];
+    if (!Array.isArray(list) || list.length === 0) {
+      return '';
+    }
+    return list[Math.floor(Math.random() * list.length)];
+  }, [game.remainingCount, game.stage, t]);
+
+  const persistDraft = useCallback(async () => {
+    const snap = game.getSnapshot();
+    if (!snap.cells.length) {
+      return;
+    }
+    await saveGameDraft({
+      name,
+      age,
+      birthDate,
+      cells: snap.cells,
+      stage: snap.stage,
+      columns: snap.columns,
+      nameWidth: snap.nameWidth,
+      updatedAt: new Date().toISOString(),
+    });
+  }, [age, birthDate, game, name]);
+
+  useEffect(() => {
+    ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.DEFAULT).catch(() => undefined);
+    if (started.current) {
+      return () => {
+        ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP).catch(() => undefined);
+      };
+    }
+    started.current = true;
+    (async () => {
+      if (resume) {
+        const draft = await loadGameDraft();
+        if (draft && draft.name === name) {
+          game.restore({
+            name: draft.name,
+            age: draft.age,
+            birthDate: new Date(draft.birthDate),
+            cells: draft.cells,
+            stage: draft.stage,
+            columns: draft.columns,
+            nameWidth: draft.nameWidth,
+          });
+          return;
+        }
+      }
+      setLettersHidden(false);
+      game.start({ name, age, birthDate: new Date(birthDate) });
+    })();
+    return () => {
+      ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP).catch(() => undefined);
+    };
+  }, [age, birthDate, name, resume]);
+
+  useEffect(() => {
+    if (game.complete) {
+      allowLeave.current = true;
+      clearGameDraft().finally(() => {
+        navigation.replace('Result', {
+          name,
+          age,
+          remainingCount: game.remainingCount,
+          fortuneDate: birthDate,
+        });
+      });
+    }
+  }, [age, birthDate, game.complete, game.remainingCount, name, navigation]);
+
+  useEffect(() => {
+    const unsub = navigation.addListener('beforeRemove', (event) => {
+      if (allowLeave.current || game.complete) {
+        return;
+      }
+      event.preventDefault();
+      setLeaveOpen(true);
+    });
+    return unsub;
+  }, [game.complete, navigation]);
+
+  const confirmLeave = async () => {
+    await persistDraft();
+    allowLeave.current = true;
+    setLeaveOpen(false);
+    navigation.goBack();
+  };
+
+  const openMore = () => {
+    if (game.busy) {
+      return;
+    }
+    const options = [t('game.clear'), t('game.restart'), t('game.leave'), t('common.cancel')];
+    const cancel = options.length - 1;
+    const leave = 2;
+    const handlers = [game.clearBoard, () => setResetOpen(true), () => setLeaveOpen(true)];
+
+    if (Platform.OS === 'ios') {
+      ActionSheetIOS.showActionSheetWithOptions(
+        { options, cancelButtonIndex: cancel, destructiveButtonIndex: leave },
+        (index) => {
+          if (index >= 0 && index < handlers.length) {
+            handlers[index]();
+          }
+        },
+      );
+      return;
+    }
+    Alert.alert(t('game.more'), undefined, [
+      { text: t('game.clear'), onPress: game.clearBoard },
+      { text: t('game.restart'), onPress: () => setResetOpen(true) },
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('game.leave'), style: 'destructive', onPress: () => setLeaveOpen(true) },
+    ]);
+  };
+
+  const openAuto = () => {
+    if (game.busy || game.noMoves || game.remainingCount === 0) {
+      return;
+    }
+    if (Platform.OS === 'ios') {
+      ActionSheetIOS.showActionSheetWithOptions(
+        {
+          options: [t('game.autoOnce'), t('game.autoAll'), t('common.cancel')],
+          cancelButtonIndex: 2,
+          title: t('game.autoMenu'),
+          message: `${t('game.autoOnceHint')}\n\n${t('game.autoAllHint')}`,
+        },
+        (index) => {
+          if (index === 0) {
+            game.autoFillOnce();
+          }
+          if (index === 1) {
+            void game.autoFillAll();
+          }
+        },
+      );
+      return;
+    }
+    Alert.alert(t('game.autoMenu'), `${t('game.autoOnceHint')}\n\n${t('game.autoAllHint')}`, [
+      { text: t('game.autoOnce'), onPress: game.autoFillOnce },
+      { text: t('game.autoAll'), onPress: () => void game.autoFillAll() },
+      { text: t('common.cancel'), style: 'cancel' },
+    ]);
+  };
+
+  const showNextLine = game.noMoves || game.remainingCount === 0;
+  const movesLocked = game.noMoves || game.remainingCount === 0;
+
+  useEffect(() => {
+    if (!showNextLine) {
+      setHighlightNext(false);
+    }
+  }, [showNextLine]);
+
+  useEffect(() => {
+    if (!highlightNext) {
+      nextPulse.setValue(1);
+      return;
+    }
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(nextPulse, {
+          toValue: 1.06,
+          duration: 520,
+          easing: Easing.inOut(Easing.quad),
+          useNativeDriver: true,
+        }),
+        Animated.timing(nextPulse, {
+          toValue: 1,
+          duration: 520,
+          easing: Easing.inOut(Easing.quad),
+          useNativeDriver: true,
+        }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [highlightNext, nextPulse]);
+
+  const onHint = () => {
+    if (game.busy) {
+      return;
+    }
+    if (movesLocked) {
+      setHighlightNext(true);
+      return;
+    }
+    setHighlightNext(false);
+    game.hint();
+  };
+
+  const onNextLine = () => {
+    setHighlightNext(false);
+    game.rewriteRemaining();
+  };
+
+  const toolbar = (
+    <View style={[styles.toolbar, landscape && styles.toolbarLandscape]}>
+      <View style={[styles.row, landscape && styles.rowLandscape]}>
+        <IconButton
+          variant="toolbar"
+          accessibilityLabel={t('game.undo')}
+          onPress={game.undo}
+          disabled={!game.canUndo || game.busy}
+        >
+          <IconUndo size={22} color={colors.primaryDark} />
+        </IconButton>
+        <IconButton
+          variant="toolbar"
+          accessibilityLabel={t('game.redo')}
+          onPress={game.redo}
+          disabled={!game.canRedo || game.busy}
+        >
+          <IconForward size={22} color={colors.primaryDark} />
+        </IconButton>
+        <IconButton
+          variant="toolbar"
+          accessibilityLabel={t('game.hint')}
+          onPress={onHint}
+          disabled={game.busy}
+        >
+          <IconHint size={22} color={colors.primaryDark} />
+        </IconButton>
+        <Pressable
+          onPress={() => {
+            playKeyClick();
+            openAuto();
+          }}
+          disabled={game.busy || movesLocked}
+          accessibilityRole="button"
+          accessibilityLabel={t('game.autoMenu')}
+          style={(state: HoverPress) => [
+            styles.autoChip,
+            (game.busy || movesLocked) && styles.iconBtnDisabled,
+            isHovered(state) && !game.busy && !movesLocked && styles.iconBtnHover,
+          ]}
+        >
+          <Text style={styles.autoChipText}>{t('game.autoMenu')}</Text>
+        </Pressable>
+        <IconButton
+          variant="toolbar"
+          accessibilityLabel={t('game.more')}
+          onPress={openMore}
+          disabled={game.busy}
+        >
+          <IconMore size={22} color={colors.primaryDark} />
+        </IconButton>
+      </View>
+      {showNextLine ? (
+        <Animated.View
+          style={[
+            highlightNext && styles.nextHintWrap,
+            { transform: [{ scale: nextPulse }] },
+          ]}
+        >
+          <Button
+            title={t('game.nextLine')}
+            onPress={onNextLine}
+            disabled={game.busy}
+            variant={highlightNext ? 'gold' : 'primary'}
+            style={styles.nextBtn}
+          />
+        </Animated.View>
+      ) : null}
+    </View>
+  );
+
+  return (
+    <SafeAreaView style={styles.screen} edges={['top', 'left', 'right', 'bottom']}>
+      <View style={[styles.body, landscape && styles.bodyLandscape]}>
+        <View style={[styles.main, landscape && styles.mainLandscape]}>
+          <View style={[styles.top, landscape && styles.topLandscape]}>
+            <View style={styles.metaCloud}>
+              <Text style={styles.metaText} numberOfLines={1}>
+                {lettersHidden && game.nameWidth ? '★★★★' : name} · {t('game.stage')}{' '}
+                {game.stage}
+              </Text>
+            </View>
+            {!landscape && warmLine ? (
+              <View style={styles.warmCloud}>
+                <Text style={styles.warm}>{warmLine}</Text>
+              </View>
+            ) : null}
+            {game.noMoves ? (
+              <View style={styles.noticeCloud}>
+                <Text style={styles.notice}>{t('game.noMoves')}</Text>
+              </View>
+            ) : (
+              <Text style={styles.rules} numberOfLines={landscape ? 1 : 2}>
+                {t('game.rulesShort')}
+              </Text>
+            )}
+          </View>
+
+          <View style={styles.boardArea}>
+            <DigitBoard
+              cells={game.cells}
+              columns={game.columns}
+              compact={landscape || game.columns > 20}
+              interactive={!game.busy && !movesLocked}
+              columnLetters={game.columnLetters}
+              lettersHidden={lettersHidden}
+              onToggleLettersHidden={
+                game.nameWidth ? () => setLettersHidden((value) => !value) : undefined
+              }
+              onPress={game.selectCell}
+            />
+          </View>
+        </View>
+
+        {toolbar}
+        <AutoFillOverlay visible={game.busy} progress={game.busyProgress} />
+      </View>
+
+      <AppModal
+        visible={leaveOpen}
+        title={t('game.leaveTitle')}
+        message={t('game.leaveBody')}
+        onCancel={() => setLeaveOpen(false)}
+        onConfirm={() => {
+          void confirmLeave();
+        }}
+      />
+      <AppModal
+        visible={resetOpen}
+        title={t('game.restartTitle')}
+        message={t('game.restartBody')}
+        onCancel={() => setResetOpen(false)}
+        onConfirm={() => {
+          setResetOpen(false);
+          game.start({ name, age, birthDate: new Date(birthDate) });
+        }}
+      />
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: colors.bg,
+  },
+  body: {
+    flex: 1,
+    position: 'relative',
+  },
+  bodyLandscape: {
+    flexDirection: 'row',
+  },
+  main: {
+    flex: 1,
+    minWidth: 0,
+  },
+  mainLandscape: {
+    flex: 1,
+  },
+  boardArea: {
+    flex: 1,
+    position: 'relative',
+  },
+  top: {
+    paddingHorizontal: spacing.md,
+    paddingBottom: 8,
+    gap: 8,
+  },
+  topLandscape: {
+    paddingBottom: 4,
+    gap: 4,
+  },
+  metaCloud: {
+    alignSelf: 'flex-start',
+    backgroundColor: colors.primarySoft,
+    borderRadius: radii.pill,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    gap: 2,
+    maxWidth: '100%',
+  },
+  metaText: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: colors.primaryDark,
+  },
+  warmCloud: {
+    backgroundColor: '#FFF7FB',
+    borderRadius: radii.lg,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderWidth: 1,
+    borderColor: colors.primarySoft,
+  },
+  warm: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: colors.primaryDark,
+    lineHeight: 22,
+  },
+  noticeCloud: {
+    backgroundColor: colors.goldSoft,
+    borderRadius: radii.lg,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderWidth: 1,
+    borderColor: colors.gold,
+  },
+  notice: {
+    color: colors.primaryDark,
+    fontWeight: '700',
+  },
+  rules: {
+    ...typography.subtitle,
+    fontSize: 14,
+    paddingHorizontal: 4,
+  },
+  toolbar: {
+    gap: 8,
+    paddingHorizontal: spacing.sm,
+    paddingTop: spacing.sm,
+    paddingBottom: spacing.sm,
+    backgroundColor: colors.bg,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
+  toolbarLandscape: {
+    width: 120,
+    borderTopWidth: 0,
+    borderLeftWidth: 1,
+    borderLeftColor: colors.border,
+    justifyContent: 'center',
+    backgroundColor: colors.bg,
+  },
+  row: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    alignItems: 'center',
+  },
+  rowLandscape: {
+    flexDirection: 'column',
+    flexWrap: 'nowrap',
+    alignItems: 'stretch',
+  },
+  iconBtn: {
+    width: 48,
+    height: 48,
+    borderRadius: radii.md,
+    backgroundColor: colors.surface,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  iconBtnHover: {
+    backgroundColor: colors.buttonSecondaryFillHover,
+  },
+  iconBtnDisabled: {
+    opacity: 0.4,
+  },
+  autoChip: {
+    flexGrow: 1,
+    minWidth: 72,
+    minHeight: 48,
+    paddingHorizontal: 12,
+    borderRadius: radii.md,
+    backgroundColor: colors.surface,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  autoChipText: {
+    ...typography.button,
+    fontSize: 15,
+    color: colors.primaryDark,
+  },
+  nextBtn: {
+    minHeight: 48,
+  },
+  nextHintWrap: {
+    borderRadius: radii.lg,
+    borderWidth: 2,
+    borderColor: colors.gold,
+    padding: 2,
+    backgroundColor: colors.goldSoft,
+  },
+});

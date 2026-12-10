@@ -1,50 +1,98 @@
-# Welcome to your Expo app 👋
+# Love Match 100
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Гадание «Сотня» в мягкой розово-сиреневой стилистике. Без платного бэкенда: аккаунт и сохранённые имена живут на устройстве.
 
-## Get started
+## Как гадать
 
-1. Install dependencies
+1. Укажи имя, возраст и дату человека.
+2. Приложение пишет цифры от 1 до 100 **без нулей**. **Первый ряд** по ширине = все цифры чисел от 1 до возраста (не «возраст колонок»). Дата **гадания в будущем** дописывается без нулей: 3 сентября 2027 → `39227`.
+3. Вычёркивай пары: одинаковые или в сумме 10. Считаются соседи, соседи через зачёркнутую и крайние цифры, плюс соседи по столбцу.
+4. Когда ходов нет, оставшиеся цифры переписываются. Ширина новой таблицы = число букв в имени.
+5. Ответ — сколько цифр осталось (если больше 27, число сворачивается).
 
-   ```bash
-   npm install
-   ```
-
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## Запуск
 
 ```bash
-npm run reset-project
+npm install
+cp .env.example .env   # при необходимости: EXPO_PUBLIC_ADMIN_EMAILS
+npx expo start
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+- `w` — веб в браузере
+- Android: Expo Go или эмулятор
+- iOS: Expo Go (нужен аккаунт Expo)
 
-## Learn more
+Галерея компонентов: Профиль → «Открыть галерею». Это живой каталог вместо Storybook, без лишних инструментов.
 
-To learn more about developing your project with Expo, look at the following resources:
+## Что оплатить, чтобы к концу месяца можно было скачать
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+Самый дешёвый путь, который реально успеть:
 
-## Join the community
+| Зачем | Что | Деньги |
+| --- | --- | --- |
+| Сборки | [Expo](https://expo.dev) + EAS Build | бесплатный тариф |
+| Android в магазине | [Google Play Console](https://play.google.com/console) | **$25 один раз** |
+| Скачать без магазина | APK/AAB с EAS, ссылка в Telegram | **0 ₽** |
+| Сайт | Netlify / GitHub Pages, `npx expo export --platform web` | **0 ₽** |
+| iPhone из App Store | Apple Developer | **$99 / год** — можно отложить |
+| Сервер | не нужен (данные локально) | **0 ₽** |
 
-Join our community of developers creating universal apps.
+Рекомендация при маленьком бюджете: **Android APK + веб**. iOS — только если появится $99.
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+Не плати сейчас: отдельный VPS, Firebase Blaze, отдельный Storybook-хостинг, платный аналитический SDK.
+
+## Шаги деплоя до конца месяца
+
+### Неделя 1 — продукт
+1. Запусти `npx expo start --web` и пройди: регистрация → имя → гадание → результат.
+2. Покрути телефон горизонтально на экране игры.
+3. Поправь тексты и иконку в `assets/images/`.
+
+### Неделя 2 — сборка Android
+1. Зарегистрируйся на expo.dev, в папке проекта:
+   ```bash
+   npm i -g eas-cli
+   eas login
+   eas build:configure
+   ```
+2. Сборка APK (удобно раздавать друзьям):
+   ```bash
+   eas build -p android --profile preview
+   ```
+   В `eas.json` профиль `preview` должен быть с `"distribution": "internal"` и `"android": { "buildType": "apk" }`.
+3. Скачай APK из Expo и поставь на телефон. Android 8+ может спросить разрешение «установка из неизвестных источников».
+
+### Неделя 3 — магазин или ссылка
+**Вариант А, бесплатно:** выложи APK в Telegram / Google Drive, добавь веб на Netlify.
+
+**Вариант B, $25:** Google Play Console → создай приложение → загрузи AAB:
+```bash
+eas build -p android --profile production
+eas submit -p android
+```
+Нужны: иконка 512, скриншоты телефона, краткое описание, политика конфиденциальности (простая страница: «данные хранятся только на устройстве»). Ревью Play обычно 3–7 дней.
+
+### Если нужен iOS
+Apple Developer $99, затем:
+```bash
+eas build -p ios
+eas submit -p ios
+```
+Ревью App Store часто 1–3 дня, иногда дольше. Без этого iPhone может открыть только веб.
+
+## Веб
+
+```bash
+npx expo export --platform web
+```
+
+Папку `dist` залей на Netlify (drag-and-drop) или GitHub Pages.
+
+## Стек и почему он дешёвый
+
+- Expo SDK 52 — один код для Android, iOS и web
+- Локальный вход (AsyncStorage + SHA-256) — без сервера
+- Компоненты в `src/components` + экран «Галерея UI»
+- Ориентация на экране игры разблокирована
+
+Когда понадобится облако: бесплатный [Supabase](https://supabase.com) (auth + таблица имён). Не подключай, пока локального хранения хватает.

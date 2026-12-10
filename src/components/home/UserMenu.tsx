@@ -1,0 +1,210 @@
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  Animated,
+  Dimensions,
+  Modal,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import { useTranslation } from 'react-i18next';
+import { LanguagePicker } from '../i18n/LanguagePicker';
+import { HeaderIconButton } from '../ui/HeaderIconButton';
+import { IconClose, IconSpeaker } from '../ui/Icons';
+import { useMusic } from '../../context/MusicContext';
+import { colors, radii, spacing, typography } from '../../theme';
+import { HoverPress, isHovered } from '../../theme/press';
+
+type Props = {
+  userInitial: string;
+  onOpenProfile: () => void;
+  onOpenMusic: () => void;
+  onOpenHowTo: () => void;
+};
+
+const DRAWER_WIDTH = Math.min(320, Dimensions.get('window').width * 0.86);
+
+export function UserMenu({ userInitial, onOpenProfile, onOpenMusic, onOpenHowTo }: Props) {
+  const { t } = useTranslation();
+  const music = useMusic();
+  const [open, setOpen] = useState(false);
+  const slide = useRef(new Animated.Value(DRAWER_WIDTH)).current;
+
+  useEffect(() => {
+    if (!open) {
+      slide.setValue(DRAWER_WIDTH);
+      return;
+    }
+    slide.setValue(DRAWER_WIDTH);
+    Animated.timing(slide, {
+      toValue: 0,
+      duration: 220,
+      useNativeDriver: true,
+    }).start();
+  }, [open, slide]);
+
+  const close = () => setOpen(false);
+
+  return (
+    <>
+      <HeaderIconButton
+        accessibilityLabel={t('home.menu')}
+        onPress={() => setOpen(true)}
+        style={styles.avatar}
+      >
+        <Text style={styles.avatarText}>{userInitial}</Text>
+      </HeaderIconButton>
+
+      {/* animationType="none" so the dimmer is solid from frame 1 (no edit buttons showing through). */}
+      <Modal visible={open} transparent animationType="none" onRequestClose={close}>
+        <View style={styles.root}>
+          <Pressable style={styles.backdrop} onPress={close} accessibilityRole="button" />
+          <Animated.View
+            style={[
+              styles.drawer,
+              { width: DRAWER_WIDTH, transform: [{ translateX: slide }] },
+            ]}
+          >
+            <View style={styles.header}>
+              <Text style={styles.title}>{t('home.menu')}</Text>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t('common.close')}
+                onPress={() => {
+                  music.playKeyClick();
+                  close();
+                }}
+                style={(state: HoverPress) => [styles.closeHit, isHovered(state) && styles.itemHover]}
+              >
+                <IconClose size={22} color={colors.primaryDark} />
+              </Pressable>
+            </View>
+
+            <Pressable
+              style={(state: HoverPress) => [styles.item, isHovered(state) && styles.itemHover]}
+              onPress={() => {
+                music.playKeyClick();
+                close();
+                onOpenProfile();
+              }}
+            >
+              <Text style={styles.itemText}>{t('profile.title')}</Text>
+              <Text style={styles.chevron}>›</Text>
+            </Pressable>
+
+            <Pressable
+              style={(state: HoverPress) => [styles.item, isHovered(state) && styles.itemHover]}
+              onPress={() => {
+                music.playKeyClick();
+                close();
+                onOpenHowTo();
+              }}
+            >
+              <Text style={styles.itemText}>{t('tutorial.menuItem')}</Text>
+              <Text style={styles.chevron}>›</Text>
+            </Pressable>
+
+            <View style={styles.item}>
+              <LanguagePicker variant="row" />
+            </View>
+
+            <Pressable
+              style={(state: HoverPress) => [styles.item, isHovered(state) && styles.itemHover]}
+              onPress={async () => {
+                music.playKeyClick();
+                if (music.needsUnlock) {
+                  await music.unlockAndPlay();
+                }
+                close();
+                onOpenMusic();
+              }}
+            >
+              <Text style={styles.itemText}>{t('profile.soundSettings')}</Text>
+              <IconSpeaker
+                size={20}
+                color={colors.primaryDark}
+                muted={!music.enabled && !music.needsUnlock}
+              />
+            </Pressable>
+          </Animated.View>
+        </View>
+      </Modal>
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  avatar: {
+    minWidth: 40,
+    backgroundColor: colors.primary,
+    borderColor: colors.primaryDark,
+  },
+  avatarText: {
+    color: colors.textOnPrimary,
+    fontWeight: '700',
+    fontSize: 16,
+  },
+  root: {
+    flex: 1,
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    zIndex: 1000,
+    elevation: 24,
+  },
+  backdrop: {
+    ...StyleSheet.absoluteFill,
+    backgroundColor: 'rgba(58, 42, 56, 0.55)',
+    zIndex: 1,
+  },
+  drawer: {
+    height: '100%',
+    backgroundColor: colors.surface,
+    paddingTop: spacing.xl,
+    paddingHorizontal: spacing.md,
+    paddingBottom: spacing.lg,
+    borderLeftWidth: 1,
+    borderLeftColor: colors.border,
+    zIndex: 2,
+    elevation: 28,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: spacing.md,
+    paddingHorizontal: 4,
+  },
+  title: {
+    fontSize: 22,
+    fontWeight: '700',
+    color: colors.text,
+  },
+  closeHit: {
+    width: 40,
+    height: 40,
+    borderRadius: radii.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  item: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 14,
+    paddingHorizontal: 10,
+    borderRadius: radii.md,
+  },
+  itemHover: {
+    backgroundColor: colors.surfaceSoft,
+  },
+  itemText: {
+    ...typography.body,
+    fontWeight: '600',
+  },
+  chevron: {
+    fontSize: 22,
+    color: colors.primaryDark,
+    fontWeight: '700',
+  },
+});

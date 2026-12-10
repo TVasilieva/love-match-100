@@ -1,0 +1,273 @@
+import React, { useLayoutEffect, useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { useTranslation } from 'react-i18next';
+import { DigitCell } from '../components/game/DigitCell';
+import { AppModal } from '../components/ui/AppModal';
+import { Button, ButtonForceState, ButtonVariant } from '../components/ui/Button';
+import { Card } from '../components/ui/Card';
+import { IconButton, IconButtonForceState } from '../components/ui/IconButton';
+import {
+  IconBack,
+  IconClose,
+  IconEdit,
+  IconEye,
+  IconForward,
+  IconHint,
+  IconMore,
+  IconPlay,
+  IconRedo,
+  IconSpeaker,
+  IconStar,
+  IconUndo,
+} from '../components/ui/Icons';
+import { Screen } from '../components/ui/Screen';
+import { SwitchRow } from '../components/ui/SwitchRow';
+import { TextField } from '../components/ui/TextField';
+import { AppStackParamList } from '../navigation/types';
+import { colors, spacing, typography } from '../theme';
+
+type Props = NativeStackScreenProps<AppStackParamList, 'Gallery'>;
+
+const BUTTON_VARIANTS: ButtonVariant[] = ['primary', 'secondary', 'ghost', 'gold', 'danger'];
+const BUTTON_STATES: ButtonForceState[] = ['default', 'hover', 'pressed', 'disabled', 'loading'];
+const ICON_STATES: IconButtonForceState[] = ['default', 'hover', 'pressed', 'disabled'];
+
+const ICONS = [
+  { key: 'back', node: <IconBack size={22} /> },
+  { key: 'undo', node: <IconUndo size={22} /> },
+  { key: 'forward', node: <IconForward size={22} /> },
+  { key: 'redo', node: <IconRedo size={22} /> },
+  { key: 'hint', node: <IconHint size={22} /> },
+  { key: 'more', node: <IconMore size={22} /> },
+  { key: 'close', node: <IconClose size={22} /> },
+  { key: 'play', node: <IconPlay size={22} /> },
+  { key: 'edit', node: <IconEdit size={22} /> },
+  { key: 'speaker', node: <IconSpeaker size={22} /> },
+  { key: 'eye', node: <IconEye size={22} /> },
+  { key: 'star', node: <IconStar size={22} /> },
+] as const;
+
+function stateLabel(t: (key: string) => string, state: string) {
+  return t(`gallery.state.${state}`);
+}
+
+export default function GalleryScreen({ navigation }: Props) {
+  const { t } = useTranslation();
+  const [modal, setModal] = useState(false);
+  const [switchOn, setSwitchOn] = useState(true);
+
+  useLayoutEffect(() => {
+    navigation.setOptions({ title: t('gallery.title') });
+  }, [navigation, t]);
+
+  return (
+    <Screen withHeader>
+      <Text style={[typography.subtitle, styles.gap]}>{t('gallery.lead')}</Text>
+
+      <Card>
+        <Text style={typography.label}>{t('gallery.icons')}</Text>
+        <View style={styles.iconRow}>
+          {ICONS.map((icon) => (
+            <View key={icon.key} style={styles.iconTile}>
+              {icon.node}
+              <Text style={styles.miniLabel}>{icon.key}</Text>
+            </View>
+          ))}
+        </View>
+      </Card>
+
+      <Card style={styles.block}>
+        <Text style={typography.label}>{t('gallery.iconButtons')}</Text>
+        <Text style={styles.caption}>{t('gallery.iconButtonsHeader')}</Text>
+        <View style={styles.stateRow}>
+          {ICON_STATES.map((state) => (
+            <View key={`header-${state}`} style={styles.stateItem}>
+              <Text style={styles.miniLabel}>{stateLabel(t, state)}</Text>
+              <IconButton
+                variant="header"
+                accessibilityLabel={state}
+                forceState={state}
+                onPress={() => undefined}
+              >
+                <IconMore size={20} color={colors.primaryDark} />
+              </IconButton>
+            </View>
+          ))}
+        </View>
+        <Text style={styles.caption}>{t('gallery.iconButtonsToolbar')}</Text>
+        <View style={styles.stateRow}>
+          {ICON_STATES.map((state) => (
+            <View key={`toolbar-${state}`} style={styles.stateItem}>
+              <Text style={styles.miniLabel}>{stateLabel(t, state)}</Text>
+              <IconButton
+                variant="toolbar"
+                accessibilityLabel={state}
+                forceState={state}
+                onPress={() => undefined}
+              >
+                <IconHint size={22} color={colors.primaryDark} />
+              </IconButton>
+            </View>
+          ))}
+        </View>
+        <Text style={styles.caption}>{t('gallery.gameToolbarIcons')}</Text>
+        <View style={styles.stateRow}>
+          {(
+            [
+              { state: 'default' as const, icon: <IconUndo size={22} color={colors.primaryDark} /> },
+              { state: 'hover' as const, icon: <IconForward size={22} color={colors.primaryDark} /> },
+              { state: 'pressed' as const, icon: <IconHint size={22} color={colors.primaryDark} /> },
+              { state: 'disabled' as const, icon: <IconMore size={22} color={colors.primaryDark} /> },
+            ] as const
+          ).map((item) => (
+            <View key={`game-icon-${item.state}`} style={styles.stateItem}>
+              <Text style={styles.miniLabel}>{stateLabel(t, item.state)}</Text>
+              <IconButton
+                variant="toolbar"
+                accessibilityLabel={item.state}
+                forceState={item.state}
+                onPress={() => undefined}
+              >
+                {item.icon}
+              </IconButton>
+            </View>
+          ))}
+        </View>
+      </Card>
+
+      <Card style={styles.block}>
+        <Text style={typography.label}>{t('gallery.buttons')}</Text>
+        {BUTTON_VARIANTS.map((variant) => (
+          <View key={variant} style={styles.variantBlock}>
+            <Text style={styles.caption}>{t(`gallery.variant.${variant}`)}</Text>
+            <View style={styles.stack}>
+              {BUTTON_STATES.map((state) => (
+                <View key={`${variant}-${state}`}>
+                  <Text style={styles.miniLabel}>
+                    {variant} · {stateLabel(t, state)}
+                  </Text>
+                  <Button
+                    title={t('home.newFortune')}
+                    variant={variant}
+                    forceState={state}
+                    onPress={() => undefined}
+                  />
+                </View>
+              ))}
+            </View>
+          </View>
+        ))}
+      </Card>
+
+      <Card style={styles.block}>
+        <Text style={typography.label}>{t('gallery.cells')}</Text>
+        <Text style={styles.caption}>{t('gallery.cellStates')}</Text>
+        <View style={styles.cellGrid}>
+          {(
+            [
+              'default',
+              'hover',
+              'pressed',
+              'selected',
+              'hinted',
+              'crossed',
+              'disabled',
+            ] as const
+          ).map((state, index) => (
+            <View key={state} style={styles.cellItem}>
+              <Text style={styles.miniLabel}>{stateLabel(t, state)}</Text>
+              <DigitCell
+                value={(index % 9) + 1}
+                selected={false}
+                crossed={false}
+                hinted={false}
+                forceState={state}
+                onPress={() => undefined}
+              />
+            </View>
+          ))}
+        </View>
+      </Card>
+
+      <Card style={styles.block}>
+        <Text style={typography.label}>{t('gallery.field')}</Text>
+        <TextField label={t('fortuneSetup.name')} placeholder={t('gallery.fieldPlaceholder')} />
+      </Card>
+
+      <Card style={styles.block}>
+        <Text style={typography.label}>{t('gallery.switch')}</Text>
+        <SwitchRow
+          label={t('music.master')}
+          hint={switchOn ? t('music.on') : t('music.off')}
+          value={switchOn}
+          onValueChange={setSwitchOn}
+        />
+      </Card>
+
+      <Card style={styles.block}>
+        <Button title={t('gallery.showModal')} variant="secondary" onPress={() => setModal(true)} />
+      </Card>
+
+      <AppModal
+        visible={modal}
+        title={t('gallery.modalTitle')}
+        message={t('gallery.modalBody')}
+        onConfirm={() => setModal(false)}
+        onCancel={() => setModal(false)}
+      />
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  gap: { marginBottom: spacing.lg },
+  block: { marginTop: spacing.md },
+  stack: { gap: 10, marginTop: 8 },
+  variantBlock: { marginTop: 14 },
+  caption: {
+    ...typography.subtitle,
+    fontSize: 13,
+    marginTop: 8,
+    marginBottom: 4,
+  },
+  miniLabel: {
+    ...typography.subtitle,
+    fontSize: 12,
+    marginBottom: 4,
+  },
+  iconRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+    marginTop: 12,
+  },
+  iconTile: {
+    width: 64,
+    alignItems: 'center',
+    gap: 4,
+    paddingVertical: 8,
+    backgroundColor: colors.surfaceSoft,
+    borderRadius: 12,
+  },
+  stateRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 12,
+    marginTop: 8,
+  },
+  stateItem: {
+    alignItems: 'center',
+    minWidth: 64,
+  },
+  cellGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 12,
+    marginTop: 8,
+  },
+  cellItem: {
+    alignItems: 'center',
+    minWidth: 72,
+  },
+});
