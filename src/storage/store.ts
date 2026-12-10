@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Crypto from 'expo-crypto';
 import { FortuneRecord, SavedPerson, UserProfile } from './types';
 
-function createId() {
+export function createId() {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
@@ -120,6 +120,11 @@ export async function listPeople(ownerId: string) {
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
+export async function getPerson(ownerId: string, personId: string) {
+  const people = await readJson<SavedPerson[]>(KEYS.people, []);
+  return people.find((person) => person.ownerId === ownerId && person.id === personId) ?? null;
+}
+
 export async function savePerson(
   ownerId: string,
   input: { name: string; age: number },
@@ -166,11 +171,19 @@ export async function listHistory(ownerId: string) {
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
-export async function saveHistory(record: Omit<FortuneRecord, 'id' | 'createdAt'>) {
+export async function saveHistory(
+  record: Omit<FortuneRecord, 'id' | 'createdAt'> & { id?: string },
+) {
   const history = await readJson<FortuneRecord[]>(KEYS.history, []);
+  if (record.id) {
+    const existing = history.find((item) => item.id === record.id);
+    if (existing) {
+      return existing;
+    }
+  }
   const next: FortuneRecord = {
     ...record,
-    id: createId(),
+    id: record.id ?? createId(),
     createdAt: new Date().toISOString(),
   };
   await writeJson(KEYS.history, [next, ...history].slice(0, 50));

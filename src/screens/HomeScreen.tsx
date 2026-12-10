@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useFocusEffect } from '@react-navigation/native';
@@ -58,17 +58,19 @@ export default function HomeScreen({ navigation }: Props) {
     }, [user]),
   );
 
-  useEffect(() => {
-    if (!user || tutorialChecked.current) {
-      return;
-    }
-    tutorialChecked.current = true;
-    shouldShowHowToPlay().then((show) => {
-      if (show) {
-        navigation.navigate('HowToPlay');
+  useFocusEffect(
+    useCallback(() => {
+      if (!user || tutorialChecked.current) {
+        return;
       }
-    });
-  }, [navigation, user]);
+      tutorialChecked.current = true;
+      shouldShowHowToPlay().then((show) => {
+        if (show && navigation.isFocused()) {
+          navigation.navigate('HowToPlay');
+        }
+      });
+    }, [navigation, user]),
+  );
 
   const detailMessage = useMemo(() => {
     if (!selected) {
@@ -117,17 +119,16 @@ export default function HomeScreen({ navigation }: Props) {
               name: draft.name,
               age: draft.age,
               birthDate: draft.birthDate,
-              resume: true,
             })
           }
           style={{ marginBottom: 10 }}
         />
       ) : null}
-      <Button title={t('home.newFortune')} onPress={() => navigation.navigate('FortuneSetup', {})} />
+      <Button title={t('home.newFortune')} onPress={() => navigation.navigate('FortuneSetup')} />
       <Button
         title={t('home.addPartner')}
         variant="secondary"
-        onPress={() => navigation.navigate('PersonEditor', {})}
+        onPress={() => navigation.navigate('PersonEditor')}
         style={{ marginTop: 10, marginBottom: spacing.lg }}
       />
 
@@ -151,7 +152,7 @@ export default function HomeScreen({ navigation }: Props) {
                 accessibilityLabel={t('home.startForPerson')}
                 onPress={() => {
                   playKeyClick();
-                  navigation.navigate('FortuneSetup', { person });
+                  navigation.navigate('FortuneSetup', { personId: person.id });
                 }}
                 style={(state: HoverPress) => [
                   styles.iconBtn,
@@ -166,7 +167,7 @@ export default function HomeScreen({ navigation }: Props) {
                 accessibilityLabel={t('home.edit')}
                 onPress={() => {
                   playKeyClick();
-                  navigation.navigate('PersonEditor', { person });
+                  navigation.navigate('PersonEditor', { personId: person.id });
                 }}
                 style={(state: HoverPress) => [
                   styles.iconBtn,

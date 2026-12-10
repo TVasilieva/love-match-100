@@ -8,30 +8,37 @@ import { Screen } from '../components/ui/Screen';
 import { detailedMeanings, getClassicMeaning } from '../constants/meanings';
 import { useAuth } from '../context/AuthContext';
 import { reduceMeaningCount } from '../engine/matching';
+import { readResultParams } from '../navigation/routeParams';
 import { AppStackParamList } from '../navigation/types';
+import { useRedirectHomeWhen } from '../navigation/useRedirectHome';
 import { saveHistory } from '../storage/store';
 import { colors, radii, spacing, typography } from '../theme';
 
 type Props = NativeStackScreenProps<AppStackParamList, 'Result'>;
 
 export default function ResultScreen({ navigation, route }: Props) {
-  const { name, age, remainingCount, fortuneDate } = route.params;
+  const { name, age, remainingCount, fortuneDate, readingId, valid } = readResultParams(
+    route.params,
+  );
   const { user } = useAuth();
   const { t } = useTranslation();
-  const count = reduceMeaningCount(remainingCount);
+  const count = valid ? reduceMeaningCount(remainingCount) : 0;
   const meaning = getClassicMeaning(count);
   const extra = detailedMeanings[count];
   const reduced = remainingCount !== count;
+
+  useRedirectHomeWhen(navigation, !valid);
 
   useLayoutEffect(() => {
     navigation.setOptions({ title: t('result.title') });
   }, [navigation, t]);
 
   useEffect(() => {
-    if (!user) {
+    if (!user || !valid) {
       return;
     }
     saveHistory({
+      id: readingId,
       ownerId: user.id,
       personName: name,
       personAge: age,
@@ -40,7 +47,11 @@ export default function ResultScreen({ navigation, route }: Props) {
       fortuneDate,
       meaningText: meaning.text,
     }).catch(() => undefined);
-  }, [age, count, fortuneDate, meaning.label, meaning.text, name, user]);
+  }, [age, count, fortuneDate, meaning.label, meaning.text, name, readingId, user, valid]);
+
+  if (!valid) {
+    return <Screen withHeader>{null}</Screen>;
+  }
 
   return (
     <Screen withHeader>
@@ -73,7 +84,7 @@ export default function ResultScreen({ navigation, route }: Props) {
 
       <Button
         title={t('result.again')}
-        onPress={() => navigation.navigate('FortuneSetup', {})}
+        onPress={() => navigation.navigate('FortuneSetup')}
         style={{ marginTop: spacing.lg }}
       />
       <Button

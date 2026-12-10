@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { StyleSheet } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
@@ -10,6 +10,7 @@ import { BootSplash } from './src/components/ui/BootSplash';
 import { AuthProvider, useAuth } from './src/context/AuthContext';
 import { MusicProvider } from './src/context/MusicContext';
 import i18n, { initI18n } from './src/i18n';
+import { createLinking } from './src/navigation/linking';
 import { AppStackParamList, AuthStackParamList } from './src/navigation/types';
 import FortuneSetupScreen from './src/screens/FortuneSetupScreen';
 import GalleryScreen from './src/screens/GalleryScreen';
@@ -101,10 +102,27 @@ function MainNavigator() {
 
 function Root() {
   const { user, ready } = useAuth();
+  const linking = useMemo(() => createLinking(user != null), [user]);
+
   if (!ready) {
     return <BootSplash />;
   }
-  return user ? <MainNavigator /> : <AuthNavigator />;
+
+  return (
+    <NavigationContainer
+      key={user ? 'app' : 'auth'}
+      linking={linking}
+      documentTitle={{
+        formatter: (options) =>
+          typeof options?.title === 'string' && options.title.trim()
+            ? options.title
+            : 'Love Match 100',
+      }}
+    >
+      <StatusBar style="dark" />
+      {user ? <MainNavigator /> : <AuthNavigator />}
+    </NavigationContainer>
+  );
 }
 
 export default function App() {
@@ -128,10 +146,7 @@ export default function App() {
         <I18nextProvider i18n={i18n}>
           <AuthProvider>
             <MusicProvider>
-              <NavigationContainer>
-                <StatusBar style="dark" />
-                <Root />
-              </NavigationContainer>
+              <Root />
             </MusicProvider>
           </AuthProvider>
         </I18nextProvider>

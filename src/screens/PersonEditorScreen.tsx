@@ -8,6 +8,9 @@ import { Screen } from '../components/ui/Screen';
 import { TextField } from '../components/ui/TextField';
 import { useAuth } from '../context/AuthContext';
 import { AppStackParamList } from '../navigation/types';
+import { usePersonFormSeed } from '../navigation/usePersonFormSeed';
+import { usePersonRoute } from '../navigation/usePersonRoute';
+import { useRedirectHomeWhen } from '../navigation/useRedirectHome';
 import { deletePerson, savePerson, updatePerson } from '../storage/store';
 import { spacing, typography } from '../theme';
 import { validatePartner } from '../utils/validation';
@@ -15,41 +18,43 @@ import { validatePartner } from '../utils/validation';
 type Props = NativeStackScreenProps<AppStackParamList, 'PersonEditor'>;
 
 export default function PersonEditorScreen({ navigation, route }: Props) {
-  const existing = route.params.person;
+  const personId = route.params?.personId;
+  const { person, ready, missing } = usePersonRoute(personId);
+  const form = usePersonFormSeed(ready, personId, person);
   const { user } = useAuth();
   const { t } = useTranslation();
-  const [name, setName] = useState(existing?.name ?? '');
-  const [age, setAge] = useState(existing ? String(existing.age) : '');
   const [errors, setErrors] = useState<Record<string, string>>({});
+
+  useRedirectHomeWhen(navigation, missing);
 
   useLayoutEffect(() => {
     navigation.setOptions({
-      title: existing ? t('personEditor.edit') : t('personEditor.new'),
+      title: personId ? t('personEditor.edit') : t('personEditor.new'),
     });
-  }, [existing, navigation, t]);
+  }, [navigation, personId, t]);
 
   const mapError = (code?: string) => (code ? t(code) : undefined);
 
   const onSave = async () => {
-    const result = validatePartner({ name, age });
+    const result = validatePartner({ name: form.name, age: form.age });
     setErrors(result.errors);
     if (!user || Object.keys(result.errors).length) {
       return;
     }
-    if (existing) {
+    if (person) {
       await updatePerson({
-        ...existing,
-        name: name.trim(),
+        ...person,
+        name: form.name.trim(),
         age: result.age,
       });
     } else {
-      await savePerson(user.id, { name, age: result.age });
+      await savePerson(user.id, { name: form.name, age: result.age });
     }
     navigation.goBack();
   };
 
   const onDelete = () => {
-    if (!existing) {
+    if (!person) {
       return;
     }
     Alert.alert(t('personEditor.deleteConfirmTitle'), t('personEditor.deleteConfirmBody'), [
@@ -58,12 +63,16 @@ export default function PersonEditorScreen({ navigation, route }: Props) {
         text: t('personEditor.delete'),
         style: 'destructive',
         onPress: async () => {
-          await deletePerson(existing.id);
+          await deletePerson(person.id);
           navigation.goBack();
         },
       },
     ]);
   };
+
+  if (!ready || missing || !form.seeded) {
+    return <Screen withHeader>{null}</Screen>;
+  }
 
   return (
     <Screen withHeader>
@@ -73,19 +82,19 @@ export default function PersonEditorScreen({ navigation, route }: Props) {
       <Card>
         <TextField
           label={t('fortuneSetup.name')}
-          value={name}
-          onChangeText={setName}
+          value={form.name}
+          onChangeText={form.setName}
           error={mapError(errors.name)}
         />
         <TextField
           label={t('fortuneSetup.age')}
           keyboardType="numeric"
-          value={age}
-          onChangeText={setAge}
+          value={form.age}
+          onChangeText={form.setAge}
           error={mapError(errors.age)}
         />
         <Button title={t('personEditor.save')} onPress={onSave} />
-        {existing ? (
+        {person ? (
           <Button
             title={t('personEditor.delete')}
             variant="danger"

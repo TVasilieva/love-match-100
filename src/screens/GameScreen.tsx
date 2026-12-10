@@ -23,15 +23,34 @@ import { IconButton } from '../components/ui/IconButton';
 import { IconForward, IconHint, IconMore, IconUndo } from '../components/ui/Icons';
 import { useMusic } from '../context/MusicContext';
 import { useFortuneGame } from '../engine/useFortuneGame';
+import { readGameParams } from '../navigation/routeParams';
 import { AppStackParamList } from '../navigation/types';
+import { useRedirectHomeWhen } from '../navigation/useRedirectHome';
 import { clearGameDraft, loadGameDraft, saveGameDraft } from '../storage/gameDraft';
+import { createId } from '../storage/store';
 import { colors, radii, spacing, typography } from '../theme';
 import { HoverPress, isHovered } from '../theme/press';
+import { createSerialQueue } from '../utils/serialQueue';
 
 type Props = NativeStackScreenProps<AppStackParamList, 'Game'>;
 
+function draftMatches(
+  draft: Awaited<ReturnType<typeof loadGameDraft>>,
+  name: string,
+  age: number,
+  birthDate: string,
+) {
+  return Boolean(
+    draft &&
+      draft.name === name &&
+      draft.age === age &&
+      draft.birthDate === birthDate &&
+      draft.cells.length > 0,
+  );
+}
+
 export default function GameScreen({ navigation, route }: Props) {
-  const { name, age, birthDate, resume } = route.params;
+  const { name, age, birthDate, valid } = readGameParams(route.params);
   const { t } = useTranslation();
   const { playKeyClick } = useMusic();
   const game = useFortuneGame();
@@ -44,6 +63,12 @@ export default function GameScreen({ navigation, route }: Props) {
   const nextPulse = useRef(new Animated.Value(1)).current;
   const allowLeave = useRef(false);
   const started = useRef(false);
+  const readingId = useRef(createId()).current;
+  const enqueueDraft = useRef(createSerialQueue()).current;
+  const gameRef = useRef(game);
+  gameRef.current = game;
+
+  useRedirectHomeWhen(navigation, !valid);
 
   const warmLine = useMemo(() => {
     const list = t('warmPhrases', { returnObjects: true }) as string[];
@@ -54,45 +79,49 @@ export default function GameScreen({ navigation, route }: Props) {
   }, [game.remainingCount, game.stage, t]);
 
   const persistDraft = useCallback(async () => {
-    const snap = game.getSnapshot();
+    const current = gameRef.current;
+    if (current.complete) {
+      return;
+    }
+    const snap = current.getSnapshot();
     if (!snap.cells.length) {
       return;
     }
-    await saveGameDraft({
-      name,
-      age,
-      birthDate,
-      cells: snap.cells,
-      stage: snap.stage,
-      columns: snap.columns,
-      nameWidth: snap.nameWidth,
-      updatedAt: new Date().toISOString(),
-    });
-  }, [age, birthDate, game, name]);
+    await enqueueDraft(() =>
+      saveGameDraft({
+        name,
+        age,
+        birthDate,
+        cells: snap.cells,
+        stage: snap.stage,
+        columns: snap.columns,
+        nameWidth: snap.nameWidth,
+        updatedAt: new Date().toISOString(),
+      }),
+    );
+  }, [age, birthDate, enqueueDraft, name]);
 
   useEffect(() => {
     ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.DEFAULT).catch(() => undefined);
-    if (started.current) {
+    if (!valid || started.current) {
       return () => {
         ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP).catch(() => undefined);
       };
     }
     started.current = true;
     (async () => {
-      if (resume) {
-        const draft = await loadGameDraft();
-        if (draft && draft.name === name) {
-          game.restore({
-            name: draft.name,
-            age: draft.age,
-            birthDate: new Date(draft.birthDate),
-            cells: draft.cells,
-            stage: draft.stage,
-            columns: draft.columns,
-            nameWidth: draft.nameWidth,
-          });
-          return;
-        }
+      const draft = await loadGameDraft();
+      if (draftMatches(draft, name, age, birthDate) && draft) {
+        game.restore({
+          name: draft.name,
+          age: draft.age,
+          birthDate: new Date(draft.birthDate),
+          cells: draft.cells,
+          stage: draft.stage,
+          columns: draft.columns,
+          nameWidth: draft.nameWidth,
+        });
+        return;
       }
       setLettersHidden(false);
       game.start({ name, age, birthDate: new Date(birthDate) });
@@ -100,23 +129,42 @@ export default function GameScreen({ navigation, route }: Props) {
     return () => {
       ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP).catch(() => undefined);
     };
-  }, [age, birthDate, name, resume]);
+  }, [age, birthDate, name, valid]);
 
   useEffect(() => {
-    if (game.complete) {
-      allowLeave.current = true;
-      clearGameDraft().finally(() => {
-        navigation.replace('Result', {
-          name,
-          age,
-          remainingCount: game.remainingCount,
-          fortuneDate: birthDate,
-        });
-      });
+    if (!valid || game.complete || game.cells.length === 0) {
+      return;
     }
-  }, [age, birthDate, game.complete, game.remainingCount, name, navigation]);
+    void persistDraft();
+  }, [game.cells, game.columns, game.complete, game.nameWidth, game.stage, persistDraft, valid]);
 
   useEffect(() => {
+    if (!game.complete || !valid) {
+      return;
+    }
+    allowLeave.current = true;
+    let cancelled = false;
+    enqueueDraft(() => clearGameDraft()).finally(() => {
+      if (cancelled) {
+        return;
+      }
+      navigation.replace('Result', {
+        name,
+        age,
+        remainingCount: game.remainingCount,
+        fortuneDate: birthDate,
+        readingId,
+      });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [age, birthDate, enqueueDraft, game.complete, game.remainingCount, name, navigation, readingId, valid]);
+
+  useEffect(() => {
+    if (!valid) {
+      return;
+    }
     const unsub = navigation.addListener('beforeRemove', (event) => {
       if (allowLeave.current || game.complete) {
         return;
@@ -125,7 +173,7 @@ export default function GameScreen({ navigation, route }: Props) {
       setLeaveOpen(true);
     });
     return unsub;
-  }, [game.complete, navigation]);
+  }, [game.complete, navigation, valid]);
 
   const confirmLeave = async () => {
     await persistDraft();
@@ -314,6 +362,10 @@ export default function GameScreen({ navigation, route }: Props) {
     </View>
   );
 
+  if (!valid) {
+    return null;
+  }
+
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'left', 'right', 'bottom']}>
       <View style={[styles.body, landscape && styles.bodyLandscape]}>
@@ -377,6 +429,7 @@ export default function GameScreen({ navigation, route }: Props) {
         onCancel={() => setResetOpen(false)}
         onConfirm={() => {
           setResetOpen(false);
+          void enqueueDraft(() => clearGameDraft());
           game.start({ name, age, birthDate: new Date(birthDate) });
         }}
       />

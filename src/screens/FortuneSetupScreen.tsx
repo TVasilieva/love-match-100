@@ -10,6 +10,9 @@ import { TextField } from '../components/ui/TextField';
 import { useAuth } from '../context/AuthContext';
 import { useMusic } from '../context/MusicContext';
 import { AppStackParamList } from '../navigation/types';
+import { usePersonFormSeed } from '../navigation/usePersonFormSeed';
+import { usePersonRoute } from '../navigation/usePersonRoute';
+import { useRedirectHomeWhen } from '../navigation/useRedirectHome';
 import { scheduleFortuneReminders } from '../notifications/fortuneReminders';
 import { clearGameDraft } from '../storage/gameDraft';
 import {
@@ -27,26 +30,27 @@ import { validatePerson } from '../utils/validation';
 type Props = NativeStackScreenProps<AppStackParamList, 'FortuneSetup'>;
 
 export default function FortuneSetupScreen({ navigation, route }: Props) {
-  const person = route.params.person;
+  const personId = route.params?.personId;
+  const { person, ready, missing } = usePersonRoute(personId);
+  const form = usePersonFormSeed(ready, personId, person);
   const { user } = useAuth();
   const { playKeyClick } = useMusic();
   const { t } = useTranslation();
-  const [name, setName] = useState(person?.name ?? '');
-  const [age, setAge] = useState(person ? String(person.age) : '');
   // Fortune date is per reading only — never taken from a saved partner card.
   const [birthDate, setBirthDate] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [saveToo, setSaveToo] = useState(!person);
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [people, setPeople] = useState<SavedPerson[]>([]);
   const [nameFocused, setNameFocused] = useState(false);
+
+  useRedirectHomeWhen(navigation, missing);
 
   useLayoutEffect(() => {
     navigation.setOptions({ title: t('fortuneSetup.title') });
   }, [navigation, t]);
 
   useEffect(() => {
-    if (!user || person) {
+    if (!ready || !user || person) {
       return;
     }
     let cancelled = false;
@@ -61,10 +65,10 @@ export default function FortuneSetupScreen({ navigation, route }: Props) {
     return () => {
       cancelled = true;
     };
-  }, [person, user]);
+  }, [person, ready, user]);
 
   const filteredSuggestions = useMemo(() => {
-    const query = name.trim().toLowerCase();
+    const query = form.name.trim().toLowerCase();
     const list = suggestions.filter((item) => {
       if (!query) {
         return true;
@@ -72,7 +76,7 @@ export default function FortuneSetupScreen({ navigation, route }: Props) {
       return item.toLowerCase().includes(query);
     });
     return list.slice(0, 8);
-  }, [name, suggestions]);
+  }, [form.name, suggestions]);
 
   const showSuggestions =
     !person && nameFocused && filteredSuggestions.length > 0;
@@ -81,14 +85,14 @@ export default function FortuneSetupScreen({ navigation, route }: Props) {
 
   const applySuggestion = async (value: string) => {
     playKeyClick();
-    setName(value);
+    form.setName(value);
     setNameFocused(false);
     const match = people.find(
       (item) => item.name.trim().toLowerCase() === value.trim().toLowerCase(),
     );
     if (match) {
-      setAge(String(match.age));
-      setSaveToo(false);
+      form.setAge(String(match.age));
+      form.setSaveToo(false);
     }
     if (user) {
       await rememberNameSelected(user.id, value);
@@ -100,25 +104,29 @@ export default function FortuneSetupScreen({ navigation, route }: Props) {
   };
 
   const start = async () => {
-    const result = validatePerson({ name, age, birthDate });
+    const result = validatePerson({ name: form.name, age: form.age, birthDate });
     setErrors(result.errors);
     if (Object.keys(result.errors).length || !result.date) {
       return;
     }
     if (user) {
-      await rememberNameSelected(user.id, name);
+      await rememberNameSelected(user.id, form.name);
     }
-    if (saveToo && user && !person) {
-      await savePerson(user.id, { name, age: result.age });
+    if (form.saveToo && user && !person) {
+      await savePerson(user.id, { name: form.name, age: result.age });
     }
-    await scheduleFortuneReminders({ personName: name.trim(), fortuneDate: result.date });
+    await scheduleFortuneReminders({ personName: form.name.trim(), fortuneDate: result.date });
     await clearGameDraft();
     navigation.navigate('Game', {
-      name: name.trim(),
+      name: form.name.trim(),
       age: result.age,
       birthDate: result.date.toISOString(),
     });
   };
+
+  if (!ready || missing || !form.seeded) {
+    return <Screen withHeader>{null}</Screen>;
+  }
 
   return (
     <Screen withHeader>
@@ -129,8 +137,8 @@ export default function FortuneSetupScreen({ navigation, route }: Props) {
         <View style={styles.nameBlock}>
           <TextField
             label={t('fortuneSetup.name')}
-            value={name}
-            onChangeText={setName}
+            value={form.name}
+            onChangeText={form.setName}
             error={mapError(errors.name)}
             onFocus={() => setNameFocused(true)}
             onBlur={() => {
@@ -163,8 +171,8 @@ export default function FortuneSetupScreen({ navigation, route }: Props) {
         <TextField
           label={t('fortuneSetup.age')}
           keyboardType="numeric"
-          value={age}
-          onChangeText={setAge}
+          value={form.age}
+          onChangeText={form.setAge}
           error={mapError(errors.age)}
         />
         <TextField
@@ -179,8 +187,8 @@ export default function FortuneSetupScreen({ navigation, route }: Props) {
           <SwitchRow
             label={t('fortuneSetup.savePartner')}
             hint={t('fortuneSetup.savePartnerHint')}
-            value={saveToo}
-            onValueChange={setSaveToo}
+            value={form.saveToo}
+            onValueChange={form.setSaveToo}
           />
         ) : null}
         <Button title={t('fortuneSetup.start')} onPress={start} style={{ marginTop: spacing.sm }} />
