@@ -1,6 +1,7 @@
 import React, { Component, ErrorInfo, ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import i18n from '../../i18n';
+import { testerToolsEnabled } from '../../monetization/coins';
 import { colors, radii, spacing, typography } from '../../theme';
 
 type Props = {
@@ -45,7 +46,7 @@ function Fallback({
       <View style={styles.card}>
         <Text style={styles.title}>{title}</Text>
         <Text style={styles.body}>{body}</Text>
-        {__DEV__ ? (
+        {__DEV__ || testerToolsEnabled() ? (
           <Text style={styles.dev} selectable>
             {error.message}
           </Text>

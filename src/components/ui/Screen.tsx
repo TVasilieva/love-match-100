@@ -1,6 +1,5 @@
 import React, { ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
-import { useHeaderHeight } from '@react-navigation/elements';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Edge, SafeAreaView } from 'react-native-safe-area-context';
 import { useLandscape } from '../../hooks/useLandscape';
@@ -60,8 +59,8 @@ function ScreenBase({ children, scroll = true, underHeader }: BaseProps) {
 }
 
 function ScreenWithHeader(props: Props) {
-  // Touch the hook so layout stays in sync with the stack header on web hosts.
-  useHeaderHeight();
+  // Do not use useHeaderHeight() — it throws if the native header layout has not mounted yet.
+  // Auto-opening How To Play on first Home visit used to crash release builds here.
   return <ScreenBase {...props} withHeader underHeader />;
 }
 

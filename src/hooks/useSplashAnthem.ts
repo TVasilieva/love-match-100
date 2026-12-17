@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { InteractionManager, Platform } from 'react-native';
+import { Platform } from 'react-native';
 import { startSplashPlayback } from '../audio/splashPlayback';
 
 const VOLUME_KEY = 'lm100.music.volume';
@@ -25,7 +25,7 @@ export function useSplashAnthem(active: boolean) {
     }
     let stopped = false;
     let stop = () => undefined as void;
-    let cancelInteraction: { cancel: () => void } | undefined;
+    let deferId: ReturnType<typeof setTimeout> | undefined;
 
     const run = async () => {
       let volume = 0.26;
@@ -70,16 +70,18 @@ export function useSplashAnthem(active: boolean) {
     if (Platform.OS === 'web') {
       void run();
     } else {
-      cancelInteraction = InteractionManager.runAfterInteractions(() => {
+      deferId = setTimeout(() => {
         if (!stopped) {
           void run();
         }
-      });
+      }, 0);
     }
 
     return () => {
       stopped = true;
-      cancelInteraction?.cancel();
+      if (deferId != null) {
+        clearTimeout(deferId);
+      }
       stop();
     };
   }, [active]);

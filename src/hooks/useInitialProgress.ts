@@ -16,7 +16,10 @@ export function useInitialProgress(ready: boolean, loop: boolean) {
 
   useEffect(() => {
     let frame = 0;
-    const started = performance.now();
+    const started =
+      typeof performance !== 'undefined' && typeof performance.now === 'function'
+        ? performance.now()
+        : Date.now();
     let finishFrom = 0;
     let finishAt = 0;
 
