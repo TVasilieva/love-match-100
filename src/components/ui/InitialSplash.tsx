@@ -182,7 +182,7 @@ const styles = StyleSheet.create({
     height: 196,
     borderRadius: 98,
     borderWidth: 1.5,
-    borderStyle: 'dashed',
+    // dashed + borderRadius crashes on many Android devices at launch
     borderColor: colors.gold,
     opacity: 0.85,
   },

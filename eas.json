@@ -16,6 +16,15 @@
         "EXPO_PUBLIC_TESTER_TOOLS": "1"
       }
     },
+    "internal": {
+      "android": {
+        "buildType": "app-bundle"
+      },
+      "env": {
+        "EXPO_PUBLIC_TESTER_TOOLS": "1",
+        "EXPO_PUBLIC_UNLIMITED_COINS": "0"
+      }
+    },
     "production": {
       "env": {
         "EXPO_PUBLIC_TESTER_TOOLS": "0",
@@ -24,6 +33,11 @@
     }
   },
   "submit": {
-    "production": {}
+    "production": {},
+    "internal": {
+      "android": {
+        "track": "internal"
+      }
+    }
   }
 }

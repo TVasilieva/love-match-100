@@ -2,10 +2,55 @@ import {
   getStateFromPath as getStateFromPathDefault,
   LinkingOptions,
 } from '@react-navigation/native';
+import Constants from 'expo-constants';
 import * as Linking from 'expo-linking';
+import { Platform } from 'react-native';
 import { RootParamList } from './types';
 
-const prefixes = [Linking.createURL('/')];
+function readSchemes(value: string | string[] | undefined): string[] {
+  if (typeof value === 'string') {
+    return [value];
+  }
+  if (Array.isArray(value)) {
+    return value.filter((item): item is string => typeof item === 'string');
+  }
+  return [];
+}
+
+/** Prefixes for NavigationContainer — must not throw in release builds. */
+function getLinkPrefixes(): string[] {
+  const config = Constants.expoConfig;
+  const platformConfig =
+    Platform.OS === 'ios' ? config?.ios : config?.android;
+
+  const schemes = [
+    ...readSchemes(config?.scheme),
+    ...readSchemes(platformConfig?.scheme),
+  ];
+
+  const nativeAppId =
+    Platform.OS === 'ios'
+      ? config?.ios?.bundleIdentifier
+      : config?.android?.package;
+
+  const unique = [
+    ...new Set([...schemes, nativeAppId].filter(Boolean)),
+  ] as string[];
+
+  if (unique.length > 0) {
+    return unique.map((scheme) => `${scheme}://`);
+  }
+
+  if (__DEV__) {
+    try {
+      return [Linking.createURL('/')];
+    } catch {
+      return [];
+    }
+  }
+
+  return [];
+}
 
 const numberParam = {
   parse: Number,
@@ -58,7 +103,7 @@ export function createLinking(entered: boolean): LinkingOptions<RootParamList> {
   const root = entered ? 'Home' : 'Welcome';
 
   return {
-    prefixes,
+    prefixes: getLinkPrefixes(),
     config,
     getStateFromPath(path, options) {
       const state = getStateFromPathDefault(path, options);

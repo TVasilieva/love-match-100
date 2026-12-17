@@ -174,8 +174,11 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    // Older builds could schedule local fortune reminders — clear them on launch.
-    void clearFortuneReminders();
+    // Older builds could schedule local fortune reminders — clear them after first paint.
+    const id = setTimeout(() => {
+      void clearFortuneReminders();
+    }, 1500);
+    return () => clearTimeout(id);
   }, []);
 
   return (

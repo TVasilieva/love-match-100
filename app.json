@@ -2,11 +2,12 @@
   "expo": {
     "name": "Love Match 100",
     "slug": "love-match-100",
+    "scheme": "lovematch100",
     "version": "1.0.0",
     "orientation": "default",
     "icon": "./assets/images/icon.png",
     "userInterfaceStyle": "light",
-    "newArchEnabled": true,
+    "newArchEnabled": false,
     "splash": {
       "image": "./assets/images/icon.png",
       "resizeMode": "contain",
@@ -34,7 +35,8 @@
         "backgroundColor": "#FDECF3",
         "foregroundImage": "./assets/images/icon.png"
       },
-      "package": "app.lovematch100"
+      "package": "app.lovematch100",
+      "versionCode": 4
     },
     "web": {
       "favicon": "./assets/images/favicon.png"
@@ -53,8 +55,23 @@
           "color": "#E56B9A"
         }
       ],
-      "expo-audio",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "enableBackgroundRecording": false,
+          "enableBackgroundPlayback": false
+        }
+      ],
       "expo-document-picker"
-    ]
+    ],
+    "extra": {
+      "adminEmails": [],
+      "privacyUrl": "",
+      "eas": {
+        "projectId": "efa105ec-d55d-4d78-b042-cd95a2e2c6ac"
+      }
+    }
   }
 }
