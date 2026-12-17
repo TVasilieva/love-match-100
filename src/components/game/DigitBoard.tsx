@@ -1,37 +1,32 @@
-import React, { useEffect, useMemo, useRef } from 'react';
-import {
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Animated as RNAnimated, Easing, Platform, StyleSheet, Text, View } from 'react-native';
+import { Gesture, GestureDetector, Pressable } from 'react-native-gesture-handler';
+import Animated, {
+  runOnJS,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 import { useTranslation } from 'react-i18next';
 import { chunkRows } from '../../engine/digits';
 import { DigitCell as DigitCellModel } from '../../engine/matching';
-import { colors, radii } from '../../theme';
+import { colors, radii, spacing } from '../../theme';
 import { HoverPress, isHovered } from '../../theme/press';
 import { IconEye, IconStar } from '../ui/Icons';
 import { DigitCell } from './DigitCell';
 
 const GRID_PAD = 8;
 
-type Scrollable = {
-  scrollTo: (options: { x?: number; y?: number; animated?: boolean }) => void;
-};
-
-type Measurable = {
-  measureInWindow: (
-    callback: (x: number, y: number, width: number, height: number) => void,
+type WheelNode = {
+  addEventListener: (
+    type: 'wheel',
+    listener: (event: { preventDefault: () => void; deltaY: number }) => void,
+    options?: { passive?: boolean },
   ) => void;
-};
-
-type WebScrollNode = {
-  scrollTo: (options: { left?: number; top?: number; behavior?: string }) => void;
-  clientWidth?: number;
-  clientHeight?: number;
+  removeEventListener: (
+    type: 'wheel',
+    listener: (event: { preventDefault: () => void; deltaY: number }) => void,
+  ) => void;
 };
 
 type Props = {
@@ -44,8 +39,44 @@ type Props = {
   columnLetters?: string[];
   lettersHidden?: boolean;
   onToggleLettersHidden?: () => void;
+  /** Bumps when a hint should move the board onto the highlighted pair. */
+  hintToken?: number;
+  /** First visit: start zoomed out and show a pinch-in cue. */
+  coachZoom?: boolean;
   onPress: (id: string) => void;
 };
+
+function PinchHint() {
+  const spread = useRef(new RNAnimated.Value(0)).current;
+  useEffect(() => {
+    const loop = RNAnimated.loop(
+      RNAnimated.sequence([
+        RNAnimated.timing(spread, {
+          toValue: 1,
+          duration: 700,
+          easing: Easing.inOut(Easing.quad),
+          useNativeDriver: true,
+        }),
+        RNAnimated.timing(spread, {
+          toValue: 0,
+          duration: 520,
+          easing: Easing.inOut(Easing.quad),
+          useNativeDriver: true,
+        }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [spread]);
+  const leftX = spread.interpolate({ inputRange: [0, 1], outputRange: [10, -16] });
+  const rightX = spread.interpolate({ inputRange: [0, 1], outputRange: [-10, 16] });
+  return (
+    <View style={styles.pinchRow}>
+      <RNAnimated.View style={[styles.pinchDot, { transform: [{ translateX: leftX }] }]} />
+      <RNAnimated.View style={[styles.pinchDot, { transform: [{ translateX: rightX }] }]} />
+    </View>
+  );
+}
 
 export function DigitBoard({
   cells,
@@ -56,18 +87,22 @@ export function DigitBoard({
   columnLetters,
   lettersHidden = false,
   onToggleLettersHidden,
+  hintToken = 0,
+  coachZoom = false,
   onPress,
 }: Props) {
   const { t } = useTranslation();
   const highlightSet = new Set(highlightIds);
   const rows = chunkRows(cells, columns);
-  const { width } = useWindowDimensions();
-  const cellSize = compact ? 36 : width < 380 ? 40 : 44;
+  const [viewport, setViewport] = useState({ w: 0, h: 0 });
+  const [content, setContent] = useState({ w: 0, h: 0 });
+  const [coachOn, setCoachOn] = useState(false);
+  const coachArmed = useRef(false);
+  const cellSize = compact ? 36 : viewport.w > 0 && viewport.w < 380 ? 40 : 44;
   const cellMargin = Math.max(2, Math.round(cellSize * 0.06));
   const step = cellSize + cellMargin * 2;
   const showLetters = Boolean(columnLetters && columnLetters.length > 0);
   const letterRowHeight = showLetters ? Math.max(28, Math.round(cellSize * 0.72)) + cellMargin * 2 + 4 : 0;
-  // Include grid padding so the last column is not clipped by the fixed width.
   const boardWidth =
     columns * step +
     (onToggleLettersHidden ? step : 0) +
@@ -92,30 +127,81 @@ export function DigitBoard({
     [boardWidth, cellMargin, cellSize],
   );
 
-  const hScrollRef = useRef<Scrollable | null>(null);
-  const vScrollRef = useRef<Scrollable | null>(null);
-  const webScrollRef = useRef<WebScrollNode | null>(null);
-  const viewportRef = useRef<Measurable | null>(null);
-  const hintedKey = cells
-    .filter((cell) => cell.hinted)
-    .map((cell) => cell.id)
-    .join('|');
+  const scale = useSharedValue(1);
+  const savedScale = useSharedValue(1);
+  const tx = useSharedValue(0);
+  const ty = useSharedValue(0);
+  const savedTx = useSharedValue(0);
+  const savedTy = useSharedValue(0);
+  const minScaleSv = useSharedValue(1);
+  const maxScaleSv = useSharedValue(1.8);
+
+  const hideCoach = useCallback(() => setCoachOn(false), []);
+
+  const contentW = content.w || boardWidth;
+  const contentH = content.h;
 
   useEffect(() => {
-    if (!hintedKey) {
+    if (!viewport.w || !viewport.h || !contentW || !contentH) {
       return;
     }
-    const hinted = cells.filter((cell) => cell.hinted);
+    const fit = Math.min(viewport.w / contentW, viewport.h / contentH, 1);
+    const safe = Math.max(0.18, fit * 0.96);
+    minScaleSv.value = safe;
+    maxScaleSv.value = Math.max(1.6, safe);
+    scale.value = safe;
+    savedScale.value = safe;
+    const nextTx = (viewport.w - contentW) / 2;
+    const nextTy = (viewport.h - contentH) / 2;
+    tx.value = nextTx;
+    ty.value = nextTy;
+    savedTx.value = nextTx;
+    savedTy.value = nextTy;
+    if (coachZoom && !coachArmed.current) {
+      coachArmed.current = true;
+      setCoachOn(true);
+    }
+  }, [
+    coachZoom,
+    contentH,
+    contentW,
+    maxScaleSv,
+    minScaleSv,
+    savedScale,
+    savedTx,
+    savedTy,
+    scale,
+    tx,
+    ty,
+    viewport.h,
+    viewport.w,
+  ]);
+
+  useEffect(() => {
+    if (!coachOn) {
+      return;
+    }
+    const id = setTimeout(() => setCoachOn(false), 5200);
+    return () => clearTimeout(id);
+  }, [coachOn]);
+
+  const cellsRef = useRef(cells);
+  cellsRef.current = cells;
+
+  useEffect(() => {
+    if (!hintToken || !viewport.w || !viewport.h || !contentW || !contentH) {
+      return;
+    }
+    const hinted = cellsRef.current.filter((cell) => cell.hinted);
     if (hinted.length === 0) {
       return;
     }
-
     let minCol = columns;
     let maxCol = 0;
     let minRow = rows.length;
     let maxRow = 0;
     hinted.forEach((cell) => {
-      const index = cells.findIndex((item) => item.id === cell.id);
+      const index = cellsRef.current.findIndex((item) => item.id === cell.id);
       if (index < 0) {
         return;
       }
@@ -126,40 +212,122 @@ export function DigitBoard({
       minRow = Math.min(minRow, row);
       maxRow = Math.max(maxRow, row);
     });
+    const letterOffset = showLetters ? letterRowHeight + 4 : 0;
+    const px = GRID_PAD + ((minCol + maxCol) / 2) * step + step / 2;
+    const py = GRID_PAD + letterOffset + ((minRow + maxRow) / 2) * step + step / 2;
+    const min = minScaleSv.value;
+    const max = maxScaleSv.value;
+    const readable = Math.min(max, Math.max(min, 40 / cellSize));
+    const nextScale = Math.min(max, Math.max(scale.value, readable));
+    const nextTx = viewport.w / 2 - contentW / 2 - (px - contentW / 2) * nextScale;
+    const nextTy = viewport.h / 2 - contentH / 2 - (py - contentH / 2) * nextScale;
+    const timing = { duration: 240 };
+    tx.value = withTiming(nextTx, timing);
+    ty.value = withTiming(nextTy, timing);
+    scale.value = withTiming(nextScale, timing, (finished) => {
+      if (finished) {
+        savedScale.value = nextScale;
+        savedTx.value = nextTx;
+        savedTy.value = nextTy;
+      }
+    });
+  }, [
+    cellSize,
+    columns,
+    contentH,
+    contentW,
+    hintToken,
+    letterRowHeight,
+    maxScaleSv,
+    minScaleSv,
+    rows.length,
+    savedScale,
+    savedTx,
+    savedTy,
+    scale,
+    showLetters,
+    step,
+    tx,
+    ty,
+    viewport.h,
+    viewport.w,
+  ]);
 
-    const targetX = GRID_PAD + ((minCol + maxCol) / 2) * step + step / 2;
-    const targetY =
-      GRID_PAD + letterRowHeight + ((minRow + maxRow) / 2) * step + step / 2;
+  const gesture = useMemo(() => {
+    const pinch = Gesture.Pinch()
+      .onBegin(() => {
+        runOnJS(hideCoach)();
+      })
+      .onUpdate((event) => {
+        const next = Math.min(
+          maxScaleSv.value,
+          Math.max(minScaleSv.value, savedScale.value * event.scale),
+        );
+        scale.value = next;
+      })
+      .onEnd(() => {
+        savedScale.value = scale.value;
+      });
+    const pan = Gesture.Pan()
+      .activeOffsetX([-14, 14])
+      .activeOffsetY([-14, 14])
+      .onBegin(() => {
+        runOnJS(hideCoach)();
+      })
+      .onUpdate((event) => {
+        tx.value = savedTx.value + event.translationX;
+        ty.value = savedTy.value + event.translationY;
+      })
+      .onEnd(() => {
+        savedTx.value = tx.value;
+        savedTy.value = ty.value;
+      });
+    return Gesture.Simultaneous(pinch, pan, Gesture.Native());
+  }, [hideCoach, maxScaleSv, minScaleSv, savedScale, savedTx, savedTy, scale, tx, ty]);
 
-    const scrollNative = (viewW: number, viewH: number) => {
-      const x = Math.max(0, targetX - viewW / 2);
-      const y = Math.max(0, targetY - viewH / 2);
-      hScrollRef.current?.scrollTo({ x, animated: true });
-      vScrollRef.current?.scrollTo({ y, animated: true });
-    };
+  const translateStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: tx.value }, { translateY: ty.value }],
+  }));
+  const scaleStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: scale.value }],
+  }));
 
-    const scrollWeb = (node: WebScrollNode, viewW: number, viewH: number) => {
-      const x = Math.max(0, targetX - viewW / 2);
-      const y = Math.max(0, targetY - viewH / 2);
-      node.scrollTo({ left: x, top: y, behavior: 'smooth' });
-    };
-
-    requestAnimationFrame(() => {
-      if (Platform.OS === 'web') {
-        const node = webScrollRef.current;
-        if (node && typeof node.scrollTo === 'function') {
-          scrollWeb(node, node.clientWidth || width, node.clientHeight || 240);
-        }
+  const wheelCleanup = useRef<(() => void) | null>(null);
+  const bindWheel = useCallback(
+    (node: unknown) => {
+      wheelCleanup.current?.();
+      wheelCleanup.current = null;
+      if (Platform.OS !== 'web' || !node) {
         return;
       }
-      viewportRef.current?.measureInWindow((_x, _y, viewW, viewH) => {
-        scrollNative(viewW || width, viewH || 240);
-      });
-    });
-  }, [cells, columns, hintedKey, letterRowHeight, rows.length, step, width]);
+      const target = node as WheelNode;
+      if (typeof target.addEventListener !== 'function') {
+        return;
+      }
+      const onWheel = (event: { preventDefault: () => void; deltaY: number }) => {
+        event.preventDefault();
+        hideCoach();
+        const factor = event.deltaY < 0 ? 1.08 : 0.92;
+        const next = Math.min(maxScaleSv.value, Math.max(minScaleSv.value, savedScale.value * factor));
+        scale.value = next;
+        savedScale.value = next;
+      };
+      target.addEventListener('wheel', onWheel, { passive: false });
+      wheelCleanup.current = () => target.removeEventListener('wheel', onWheel);
+    },
+    [hideCoach, maxScaleSv, minScaleSv, savedScale, scale],
+  );
+
+  useEffect(() => () => wheelCleanup.current?.(), []);
 
   const grid = (
-    <View style={[layout.grid, styles.gridPad]}>
+    <View
+      style={[layout.grid, styles.gridPad]}
+      onLayout={(event) => {
+        const { width, height } = event.nativeEvent.layout;
+        setContent((prev) => (prev.w === width && prev.h === height ? prev : { w: width, h: height }));
+      }}
+    >
       {showLetters ? (
         <View style={styles.letterRow}>
           {columnLetters!.slice(0, columns).map((letter, index) => (
@@ -214,54 +382,41 @@ export function DigitBoard({
     </View>
   );
 
+  const fitted = content.h > 0 && viewport.h > 0;
+
   return (
     <View
-      ref={(node) => {
-        viewportRef.current = node as Measurable | null;
-      }}
+      ref={bindWheel}
       style={[styles.viewport, !interactive && styles.dimmed]}
       collapsable={false}
+      onLayout={(event) => {
+        const { width, height } = event.nativeEvent.layout;
+        setViewport((prev) => (prev.w === width && prev.h === height ? prev : { w: width, h: height }));
+      }}
     >
-      {Platform.OS === 'web' ? (
-        // One overflow box scrolls both axes on Safari / Chrome (nested RN ScrollViews fight).
-        <View
-          ref={(node) => {
-            webScrollRef.current = node as unknown as WebScrollNode | null;
-          }}
-          style={styles.webScroll}
-        >
-          {grid}
-        </View>
-      ) : (
-        <ScrollView
-          ref={(node) => {
-            hScrollRef.current = node as Scrollable | null;
-          }}
-          horizontal
-          nestedScrollEnabled
-          directionalLockEnabled
-          bounces
-          alwaysBounceHorizontal
-          showsHorizontalScrollIndicator
-          style={styles.scroll}
-          contentContainerStyle={styles.hContent}
-        >
-          <ScrollView
-            ref={(node) => {
-              vScrollRef.current = node as Scrollable | null;
-            }}
-            nestedScrollEnabled
-            directionalLockEnabled
-            bounces
-            alwaysBounceVertical
-            showsVerticalScrollIndicator
-            style={styles.scroll}
-            contentContainerStyle={styles.vContent}
+      <GestureDetector gesture={gesture}>
+        <Animated.View style={styles.gestureFill}>
+          <Animated.View
+            style={[
+              styles.boardOrigin,
+              { width: contentW },
+              contentH > 0 ? { height: contentH } : null,
+              translateStyle,
+              !fitted && styles.hidden,
+            ]}
           >
-            {grid}
-          </ScrollView>
-        </ScrollView>
-      )}
+            <Animated.View style={scaleStyle}>{grid}</Animated.View>
+          </Animated.View>
+        </Animated.View>
+      </GestureDetector>
+      {coachOn ? (
+        <View pointerEvents="none" style={styles.coach}>
+          <View style={styles.coachCard}>
+            <PinchHint />
+            <Text style={styles.coachText}>{t('game.zoomHint')}</Text>
+          </View>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -271,24 +426,19 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     minHeight: 0,
+    overflow: 'hidden',
   },
   dimmed: { opacity: 0.55 },
-  webScroll: {
+  gestureFill: {
     flex: 1,
-    minWidth: 0,
-    minHeight: 0,
-    overflow: 'scroll',
   },
-  scroll: {
-    flex: 1,
-    minWidth: 0,
-    minHeight: 0,
+  boardOrigin: {
+    position: 'absolute',
+    left: 0,
+    top: 0,
   },
-  hContent: {
-    flexGrow: 1,
-  },
-  vContent: {
-    flexGrow: 1,
+  hidden: {
+    opacity: 0,
   },
   gridPad: {
     padding: GRID_PAD,
@@ -327,5 +477,42 @@ const styles = StyleSheet.create({
   },
   hideBtnHover: {
     backgroundColor: colors.surfaceSoft,
+  },
+  coach: {
+    ...StyleSheet.absoluteFill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  coachCard: {
+    backgroundColor: 'rgba(255, 248, 251, 0.94)',
+    borderRadius: radii.lg,
+    borderWidth: 1,
+    borderColor: colors.primarySoft,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
+    alignItems: 'center',
+    gap: 8,
+    maxWidth: 260,
+  },
+  coachText: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: colors.primaryDark,
+    textAlign: 'center',
+  },
+  pinchRow: {
+    width: 72,
+    height: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pinchDot: {
+    position: 'absolute',
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    backgroundColor: colors.primary,
+    borderWidth: 2,
+    borderColor: colors.surface,
   },
 });

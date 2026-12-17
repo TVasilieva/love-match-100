@@ -10,6 +10,7 @@ type Props = {
   visible: boolean;
   coins: number;
   unlimited: boolean;
+  freeAutoStages?: number;
   onAll: () => void;
   onNeedCoins: () => void;
   onClose: () => void;
@@ -19,13 +20,19 @@ export function AutoFillSheet({
   visible,
   coins,
   unlimited,
+  freeAutoStages = 0,
   onAll,
   onNeedCoins,
   onClose,
 }: Props) {
   const { t } = useTranslation();
-  const affordable = unlimited || coins >= COST_ALL;
-  const title = affordable ? t('coins.allCost') : t('coins.needMore');
+  const hasFreeAuto = freeAutoStages > 0 && !unlimited;
+  const affordable = unlimited || hasFreeAuto || coins >= COST_ALL;
+  const title = hasFreeAuto
+    ? t('coins.freeAutoRun', { count: freeAutoStages })
+    : affordable
+      ? t('coins.allCost')
+      : t('coins.needMore');
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
@@ -34,10 +41,14 @@ export function AutoFillSheet({
           <Text style={styles.title}>{t('coins.autoTitle')}</Text>
           <View style={styles.hero}>
             <CoinPackArt tier="pile" size={64} />
-            <View style={styles.costRow}>
-              <IconCoin size={22} />
-              <Text style={styles.costAmount}>{COST_ALL}</Text>
-            </View>
+            {hasFreeAuto ? (
+              <Text style={styles.freeLabel}>{t('coins.freeAutoGrant')}</Text>
+            ) : (
+              <View style={styles.costRow}>
+                <IconCoin size={22} />
+                <Text style={styles.costAmount}>{COST_ALL}</Text>
+              </View>
+            )}
           </View>
           <Button
             title={title}
@@ -90,6 +101,13 @@ const styles = StyleSheet.create({
     backgroundColor: colors.goldSoft,
     borderWidth: 1,
     borderColor: '#E8C878',
+  },
+  freeLabel: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: colors.primaryDark,
+    textAlign: 'center',
+    maxWidth: 160,
   },
   costAmount: {
     fontSize: 22,

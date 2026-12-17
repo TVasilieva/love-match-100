@@ -82,6 +82,9 @@ export function CoinShopModal({ visible, onClose }: Props) {
               </Pressable>
             </View>
             <CoinBalancePill label={balanceLabel} size="lg" onPress={onBalancePress} />
+            {wallet.devToggleVisible ? (
+              <Text style={styles.testerNote}>{t('coins.testerWhere')}</Text>
+            ) : null}
           </LinearGradient>
 
           <ScrollView
@@ -171,6 +174,12 @@ const styles = StyleSheet.create({
   title: {
     ...typography.title,
     fontSize: 22,
+  },
+  testerNote: {
+    ...typography.subtitle,
+    fontSize: 13,
+    lineHeight: 18,
+    color: colors.primaryDark,
   },
   closeHit: {
     width: 40,

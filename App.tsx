@@ -3,7 +3,6 @@ import { StyleSheet } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
-import * as ScreenOrientation from 'expo-screen-orientation';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { I18nextProvider, useTranslation } from 'react-i18next';
@@ -44,7 +43,6 @@ const screenOptions = {
   headerShadowVisible: false,
   contentStyle: { backgroundColor: colors.bg },
   animation: 'slide_from_right' as const,
-  orientation: 'all' as const,
 };
 
 function AuthNavigator() {
@@ -166,11 +164,6 @@ export default function App() {
 
   useEffect(() => {
     initI18n().finally(() => setI18nReady(true));
-  }, []);
-
-  useEffect(() => {
-    // Allow portrait + landscape for the whole app (not only the game board).
-    ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.DEFAULT).catch(() => undefined);
   }, []);
 
   useEffect(() => {

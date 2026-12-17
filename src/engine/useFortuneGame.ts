@@ -1,4 +1,5 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { setMatchFxEnabled } from './matchFx';
 import { buildFortuneDigits, initialBoardColumns, letterCount, nameLetters } from './digits';
 import {
   DigitCell,
@@ -31,6 +32,8 @@ function cloneCells(cells: DigitCell[]): DigitCell[] {
 }
 
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+/** Keep the second digit in the tapped color long enough to see it before the cross. */
+const MATCH_FLASH_MS = 160;
 
 export function useFortuneGame() {
   const [cells, setCells] = useState<DigitCell[]>([]);
@@ -47,6 +50,11 @@ export function useFortuneGame() {
   const [busyProgress, setBusyProgress] = useState(0);
   const [nameWidth, setNameWidth] = useState(false);
   const busyRef = useRef(false);
+  const cellsRef = useRef(cells);
+  cellsRef.current = cells;
+  const hintStep = useRef(0);
+  const resolvingMatch = useRef(false);
+  const matchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const snapshotRef = useRef<GameSnapshot>({
     cells: [],
     stage: 1,
@@ -79,6 +87,11 @@ export function useFortuneGame() {
   const matches = useMemo(() => findMatches(cells), [cells]);
 
   const start = useCallback((input: FortuneInput) => {
+    if (matchTimer.current) {
+      clearTimeout(matchTimer.current);
+      matchTimer.current = null;
+    }
+    resolvingMatch.current = false;
     const digits = buildFortuneDigits(input.birthDate);
     const cols = initialBoardColumns(input.age);
     setName(input.name.trim());
@@ -97,6 +110,11 @@ export function useFortuneGame() {
   }, []);
 
   const restore = useCallback((input: FortuneInput & GameSnapshot) => {
+    if (matchTimer.current) {
+      clearTimeout(matchTimer.current);
+      matchTimer.current = null;
+    }
+    resolvingMatch.current = false;
     const cols = initialBoardColumns(input.age);
     setName(input.name.trim());
     setAgeColumns(cols);
@@ -149,54 +167,87 @@ export function useFortuneGame() {
   }, []);
 
   const selectCell = useCallback((cellId: string) => {
-    if (busyRef.current) {
+    if (busyRef.current || resolvingMatch.current) {
       return;
     }
-    setCells((prev) => {
-      const target = prev.find((cell) => cell.id === cellId);
-      if (!target || target.crossed) {
-        return prev;
-      }
+    const prev = cellsRef.current;
+    const target = prev.find((cell) => cell.id === cellId);
+    if (!target || target.crossed) {
+      return;
+    }
 
-      const selected = prev.filter((cell) => cell.selected);
-      const clearedHints = prev.map((cell) => ({ ...cell, hinted: false }));
+    const selected = prev.filter((cell) => cell.selected && !cell.crossed);
+    const clearedHints = prev.map((cell) => ({ ...cell, hinted: false }));
 
-      if (selected.length === 1 && selected[0].id === cellId) {
-        return clearedHints.map((cell) => ({ ...cell, selected: false }));
-      }
+    const apply = (next: DigitCell[]) => {
+      cellsRef.current = next;
+      setCells(next);
+    };
 
-      if (selected.length === 0) {
-        return clearedHints.map((cell) => ({
-          ...cell,
-          selected: cell.id === cellId,
-        }));
-      }
+    if (selected.length === 1 && selected[0].id === cellId) {
+      apply(clearedHints.map((cell) => ({ ...cell, selected: false })));
+      return;
+    }
 
+    if (selected.length === 1 && canCross(clearedHints, selected[0], target)) {
       const first = selected[0];
-      const second = target;
-      if (canCross(clearedHints, first, second)) {
-        pushHistory({ cells: cloneCells(prev), stage, columns, nameWidth });
-        const next = clearedHints.map((cell) => {
-          if (cell.id === first.id || cell.id === second.id) {
-            return { ...cell, crossed: true, selected: false };
+      pushHistory({ cells: cloneCells(prev), stage, columns, nameWidth });
+      const pairIds = [first.id, target.id];
+      apply(
+        clearedHints.map((cell) => ({
+          ...cell,
+          selected: pairIds.includes(cell.id),
+        })),
+      );
+      resolvingMatch.current = true;
+      matchTimer.current = setTimeout(() => {
+        matchTimer.current = null;
+        setCells((current) => {
+          const stillOpen = pairIds.every((id) =>
+            current.some((cell) => cell.id === id && !cell.crossed),
+          );
+          if (!stillOpen) {
+            cellsRef.current = current;
+            resolvingMatch.current = false;
+            return current;
           }
-          return { ...cell, selected: false };
+          const next = current.map((cell) =>
+            pairIds.includes(cell.id)
+              ? { ...cell, crossed: true, selected: false, hinted: false }
+              : { ...cell, selected: false, hinted: false },
+          );
+          cellsRef.current = next;
+          setNoMoves(findMatches(next).length === 0);
+          resolvingMatch.current = false;
+          return next;
         });
-        setNoMoves(findMatches(next).length === 0);
-        return next;
-      }
+      }, MATCH_FLASH_MS);
+      return;
+    }
 
-      return clearedHints.map((cell) => ({
+    apply(
+      clearedHints.map((cell) => ({
         ...cell,
         selected: cell.id === cellId,
-      }));
-    });
+      })),
+    );
   }, [columns, nameWidth, pushHistory, stage]);
 
+  const cancelMatchFlash = useCallback(() => {
+    if (matchTimer.current) {
+      clearTimeout(matchTimer.current);
+      matchTimer.current = null;
+    }
+    resolvingMatch.current = false;
+  }, []);
+
+  useEffect(() => cancelMatchFlash, [cancelMatchFlash]);
+
   const hint = useCallback((): HintOutcome => {
-    if (busyRef.current) {
+    if (busyRef.current || resolvingMatch.current) {
       return 'no-moves';
     }
+    const cells = cellsRef.current;
     const selected = cells.find((cell) => cell.selected && !cell.crossed);
     if (selected) {
       const partnerIds = partnerIdsFor(cells, selected.id);
@@ -219,7 +270,8 @@ export function useFortuneGame() {
       setNoMoves(true);
       return 'no-moves';
     }
-    const pair = matches[Math.floor(Math.random() * matches.length)];
+    const pair = matches[hintStep.current % matches.length];
+    hintStep.current += 1;
     const [a, b] = pair;
     setCells((prev) =>
       prev.map((cell) => ({
@@ -229,68 +281,72 @@ export function useFortuneGame() {
       })),
     );
     return 'shown';
-  }, [cells]);
+  }, []);
 
   const autoFillAll = useCallback(async () => {
-    if (busyRef.current) {
+    if (busyRef.current || resolvingMatch.current) {
       return;
     }
     busyRef.current = true;
+    setMatchFxEnabled(false);
     setBusy(true);
     setBusyProgress(0);
-    // Let React paint the busy overlay before heavy matching work.
-    await wait(64);
+    await wait(32);
 
-    const startCells = cloneCells(cells);
-    let current = cloneCells(startCells);
-    const frames: DigitCell[][] = [];
-    while (true) {
-      const pair = firstMatch(current);
-      if (!pair) {
-        break;
+    try {
+      const startCells = cloneCells(cells);
+      let current = cloneCells(startCells);
+      const frames: DigitCell[][] = [];
+      while (true) {
+        const pair = firstMatch(current);
+        if (!pair) {
+          break;
+        }
+        const [a, b] = pair;
+        current = current.map((cell) =>
+          cell.id === a.id || cell.id === b.id
+            ? { ...cell, crossed: true, selected: false, hinted: false }
+            : { ...cell, selected: false, hinted: false },
+        );
+        frames.push(cloneCells(current));
+        if (frames.length % 40 === 0) {
+          setBusyProgress(Math.min(0.08, frames.length / 800));
+          // eslint-disable-next-line no-await-in-loop
+          await wait(0);
+        }
       }
-      const [a, b] = pair;
-      current = current.map((cell) =>
-        cell.id === a.id || cell.id === b.id
-          ? { ...cell, crossed: true, selected: false, hinted: false }
-          : { ...cell, selected: false, hinted: false },
-      );
-      frames.push(cloneCells(current));
-      // Periodic yield so the spinner keeps animating on large boards.
-      if (frames.length % 12 === 0) {
-        setBusyProgress(Math.min(0.12, frames.length / 400));
+
+      if (frames.length === 0) {
+        setNoMoves(true);
+        setBusyProgress(0);
+        return;
+      }
+
+      pushHistory({ cells: startCells, stage, columns, nameWidth });
+
+      // Paint in chunks so a full row finishes in about a second, not one frame per pair.
+      const frameGap = 32;
+      const steps = Math.max(1, Math.round(800 / frameGap));
+      const chunk = Math.max(1, Math.ceil(frames.length / steps));
+      for (let i = 0; i < frames.length; i += chunk) {
+        const index = Math.min(frames.length - 1, i + chunk - 1);
+        setCells(frames[index]);
+        setBusyProgress((index + 1) / frames.length);
         // eslint-disable-next-line no-await-in-loop
-        await wait(16);
+        await wait(frameGap);
       }
-    }
 
-    if (frames.length === 0) {
       setNoMoves(true);
+      setBusyProgress(1);
+    } finally {
       busyRef.current = false;
       setBusy(false);
-      setBusyProgress(0);
-      return;
+      setMatchFxEnabled(true);
     }
-
-    pushHistory({ cells: startCells, stage, columns, nameWidth });
-
-    const stepMs = frames.length > 40 ? 28 : frames.length > 20 ? 45 : 70;
-    for (let i = 0; i < frames.length; i += 1) {
-      setCells(frames[i]);
-      setBusyProgress((i + 1) / frames.length);
-      // Yield so React can paint each step.
-      // eslint-disable-next-line no-await-in-loop
-      await wait(stepMs);
-    }
-
-    setNoMoves(true);
-    busyRef.current = false;
-    setBusy(false);
-    setBusyProgress(1);
   }, [cells, columns, nameWidth, pushHistory, stage]);
 
   const rewriteRemaining = useCallback(() => {
-    if (busyRef.current) {
+    if (busyRef.current || resolvingMatch.current) {
       return;
     }
     const digits = remainingDigits;
@@ -329,7 +385,7 @@ export function useFortuneGame() {
   }, [ageColumns, cells, columns, name, nameWidth, pushHistory, remainingDigits, stage]);
 
   const undo = useCallback(() => {
-    if (busyRef.current) {
+    if (busyRef.current || resolvingMatch.current) {
       return;
     }
     if (snapshotRef.current.cells.some((cell) => cell.selected && !cell.crossed)) {
@@ -363,7 +419,7 @@ export function useFortuneGame() {
   }, [applySnapshot]);
 
   const redo = useCallback(() => {
-    if (busyRef.current) {
+    if (busyRef.current || resolvingMatch.current) {
       return;
     }
     setFuture((prev) => {
@@ -389,7 +445,7 @@ export function useFortuneGame() {
   }, [applySnapshot]);
 
   const clearBoard = useCallback(() => {
-    if (busyRef.current) {
+    if (busyRef.current || resolvingMatch.current) {
       return;
     }
     setCells((prev) => {

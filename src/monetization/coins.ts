@@ -1,4 +1,4 @@
-export const START_COINS = 10;
+export const START_COINS = 40;
 export const FREE_HINTS_PER_READING = 3;
 export const COST_HINT = 1;
 export const COST_ALL = 8;

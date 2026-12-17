@@ -7,6 +7,8 @@ export type WalletRecord = {
   coins: number;
   /** Remembered switch. Store builds ignore it; preview/dev honor it. */
   devUnlimited: boolean;
+  /** One-time floor so build 1.0.0 (6) testers are not stuck on the old 10-coin start. */
+  build6Grant?: boolean;
 };
 
 function fallback(): WalletRecord {
@@ -22,11 +24,16 @@ export async function loadWallet(): Promise<WalletRecord> {
   }
   try {
     const parsed = JSON.parse(raw) as Partial<WalletRecord>;
-    const coins = Number(parsed.coins);
-    return {
-      coins: Number.isFinite(coins) && coins >= 0 ? Math.floor(coins) : START_COINS,
-      devUnlimited: Boolean(parsed.devUnlimited),
-    };
+    const parsedCoins = Number(parsed.coins);
+    let coins = Number.isFinite(parsedCoins) && parsedCoins >= 0 ? Math.floor(parsedCoins) : START_COINS;
+    const devUnlimited = Boolean(parsed.devUnlimited);
+    if (!parsed.build6Grant) {
+      coins = Math.max(coins, START_COINS);
+      const next: WalletRecord = { coins, devUnlimited, build6Grant: true };
+      await AsyncStorage.setItem(KEY, JSON.stringify(next));
+      return next;
+    }
+    return { coins, devUnlimited, build6Grant: true };
   } catch {
     return fallback();
   }

@@ -25,23 +25,10 @@ import { colors, radii, spacing, typography } from '../theme';
 import { HoverPress, isHovered } from '../theme/press';
 import { needsDisplayName } from '../utils/displayName';
 import { displayPartnerName } from '../utils/maskName';
-import { formatBirthDate } from '../utils/validation';
+import { fortuneMeaning } from '../i18n/fortuneCopy';
+import { formatStoredDate, formatStoredDateTime } from '../utils/deviceDateTime';
 
 type Props = NativeStackScreenProps<AppStackParamList, 'Home'>;
-
-function formatDateTime(iso: string, locale: string) {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) {
-    return iso;
-  }
-  return date.toLocaleString(locale, {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-}
 
 export default function HomeScreen({ navigation }: Props) {
   const { playKeyClick } = useMusic();
@@ -58,6 +45,7 @@ export default function HomeScreen({ navigation }: Props) {
   const [nameReady, setNameReady] = useState(false);
   const askName = nameReady && needsDisplayName(displayName);
   const tutorialChecked = useRef(false);
+  const guideAfterName = useRef(false);
 
   useFocusEffect(
     useCallback(() => {
@@ -72,32 +60,53 @@ export default function HomeScreen({ navigation }: Props) {
 
   useFocusEffect(
     useCallback(() => {
-      if (askName || tutorialChecked.current) {
+      if (!nameReady || tutorialChecked.current) {
         return;
       }
-      tutorialChecked.current = true;
-      shouldShowHowToPlay().then((show) => {
-        if (show && navigation.isFocused()) {
-          navigation.navigate('HowToPlay');
-        }
-      });
-    }, [askName, navigation]),
+      if (askName) {
+        guideAfterName.current = true;
+        return;
+      }
+      let cancelled = false;
+      const delay = guideAfterName.current ? 450 : 50;
+      guideAfterName.current = false;
+      const timer = setTimeout(() => {
+        shouldShowHowToPlay().then((show) => {
+          if (cancelled) {
+            return;
+          }
+          tutorialChecked.current = true;
+          if (show && navigation.isFocused()) {
+            navigation.navigate('HowToPlay');
+          }
+        });
+      }, delay);
+      return () => {
+        cancelled = true;
+        clearTimeout(timer);
+      };
+    }, [askName, nameReady, navigation]),
   );
 
   const detailMessage = useMemo(() => {
     if (!selected) {
       return '';
     }
+    const live =
+      typeof selected.remainingCount === 'number'
+        ? fortuneMeaning(i18n.language, selected.remainingCount)
+        : null;
     const lines = [
-      selected.label,
-      selected.meaningText ? selected.meaningText : null,
+      live?.label ?? selected.label,
+      live?.text ?? (selected.meaningText ? selected.meaningText : null),
+      live?.extra ? t('result.extra', { text: live.extra }) : null,
       selected.fortuneDate
         ? t('home.historyForDate', {
-            date: formatBirthDate(new Date(selected.fortuneDate)),
+            date: formatStoredDate(selected.fortuneDate),
           })
         : null,
       t('home.historyDoneAt', {
-        date: formatDateTime(selected.createdAt, i18n.language),
+        date: formatStoredDateTime(selected.createdAt),
       }),
     ];
     return lines.filter(Boolean).join('\n\n');
@@ -131,13 +140,16 @@ export default function HomeScreen({ navigation }: Props) {
         {draft ? (
           <Button
             title={t('home.continueFortune', { name: partnerLabel(draft.name) })}
-            onPress={() =>
-              navigation.navigate('Game', {
-                name: draft.name,
-                age: draft.age,
-                birthDate: draft.birthDate,
-              })
-            }
+            onPress={() => {
+              void listHistory().then((history) =>
+                navigation.navigate('Game', {
+                  name: draft.name,
+                  age: draft.age,
+                  birthDate: draft.birthDate,
+                  completedFortunes: history.length,
+                }),
+              );
+            }}
             style={landscape ? styles.actionBtn : styles.continueBtn}
           />
         ) : null}
@@ -231,22 +243,28 @@ export default function HomeScreen({ navigation }: Props) {
                     ? `${partnerLabel(item.personName)}, ${item.personAge} ${t('home.years')}`
                     : partnerLabel(item.personName)}
                 </Text>
-                <Text style={styles.historyLabel}>{item.label}</Text>
-                {item.meaningText ? (
+                <Text style={styles.historyLabel}>
+                  {typeof item.remainingCount === 'number'
+                    ? fortuneMeaning(i18n.language, item.remainingCount).label
+                    : item.label}
+                </Text>
+                {item.meaningText || typeof item.remainingCount === 'number' ? (
                   <Text style={styles.historyContext} numberOfLines={2}>
-                    {item.meaningText}
+                    {typeof item.remainingCount === 'number'
+                      ? fortuneMeaning(i18n.language, item.remainingCount).text
+                      : item.meaningText}
                   </Text>
                 ) : null}
                 {item.fortuneDate ? (
                   <Text style={styles.historyDate}>
                     {t('home.historyForDate', {
-                      date: formatBirthDate(new Date(item.fortuneDate)),
+                      date: formatStoredDate(item.fortuneDate),
                     })}
                   </Text>
                 ) : null}
                 <Text style={styles.historyMeta}>
                   {t('home.historyDoneAt', {
-                    date: formatDateTime(item.createdAt, i18n.language),
+                    date: formatStoredDateTime(item.createdAt),
                   })}
                 </Text>
               </Pressable>

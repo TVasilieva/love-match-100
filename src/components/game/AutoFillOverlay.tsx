@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef } from 'react';
-import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Modal, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { colors, radii, spacing, typography } from '../../theme';
 
@@ -66,12 +66,9 @@ export function AutoFillOverlay({ visible, progress }: Props) {
     [pct, pulse, rotate],
   );
 
-  if (!visible) {
-    return null;
-  }
-
   return (
-    <View style={styles.overlay} pointerEvents="auto">
+    <Modal visible={visible} transparent animationType="fade" statusBarTranslucent onRequestClose={() => undefined}>
+      <View style={styles.overlay} pointerEvents="auto">
       <View style={styles.card}>
         <Animated.View style={[styles.ringOuter, motion.ring]}>
           <View style={styles.ringInner} />
@@ -83,18 +80,17 @@ export function AutoFillOverlay({ visible, progress }: Props) {
         </View>
         <Text style={styles.pct}>{pct}%</Text>
       </View>
-    </View>
+      </View>
+    </Modal>
   );
 }
 
 const styles = StyleSheet.create({
   overlay: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(253, 236, 243, 0.82)',
+    flex: 1,
+    backgroundColor: 'rgba(58, 42, 56, 0.45)',
     alignItems: 'center',
     justifyContent: 'center',
-    zIndex: 40,
-    elevation: 40,
     padding: spacing.lg,
   },
   card: {

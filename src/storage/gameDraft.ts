@@ -13,6 +13,8 @@ export type GameDraft = {
   nameWidth?: boolean;
   /** Remaining free hints for this reading. */
   freeHintsLeft?: number;
+  /** Remaining free auto-fill-the-sheet runs for this reading. */
+  freeAutoStagesLeft?: number;
   updatedAt: string;
 };
 

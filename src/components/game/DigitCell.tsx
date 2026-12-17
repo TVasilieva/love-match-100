@@ -1,8 +1,10 @@
-import React, { useEffect, useMemo, useRef } from 'react';
-import { Platform, Pressable, StyleSheet, Text, TextStyle, View, ViewStyle } from 'react-native';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Platform, StyleSheet, Text, TextStyle, View, ViewStyle } from 'react-native';
+import { Pressable } from 'react-native-gesture-handler';
 import { useMusic } from '../../context/MusicContext';
 import { colors, radii } from '../../theme';
 import { HoverPress, isHovered } from '../../theme/press';
+import { matchFxEnabled } from '../../engine/matchFx';
 import { useSpawnMatchBubbles } from './MatchBubbles';
 
 /** Both cells of a pair flip in one commit — play the chime once. */
@@ -62,16 +64,18 @@ export function DigitCell({
       }),
     [size],
   );
+  const [held, setHeld] = useState(false);
   const frozen = Boolean(forceState);
   const showSelected = forceState ? forceState === 'selected' : selected;
   const showCrossed = forceState ? forceState === 'crossed' : crossed;
   const showHinted = forceState
     ? forceState === 'hinted'
-    : Boolean((tutorial || hinted) && !selected);
+    : Boolean((tutorial || hinted) && !selected && !held);
   const showDisabled = forceState === 'disabled';
+  const showClick = showSelected || (held && !showCrossed && !showDisabled && !frozen);
   const textColor = showCrossed || showDisabled
     ? colors.textMuted
-    : showSelected
+    : showClick
       ? colors.textOnPrimary
       : colors.text;
   // One object so iOS applies fontWeight and color together. A separate color
@@ -92,7 +96,7 @@ export function DigitCell({
   useEffect(() => {
     const becameCrossed = showCrossed && !crossedBefore.current;
     crossedBefore.current = showCrossed;
-    if (!becameCrossed || forceState) {
+    if (!becameCrossed || forceState || !matchFxEnabled()) {
       return;
     }
     const now = Date.now();
@@ -151,6 +155,12 @@ export function DigitCell({
       disabled={Platform.OS === 'web' ? showDisabled || frozen : showCrossed || showDisabled || frozen}
       pointerEvents={showCrossed ? 'none' : 'auto'}
       tabIndex={showCrossed || showDisabled ? -1 : undefined}
+      onPressIn={
+        frozen || showCrossed || showDisabled
+          ? undefined
+          : () => setHeld(true)
+      }
+      onPressOut={() => setHeld(false)}
       onPress={
         frozen || showCrossed || showDisabled
           ? undefined
@@ -165,16 +175,16 @@ export function DigitCell({
           : isHovered(state) && !showCrossed && !showDisabled;
         const pressed = forceState
           ? forceState === 'pressed'
-          : state.pressed && !showCrossed && !showDisabled;
+          : (state.pressed || held) && !showCrossed && !showDisabled;
         return [
           styles.cell,
           styles.fill,
           showHinted && styles.highlight,
-          showSelected && styles.selected,
+          showClick && styles.selected,
           showCrossed && styles.crossed,
           showDisabled && styles.disabledPreview,
-          hovered && !showSelected && !showCrossed && styles.hover,
-          pressed && styles.pressed,
+          hovered && !showClick && !showCrossed && styles.hover,
+          pressed && !showCrossed && styles.pressed,
           webButtonStyle,
         ];
       }}
@@ -209,7 +219,8 @@ const styles = StyleSheet.create({
   pressed: {
     transform: [{ scale: 0.96 }],
     borderColor: colors.primaryDark,
-    backgroundColor: colors.primarySoft,
+    backgroundColor: colors.cellSelected,
+    borderWidth: 2,
   },
   selected: {
     backgroundColor: colors.cellSelected,
