@@ -7,6 +7,11 @@
     "close": "Close",
     "back": "Back"
   },
+  "app": {
+    "exitTitle": "Leave the app?",
+    "exitBody": "An unfinished reading stays saved as a draft.",
+    "exitYes": "Leave"
+  },
   "errorBoundary": {
     "title": "Something went wrong",
     "body": "This screen hit an unexpected error. You can try again without closing the app.",
@@ -66,6 +71,7 @@
     "age": "Age",
     "fortuneDate": "Reading date (in the future)",
     "fortuneDatePlaceholder": "03.09.2027",
+    "fortuneDateHint": "DD.MM.YYYY format. The date must be in the future.",
     "savePartner": "Save partner details",
     "savePartnerHint": "For the next readings without retyping",
     "start": "Start reading"
@@ -140,6 +146,7 @@
     "left": "{{count}} left",
     "rowDone": "This row is done. Tap Next row to rewrite what's left.",
     "zoomHint": "Pinch apart to zoom in",
+    "scrollHint": "The board is wider than the screen. Swipe left and right.",
     "help": "How to play",
     "settings": "Settings",
     "settingsTitle": "Language and sound",
@@ -187,7 +194,9 @@
     "devToggleOff": "Unlimited coins off — real balance",
     "testerWhere": "Tester unlimited: the gear in the game, or Profile → Unlimited coins. In the shop, tap the balance 7 times.",
     "freeAutoRun": "Free — skip this sheet ({{count}} left)",
-    "freeAutoGrant": "Welcome gift — no coins"
+    "freeAutoGrant": "Welcome gift — no coins",
+    "spendNote": "Coins pay for hints and auto-filling a sheet.",
+    "packBonusLine": "{{base}} + {{bonus}} bonus"
   },
   "readingWarmth": {
     "setupTitleFirst": "Your first reading — extra help",
@@ -206,7 +215,13 @@
     "title": "How to play",
     "menuItem": "Instructions",
     "overviewLabel": "First",
-    "storyLead": "This is the paper game called the hundred. You cross digits out. Whatever is left is the answer about that person. There is no score.",
+    "coachStep": "Step {{current}} of {{total}}",
+    "coachIntroHint": "Tap Next when this makes sense.",
+    "coachPan": "Wide boards scroll sideways",
+    "coachColumns": "Columns: how many digits fit on one row (first by age, then by name letters).",
+    "coachPairs": "Tap two digits that match: same number or sum to 10.",
+    "coachRows": "When no pairs are left, tap Next row to rewrite the rest on a new sheet.",
+    "storyLead": "This is the paper game called the hundred. Cross digits out; what is left is the answer.",
     "startTitle": "Where you start",
     "startBody": "A name, an age, and a future date. The name is who you are asking about. The age sets how wide the first lines are. The date is written onto the digits at the very end.",
     "digitsTitle": "Why there are so many digits",

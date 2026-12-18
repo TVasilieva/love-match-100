@@ -41,23 +41,24 @@ type Props = {
   onToggleLettersHidden?: () => void;
   /** Bumps when a hint should move the board onto the highlighted pair. */
   hintToken?: number;
-  /** First visit: start zoomed out and show a pinch-in cue. */
-  coachZoom?: boolean;
+  /** First game board: nudge horizontal scroll when the row is wider than the screen. */
+  coachScroll?: boolean;
+  onCoachScrollDone?: () => void;
   onPress: (id: string) => void;
 };
 
-function PinchHint() {
-  const spread = useRef(new RNAnimated.Value(0)).current;
+function ScrollHint() {
+  const shift = useRef(new RNAnimated.Value(0)).current;
   useEffect(() => {
     const loop = RNAnimated.loop(
       RNAnimated.sequence([
-        RNAnimated.timing(spread, {
+        RNAnimated.timing(shift, {
           toValue: 1,
-          duration: 700,
+          duration: 680,
           easing: Easing.inOut(Easing.quad),
           useNativeDriver: true,
         }),
-        RNAnimated.timing(spread, {
+        RNAnimated.timing(shift, {
           toValue: 0,
           duration: 520,
           easing: Easing.inOut(Easing.quad),
@@ -67,13 +68,12 @@ function PinchHint() {
     );
     loop.start();
     return () => loop.stop();
-  }, [spread]);
-  const leftX = spread.interpolate({ inputRange: [0, 1], outputRange: [10, -16] });
-  const rightX = spread.interpolate({ inputRange: [0, 1], outputRange: [-10, 16] });
+  }, [shift]);
+  const x = shift.interpolate({ inputRange: [0, 1], outputRange: [0, -28] });
   return (
-    <View style={styles.pinchRow}>
-      <RNAnimated.View style={[styles.pinchDot, { transform: [{ translateX: leftX }] }]} />
-      <RNAnimated.View style={[styles.pinchDot, { transform: [{ translateX: rightX }] }]} />
+    <View style={styles.scrollRow}>
+      <RNAnimated.Text style={[styles.scrollArrow, { transform: [{ translateX: x }] }]}>←</RNAnimated.Text>
+      <Text style={styles.scrollArrow}>→</Text>
     </View>
   );
 }
@@ -88,7 +88,8 @@ export function DigitBoard({
   lettersHidden = false,
   onToggleLettersHidden,
   hintToken = 0,
-  coachZoom = false,
+  coachScroll = false,
+  onCoachScrollDone,
   onPress,
 }: Props) {
   const { t } = useTranslation();
@@ -149,20 +150,23 @@ export function DigitBoard({
     const safe = Math.max(0.18, fit * 0.96);
     minScaleSv.value = safe;
     maxScaleSv.value = Math.max(1.6, safe);
-    scale.value = safe;
-    savedScale.value = safe;
-    const nextTx = (viewport.w - contentW) / 2;
-    const nextTy = (viewport.h - contentH) / 2;
+    const startScale = Math.min(1, viewport.h / contentH);
+    scale.value = startScale;
+    savedScale.value = startScale;
+    const scaledW = contentW * startScale;
+    const scaledH = contentH * startScale;
+    const nextTx = scaledW > viewport.w ? 8 : (viewport.w - scaledW) / 2;
+    const nextTy = (viewport.h - scaledH) / 2;
     tx.value = nextTx;
     ty.value = nextTy;
     savedTx.value = nextTx;
     savedTy.value = nextTy;
-    if (coachZoom && !coachArmed.current) {
+    if (coachScroll && scaledW > viewport.w + 12 && !coachArmed.current) {
       coachArmed.current = true;
       setCoachOn(true);
     }
   }, [
-    coachZoom,
+    coachScroll,
     contentH,
     contentW,
     maxScaleSv,
@@ -178,12 +182,31 @@ export function DigitBoard({
   ]);
 
   useEffect(() => {
-    if (!coachOn) {
+    if (!coachOn || !viewport.w || !contentW) {
       return;
     }
-    const id = setTimeout(() => setCoachOn(false), 5200);
-    return () => clearTimeout(id);
-  }, [coachOn]);
+    const startScale = Math.min(1, viewport.h / contentH);
+    const scaledW = contentW * startScale;
+    if (scaledW <= viewport.w + 12) {
+      setCoachOn(false);
+      onCoachScrollDone?.();
+      return;
+    }
+    const baseTx = 8;
+    const nudge = Math.min(72, scaledW - viewport.w + 24);
+    tx.value = withTiming(baseTx - nudge * 0.45, { duration: 520 });
+    const revert = setTimeout(() => {
+      tx.value = withTiming(baseTx, { duration: 480 });
+    }, 600);
+    const done = setTimeout(() => {
+      setCoachOn(false);
+      onCoachScrollDone?.();
+    }, 4800);
+    return () => {
+      clearTimeout(revert);
+      clearTimeout(done);
+    };
+  }, [coachOn, contentH, contentW, onCoachScrollDone, tx, viewport.h, viewport.w]);
 
   const cellsRef = useRef(cells);
   cellsRef.current = cells;
@@ -412,8 +435,8 @@ export function DigitBoard({
       {coachOn ? (
         <View pointerEvents="none" style={styles.coach}>
           <View style={styles.coachCard}>
-            <PinchHint />
-            <Text style={styles.coachText}>{t('game.zoomHint')}</Text>
+            <ScrollHint />
+            <Text style={styles.coachText}>{t('game.scrollHint')}</Text>
           </View>
         </View>
       ) : null}
@@ -500,19 +523,17 @@ const styles = StyleSheet.create({
     color: colors.primaryDark,
     textAlign: 'center',
   },
-  pinchRow: {
-    width: 72,
+  scrollRow: {
+    width: 88,
     height: 28,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 16,
   },
-  pinchDot: {
-    position: 'absolute',
-    width: 16,
-    height: 16,
-    borderRadius: 8,
-    backgroundColor: colors.primary,
-    borderWidth: 2,
-    borderColor: colors.surface,
+  scrollArrow: {
+    fontSize: 22,
+    fontWeight: '800',
+    color: colors.primary,
   },
 });

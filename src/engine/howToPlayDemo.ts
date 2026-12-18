@@ -1,7 +1,7 @@
 import { buildBoard, canCross, DigitCell } from './matching';
 
 export type HowToStep = {
-  id: 'story' | 'adjacent' | 'sumTen' | 'through' | 'edges';
+  id: 'intro' | 'adjacent' | 'sumTen' | 'through' | 'edges';
   messageKey: string;
   digits: number[];
   columns: number;
@@ -11,14 +11,14 @@ export type HowToStep = {
   preCrossed?: number[];
 };
 
-/** Plain-language overview, then four tiny boards — one mechanic each. */
+/** Wide intro board, then four tiny boards — one mechanic each. */
 export const HOW_TO_STEPS: HowToStep[] = [
   {
-    id: 'story',
-    messageKey: 'tutorial.storyLead',
-    digits: [],
-    columns: 1,
-    targets: [0, 0],
+    id: 'intro',
+    messageKey: 'tutorial.coachColumns',
+    digits: [1, 2, 3, 4, 5, 6, 7, 8, 9, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+    columns: 18,
+    targets: [0, 1],
   },
   {
     id: 'adjacent',

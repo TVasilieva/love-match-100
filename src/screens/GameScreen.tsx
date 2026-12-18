@@ -43,6 +43,7 @@ import { clearGameDraft, loadGameDraft, saveGameDraft } from '../storage/gameDra
 import { createId } from '../storage/store';
 import { colors, radii, spacing, typography } from '../theme';
 import { HoverPress, isHovered } from '../theme/press';
+import { markBoardScrollCoachSeen, shouldShowBoardScrollCoach } from '../storage/tutorial';
 import { createSerialQueue } from '../utils/serialQueue';
 import { displayPartnerName } from '../utils/maskName';
 
@@ -98,6 +99,11 @@ export default function GameScreen({ navigation, route }: Props) {
   }, [birthDate]);
   const allowLeave = useRef(false);
   const started = useRef(false);
+  const [boardScrollCoach, setBoardScrollCoach] = useState(false);
+
+  useEffect(() => {
+    void shouldShowBoardScrollCoach().then(setBoardScrollCoach);
+  }, []);
   const readingId = useRef(createId()).current;
   const enqueueDraft = useRef(createSerialQueue()).current;
   const freeHintsRef = useRef(freeHintsForWarmth(readingWarmth));
@@ -583,7 +589,11 @@ export default function GameScreen({ navigation, route }: Props) {
               columnLetters={game.columnLetters}
               lettersHidden={privacy.hidePartnerName}
               hintToken={hintToken}
-              coachZoom
+              coachScroll={boardScrollCoach && game.cells.length > 0}
+              onCoachScrollDone={() => {
+                setBoardScrollCoach(false);
+                void markBoardScrollCoachSeen();
+              }}
               onToggleLettersHidden={
                 game.nameWidth
                   ? () => void privacy.setHidePartnerName(!privacy.hidePartnerName)

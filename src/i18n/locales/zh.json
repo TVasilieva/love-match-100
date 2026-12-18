@@ -7,6 +7,11 @@
     "close": "关闭",
     "back": "返回"
   },
+  "app": {
+    "exitTitle": "退出应用？",
+    "exitBody": "未完成的占卜会保存在草稿里。",
+    "exitYes": "退出"
+  },
   "errorBoundary": {
     "title": "出了点问题",
     "body": "此页面遇到意外错误。你可以不关闭应用再试一次。",
@@ -64,6 +69,7 @@
     "age": "年龄",
     "fortuneDate": "占卜日期（将来）",
     "fortuneDatePlaceholder": "03.09.2027",
+    "fortuneDateHint": "格式 DD.MM.YYYY，日期须在未来。",
     "savePartner": "保存对象资料",
     "savePartnerHint": "方便下次占卜",
     "start": "开始占卜"
@@ -136,6 +142,7 @@
     "left": "还剩 {{count}}",
     "rowDone": "这一行完成了。点「下一行」，剩下的数字会重写。",
     "zoomHint": "双指张开即可放大",
+    "scrollHint": "棋盘比屏幕宽，可左右滑动。",
     "help": "说明",
     "settings": "设置",
     "settingsTitle": "语言和声音",
@@ -183,7 +190,9 @@
     "devToggleOff": "已关闭无限金币，使用正式余额",
     "testerWhere": "测试版无限金币：游戏里的齿轮，或个人资料里的「无限金币」。商店里连点余额 7 次。",
     "freeAutoRun": "免费跳过本页（剩余 {{count}}）",
-    "freeAutoGrant": "新手礼遇 — 不扣金币"
+    "freeAutoGrant": "新手礼遇 — 不扣金币",
+    "spendNote": "金币用于提示和整页自动完成。",
+    "packBonusLine": "{{base}} + {{bonus}} 赠送"
   },
   "readingWarmth": {
     "setupTitleFirst": "第一次占卜 — 额外帮助",
@@ -202,6 +211,12 @@
     "title": "怎么玩",
     "menuItem": "说明",
     "overviewLabel": "先看这个",
+    "coachStep": "第 {{current}} / {{total}} 步",
+    "coachIntroHint": "看懂后点「下一步」。",
+    "coachPan": "宽棋盘可左右滑动",
+    "coachColumns": "列数：每行有几个数字（先按年龄，再按姓名字符）。",
+    "coachPairs": "点两个符合条件的数字：相同或相加为 10。",
+    "coachRows": "没有可消的对时，点「下一行」把剩余数字抄到新一页。",
     "storyLead": "这是纸上的「一百」占卜。你要划掉数字。剩下的就是关于这个人的答案。没有分数。",
     "startTitle": "从哪里开始",
     "startBody": "一个名字、年龄，和未来的日期。名字是你在问的人。年龄决定前面几行有多宽。日期的数字写在整串数字的最后。",

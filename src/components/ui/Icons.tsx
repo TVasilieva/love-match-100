@@ -300,12 +300,17 @@ export function IconSettings({
 }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
-      <Circle cx={12} cy={12} r={3} stroke={color} strokeWidth={strokeWidth} />
       <Path
-        d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M5.8 5.8l1.6 1.6M16.6 16.6l1.6 1.6M18.2 5.8l-1.6 1.6M7.4 16.6l-1.6 1.6"
+        d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4z"
         stroke={color}
         strokeWidth={strokeWidth}
-        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <Path
+        d="M19.2 13.5h-1a2 2 0 0 0-1.6.9l-.5.8a2 2 0 0 1-2.7.7l-.7-.4a2 2 0 0 0-2.4.3l-.6.6a2 2 0 0 1-2.8 0l-.6-.6a2 2 0 0 0-2.4-.3l-.7.4a2 2 0 0 1-2.7-.7l-.5-.8a2 2 0 0 0-1.6-.9h-1a2 2 0 0 1-2-2v-1a2 2 0 0 0-.9-1.6l-.8-.5a2 2 0 0 1-.7-2.7l.4-.7a2 2 0 0 0 .3-2.4l-.6-.6a2 2 0 0 1 0-2.8l.6-.6a2 2 0 0 0-.3-2.4l-.4-.7a2 2 0 0 1 .7-2.7l.8-.5a2 2 0 0 0 .9-1.6v-1a2 2 0 0 1 2-2h1a2 2 0 0 0 1.6-.9l.5-.8a2 2 0 0 1 2.7-.7l.7.4a2 2 0 0 0 2.4-.3l.6-.6a2 2 0 0 1 2.8 0l.6.6a2 2 0 0 0 2.4.3l.7-.4a2 2 0 0 1 2.7.7l.5.8a2 2 0 0 0 1.6.9h1a2 2 0 0 1 2 2v1a2 2 0 0 0 .9 1.6l.8.5a2 2 0 0 1 .7 2.7l-.4.7a2 2 0 0 0-.3 2.4l.6.6a2 2 0 0 1 0 2.8l-.6.6a2 2 0 0 0 .3 2.4l.4.7a2 2 0 0 1-.7 2.7l-.8.5a2 2 0 0 0-.9 1.6v1a2 2 0 0 1-2 2z"
+        stroke={color}
+        strokeWidth={strokeWidth * 0.92}
+        strokeLinejoin="round"
       />
     </Svg>
   );

@@ -7,6 +7,11 @@
     "close": "閉じる",
     "back": "戻る"
   },
+  "app": {
+    "exitTitle": "アプリを終了しますか？",
+    "exitBody": "途中の占いは下書きに残ります。",
+    "exitYes": "終了"
+  },
   "errorBoundary": {
     "title": "問題が発生しました",
     "body": "画面で予期しないエラーが起きました。アプリを閉じずに再試行できます。",
@@ -64,6 +69,7 @@
     "age": "年齢",
     "fortuneDate": "占いの日付（未来）",
     "fortuneDatePlaceholder": "03.09.2027",
+    "fortuneDateHint": "DD.MM.YYYY 形式。未来の日付にしてください。",
     "savePartner": "相手の情報を保存",
     "savePartnerHint": "次回から入力不要",
     "start": "占いを始める"
@@ -136,6 +142,7 @@
     "left": "残り {{count}}",
     "rowDone": "この行は終わりです。「次の列」を押すと、残りが書き直されます。",
     "zoomHint": "指を開いて拡大",
+    "scrollHint": "盤面は画面より広いです。左右にスワイプできます。",
     "help": "遊び方",
     "settings": "設定",
     "settingsTitle": "言語と音",
@@ -183,7 +190,9 @@
     "devToggleOff": "無制限オフ — 通常残高",
     "testerWhere": "テスト用の無制限：ゲームの歯車、またはプロフィールの「コイン無制限」。ショップでは残高を7回タップ。",
     "freeAutoRun": "無料でこのシートをスキップ（残り {{count}}）",
-    "freeAutoGrant": "初心者向け — コイン不要"
+    "freeAutoGrant": "初心者向け — コイン不要",
+    "spendNote": "コインはヒントとシート自動完了に使います。",
+    "packBonusLine": "{{base}} + {{bonus}} ボーナス"
   },
   "readingWarmth": {
     "setupTitleFirst": "初めての占い — サポート付き",
@@ -202,6 +211,12 @@
     "title": "遊び方",
     "menuItem": "説明",
     "overviewLabel": "はじめに",
+    "coachStep": "ステップ {{current}} / {{total}}",
+    "coachIntroHint": "わかったら「次へ」を押してください。",
+    "coachPan": "広い盤面は横にスクロール",
+    "coachColumns": "列：1行に並ぶ数字の数（最初は年齢、次は名前の文字）。",
+    "coachPairs": "合う2つの数字をタップ：同じか、合計10。",
+    "coachRows": "ペアがないとき「次の行」で残りを新しいシートに書き直します。",
     "storyLead": "これは紙の「100」占いです。数字を消していきます。残ったものが、その人についての答えです。点数はありません。",
     "startTitle": "何から始めるか",
     "startBody": "名前、年齢、未来の日付。名前は誰について聞くかです。年齢が最初の行の幅を決めます。日付の数字は、いちばん最後に足されます。",

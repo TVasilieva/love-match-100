@@ -6,8 +6,8 @@ const AUDIO_TITLE_MAX = 80;
 const AUDIO_MAX_BYTES = 20 * 1024 * 1024;
 export const CUSTOM_TRACK_LIMIT = 20;
 
-const NAME_PATTERN = /^[A-Za-zА-Яа-яЁёІіЇїЄєҐґ'’\s-]+$/;
-const HAS_LETTER = /[A-Za-zА-Яа-яЁёІіЇїЄєҐґ]/;
+const NAME_PATTERN = /^[\p{L}\p{M}'’\s-]+$/u;
+const HAS_LETTER = /\p{L}/u;
 const AGE_DIGITS = /^\d{1,3}$/;
 
 export function isFortuneAge(age: number): boolean {

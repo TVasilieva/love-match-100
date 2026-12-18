@@ -1,5 +1,5 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, BackHandler, Pressable, StyleSheet, Text, View } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useFocusEffect } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -56,6 +56,20 @@ export default function HomeScreen({ navigation }: Props) {
         .then(setDisplayNameState)
         .finally(() => setNameReady(true));
     }, []),
+  );
+
+  useFocusEffect(
+    useCallback(() => {
+      const onBack = () => {
+        Alert.alert(t('app.exitTitle'), t('app.exitBody'), [
+          { text: t('common.cancel'), style: 'cancel' },
+          { text: t('app.exitYes'), onPress: () => BackHandler.exitApp() },
+        ]);
+        return true;
+      };
+      const sub = BackHandler.addEventListener('hardwareBackPress', onBack);
+      return () => sub.remove();
+    }, [t]),
   );
 
   useFocusEffect(

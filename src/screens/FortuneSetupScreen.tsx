@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect, useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Keyboard, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../components/ui/Button';
@@ -46,9 +46,23 @@ export default function FortuneSetupScreen({ navigation, route }: Props) {
   const [people, setPeople] = useState<SavedPerson[]>([]);
   const [nameFocused, setNameFocused] = useState(false);
   const [completedFortunes, setCompletedFortunes] = useState(0);
+  const [keyboardInset, setKeyboardInset] = useState(0);
 
   useEffect(() => {
     void listHistory().then((items) => setCompletedFortunes(items.length));
+  }, []);
+
+  useEffect(() => {
+    const showEvt = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEvt = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+    const show = Keyboard.addListener(showEvt, (event) => {
+      setKeyboardInset(Math.max(0, event.endCoordinates.height - 80));
+    });
+    const hide = Keyboard.addListener(hideEvt, () => setKeyboardInset(0));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
   }, []);
 
   useRedirectNotFoundWhen(navigation, missing);
@@ -215,6 +229,7 @@ export default function FortuneSetupScreen({ navigation, route }: Props) {
           keyboardType="number-pad"
           error={mapError(errors.birthDate)}
         />
+        <Text style={styles.dateHint}>{t('fortuneSetup.fortuneDateHint')}</Text>
         {!person ? (
           <SwitchRow
             label={t('fortuneSetup.savePartner')}
@@ -225,6 +240,7 @@ export default function FortuneSetupScreen({ navigation, route }: Props) {
         ) : null}
         <Button title={t('fortuneSetup.start')} onPress={start} style={styles.startBtn} />
       </Card>
+      {keyboardInset > 0 ? <View style={{ height: keyboardInset }} /> : null}
     </Screen>
   );
 }
@@ -262,6 +278,13 @@ const styles = StyleSheet.create({
     lineHeight: 18,
     color: colors.textMuted,
     marginBottom: spacing.lg,
+  },
+  dateHint: {
+    fontSize: 13,
+    lineHeight: 18,
+    color: colors.textMuted,
+    marginTop: -4,
+    marginBottom: spacing.xs,
   },
   startBtn: {
     marginTop: spacing.sm,

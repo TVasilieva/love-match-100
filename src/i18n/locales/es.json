@@ -7,6 +7,11 @@
     "close": "Cerrar",
     "back": "Atrás"
   },
+  "app": {
+    "exitTitle": "¿Salir de la app?",
+    "exitBody": "Una lectura sin terminar queda en borrador.",
+    "exitYes": "Salir"
+  },
   "errorBoundary": {
     "title": "Algo salió mal",
     "body": "Esta pantalla tuvo un error inesperado. Puedes intentarlo de nuevo sin cerrar la app.",
@@ -64,6 +69,7 @@
     "age": "Edad",
     "fortuneDate": "Fecha de la lectura (futuro)",
     "fortuneDatePlaceholder": "03.09.2027",
+    "fortuneDateHint": "Formato DD.MM.AAAA. La fecha debe ser futura.",
     "savePartner": "Guardar datos de la pareja",
     "savePartnerHint": "Para las siguientes lecturas",
     "start": "Empezar"
@@ -138,6 +144,7 @@
     "left": "Quedan {{count}}",
     "rowDone": "Esta fila está lista. Pulsa Siguiente fila para reescribir lo que queda.",
     "zoomHint": "Separa los dedos para acercar",
+    "scrollHint": "El tablero es más ancho que la pantalla. Desliza a los lados.",
     "help": "Instrucciones",
     "settings": "Ajustes",
     "settingsTitle": "Idioma y sonido",
@@ -185,7 +192,9 @@
     "devToggleOff": "Ilimitadas desactivadas — saldo real",
     "testerWhere": "Ilimitadas de prueba: el engranaje en el juego o Perfil → Monedas ilimitadas. En la tienda, toca el saldo 7 veces.",
     "freeAutoRun": "Gratis — saltar esta hoja ({{count}})",
-    "freeAutoGrant": "Regalo de bienvenida — sin monedas"
+    "freeAutoGrant": "Regalo de bienvenida — sin monedas",
+    "spendNote": "Las monedas pagan pistas y autorrellenar la hoja.",
+    "packBonusLine": "{{base}} + {{bonus}} bonus"
   },
   "readingWarmth": {
     "setupTitleFirst": "Tu primera lectura — ayuda extra",
@@ -204,6 +213,12 @@
     "title": "Cómo jugar",
     "menuItem": "Instrucciones",
     "overviewLabel": "Primero",
+    "coachStep": "Paso {{current}} de {{total}}",
+    "coachIntroHint": "Pulsa Siguiente cuando tenga sentido.",
+    "coachPan": "Los tableros anchos se desplazan a los lados",
+    "coachColumns": "Columnas: cuántos dígitos caben en una fila (primero por edad, luego por letras del nombre).",
+    "coachPairs": "Toca dos dígitos que encajen: iguales o suman 10.",
+    "coachRows": "Sin parejas, «Siguiente fila» reescribe el resto en una hoja nueva.",
     "storyLead": "Es el juego de papel llamado el cien. Tacha cifras. Lo que queda es la respuesta sobre esa persona. No hay puntos.",
     "startTitle": "Por dónde se empieza",
     "startBody": "Un nombre, una edad y una fecha futura. El nombre es de quién se pregunta. La edad marca el ancho de las primeras líneas. La fecha se añade a las cifras al final.",

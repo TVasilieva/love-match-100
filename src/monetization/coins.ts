@@ -7,10 +7,19 @@ export type CoinPackTier = 'coin' | 'pile' | 'sack';
 export type CoinPackHighlight = 'popular' | 'best';
 
 export const COIN_PACKS = [
-  { id: 'coins_40', coins: 40, price: '$0.99', tier: 'coin' as const },
+  {
+    id: 'coins_40',
+    coins: 40,
+    baseCoins: 40,
+    bonusCoins: 0,
+    price: '$0.99',
+    tier: 'coin' as const,
+  },
   {
     id: 'coins_100',
     coins: 100,
+    baseCoins: 80,
+    bonusCoins: 20,
     price: '$1.99',
     tier: 'pile' as const,
     highlight: 'popular' as const,
@@ -18,6 +27,8 @@ export const COIN_PACKS = [
   {
     id: 'coins_300',
     coins: 300,
+    baseCoins: 200,
+    bonusCoins: 100,
     price: '$4.99',
     tier: 'sack' as const,
     highlight: 'best' as const,

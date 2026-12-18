@@ -82,6 +82,7 @@ export function CoinShopModal({ visible, onClose }: Props) {
               </Pressable>
             </View>
             <CoinBalancePill label={balanceLabel} size="lg" onPress={onBalancePress} />
+            <Text style={styles.spendNote}>{t('coins.spendNote')}</Text>
             {wallet.devToggleVisible ? (
               <Text style={styles.testerNote}>{t('coins.testerWhere')}</Text>
             ) : null}
@@ -123,6 +124,16 @@ export function CoinShopModal({ visible, onClose }: Props) {
                       ]}
                     >
                       <Text style={styles.badgeText}>{badge}</Text>
+                    </View>
+                  ) : null}
+                  {'bonusCoins' in pack && pack.bonusCoins > 0 ? (
+                    <View style={styles.bonusRibbon}>
+                      <Text style={styles.bonusRibbonText}>
+                        {t('coins.packBonusLine', {
+                          base: pack.baseCoins,
+                          bonus: pack.bonusCoins,
+                        })}
+                      </Text>
                     </View>
                   ) : null}
                   <CoinPackArt tier={pack.tier} size={76} style={styles.packArt} />
@@ -175,11 +186,36 @@ const styles = StyleSheet.create({
     ...typography.title,
     fontSize: 22,
   },
+  spendNote: {
+    ...typography.subtitle,
+    fontSize: 13,
+    lineHeight: 18,
+    color: colors.primaryDark,
+    textAlign: 'center',
+  },
   testerNote: {
     ...typography.subtitle,
     fontSize: 13,
     lineHeight: 18,
     color: colors.primaryDark,
+  },
+  bonusRibbon: {
+    position: 'absolute',
+    top: -6,
+    left: 12,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: radii.sm,
+    backgroundColor: '#E8F8ED',
+    borderWidth: 1,
+    borderColor: '#7BC89A',
+    zIndex: 2,
+  },
+  bonusRibbonText: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#2D6B47',
+    textTransform: 'uppercase',
   },
   closeHit: {
     width: 40,
