@@ -1,17 +1,19 @@
-import React, { useCallback, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { Alert, BackHandler, Pressable, StyleSheet, Text, View } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useFocusEffect } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useTranslation } from 'react-i18next';
+import { HistoryDetailModal } from '../components/home/HistoryDetailModal';
+import { HomeEmptySection } from '../components/home/HomeEmptySection';
 import { UserMenu } from '../components/home/UserMenu';
-import { AppModal } from '../components/ui/AppModal';
 import { AskDisplayNameModal } from '../components/ui/AskDisplayNameModal';
 import { Button } from '../components/ui/Button';
-import { Card } from '../components/ui/Card';
 import { IconEdit, IconPlay } from '../components/ui/Icons';
+import { MaskedName, PartnerName } from '../components/ui/MaskedName';
 import { Screen } from '../components/ui/Screen';
-import { useMusic } from '../context/MusicContext';
+import { useMusicActions } from '../context/MusicContext';
+import { previewEmptyHomeSections } from '../monetization/coins';
 import { useWallet } from '../context/WalletContext';
 import { usePrivacy } from '../context/PrivacyContext';
 import { useLandscape } from '../hooks/useLandscape';
@@ -19,19 +21,21 @@ import { AppStackParamList } from '../navigation/types';
 import { getDisplayName, setDisplayName } from '../storage/displayName';
 import { loadGameDraft, GameDraft } from '../storage/gameDraft';
 import { listHistory, listPeople } from '../storage/store';
+import { leaveAppCompletely } from '../utils/exitApp';
 import { shouldShowHowToPlay } from '../storage/tutorial';
 import { FortuneRecord, SavedPerson } from '../storage/types';
 import { colors, radii, spacing, typography } from '../theme';
 import { HoverPress, isHovered } from '../theme/press';
 import { needsDisplayName } from '../utils/displayName';
-import { displayPartnerName } from '../utils/maskName';
+import { ageYearsWord } from '../i18n/ageYears';
 import { fortuneMeaning } from '../i18n/fortuneCopy';
+import { appVersionFooter } from '../utils/appVersion';
 import { formatStoredDate, formatStoredDateTime } from '../utils/deviceDateTime';
 
 type Props = NativeStackScreenProps<AppStackParamList, 'Home'>;
 
 export default function HomeScreen({ navigation }: Props) {
-  const { playKeyClick } = useMusic();
+  const { playKeyClick, shutdownForExit } = useMusicActions();
   const wallet = useWallet();
   const privacy = usePrivacy();
   const { t, i18n } = useTranslation();
@@ -63,13 +67,18 @@ export default function HomeScreen({ navigation }: Props) {
       const onBack = () => {
         Alert.alert(t('app.exitTitle'), t('app.exitBody'), [
           { text: t('common.cancel'), style: 'cancel' },
-          { text: t('app.exitYes'), onPress: () => BackHandler.exitApp() },
+          {
+            text: t('app.exitYes'),
+            onPress: () => {
+              void leaveAppCompletely(shutdownForExit);
+            },
+          },
         ]);
         return true;
       };
       const sub = BackHandler.addEventListener('hardwareBackPress', onBack);
       return () => sub.remove();
-    }, [t]),
+    }, [shutdownForExit, t]),
   );
 
   useFocusEffect(
@@ -102,31 +111,10 @@ export default function HomeScreen({ navigation }: Props) {
     }, [askName, nameReady, navigation]),
   );
 
-  const detailMessage = useMemo(() => {
-    if (!selected) {
-      return '';
-    }
-    const live =
-      typeof selected.remainingCount === 'number'
-        ? fortuneMeaning(i18n.language, selected.remainingCount)
-        : null;
-    const lines = [
-      live?.label ?? selected.label,
-      live?.text ?? (selected.meaningText ? selected.meaningText : null),
-      live?.extra ? t('result.extra', { text: live.extra }) : null,
-      selected.fortuneDate
-        ? t('home.historyForDate', {
-            date: formatStoredDate(selected.fortuneDate),
-          })
-        : null,
-      t('home.historyDoneAt', {
-        date: formatStoredDateTime(selected.createdAt),
-      }),
-    ];
-    return lines.filter(Boolean).join('\n\n');
-  }, [i18n.language, selected, t]);
-
-  const partnerLabel = (raw: string) => displayPartnerName(raw, hideNames);
+  const previewEmpty = previewEmptyHomeSections();
+  const shownPeople = previewEmpty ? [] : people;
+  const shownHistory = previewEmpty ? [] : history;
+  const recentHistory = shownHistory.slice(0, 8);
 
   return (
     <Screen>
@@ -153,16 +141,26 @@ export default function HomeScreen({ navigation }: Props) {
       <View style={[styles.actions, landscape && styles.actionsLandscape]}>
         {draft ? (
           <Button
-            title={t('home.continueFortune', { name: partnerLabel(draft.name) })}
+            title={
+              hideNames
+                ? t('home.continueFortuneLead')
+                : t('home.continueFortune', { name: draft.name })
+            }
+            titleContent={
+              hideNames ? (
+                <View style={styles.continueHidden}>
+                  <Text style={styles.continueHiddenText}>{t('home.continueFortuneLead')}</Text>
+                  <MaskedName name={draft.name} size={15} color={colors.textOnPrimary} />
+                </View>
+              ) : undefined
+            }
             onPress={() => {
-              void listHistory().then((history) =>
-                navigation.navigate('Game', {
-                  name: draft.name,
-                  age: draft.age,
-                  birthDate: draft.birthDate,
-                  completedFortunes: history.length,
-                }),
-              );
+              navigation.navigate('Game', {
+                name: draft.name,
+                age: draft.age,
+                birthDate: draft.birthDate,
+                completedFortunes: history.length,
+              });
             }}
             style={landscape ? styles.actionBtn : styles.continueBtn}
           />
@@ -183,17 +181,27 @@ export default function HomeScreen({ navigation }: Props) {
       <View style={[styles.columns, landscape && styles.columnsLandscape]}>
         <View style={[styles.column, landscape && styles.columnLandscape]}>
           <Text style={styles.sectionLabel}>{t('home.savedPartners')}</Text>
-          {people.length === 0 ? (
-            <Card style={styles.block}>
-              <Text style={styles.emptyPartners}>{t('home.emptyPartners')}</Text>
-            </Card>
+          {shownPeople.length === 0 ? (
+            <HomeEmptySection
+              icon={<Text style={styles.emptyIconHeart}>♥</Text>}
+              title={t('home.emptyPartnersTitle')}
+              body={t('home.emptyPartners')}
+              actionLabel={t('home.addPartner')}
+              onAction={() => navigation.navigate('PersonEditor')}
+            />
           ) : (
-            people.map((person) => (
+            shownPeople.map((person) => (
               <View key={person.id} style={styles.person}>
                 <View style={styles.personMain}>
-                  <Text style={styles.personName}>{partnerLabel(person.name)}</Text>
+                  <PartnerName
+                    name={person.name}
+                    hidden={hideNames}
+                    textStyle={styles.personName}
+                    starSize={16}
+                    starColor={colors.text}
+                  />
                   <Text style={styles.personAge}>
-                    {person.age} {t('home.years')}
+                    {person.age} {ageYearsWord(person.age, i18n.language, t('home.years'))}
                   </Text>
                 </View>
                 <View style={styles.personActions}>
@@ -237,68 +245,94 @@ export default function HomeScreen({ navigation }: Props) {
           <Text style={[styles.historyTitle, landscape && styles.historyTitleLandscape]}>
             {t('home.lastResults')}
           </Text>
-          {history.length === 0 ? (
-            <Text style={styles.emptyHistory}>{t('home.emptyHistory')}</Text>
+          {shownHistory.length === 0 ? (
+            <HomeEmptySection
+              icon={<Text style={styles.emptyIconSpark}>✦</Text>}
+              title={t('home.emptyHistoryTitle')}
+              body={t('home.emptyHistory')}
+            />
           ) : (
-            history.slice(0, 8).map((item) => (
-              <Pressable
-                key={item.id}
-                onPress={() => {
-                  playKeyClick();
-                  setSelected(item);
-                }}
-                style={(state: HoverPress) => [
-                  styles.history,
-                  isHovered(state) && styles.historyHover,
-                ]}
-              >
-                <Text style={styles.personName}>
-                  {item.personAge != null
-                    ? `${partnerLabel(item.personName)}, ${item.personAge} ${t('home.years')}`
-                    : partnerLabel(item.personName)}
-                </Text>
-                <Text style={styles.historyLabel}>
-                  {typeof item.remainingCount === 'number'
-                    ? fortuneMeaning(i18n.language, item.remainingCount).label
-                    : item.label}
-                </Text>
-                {item.meaningText || typeof item.remainingCount === 'number' ? (
-                  <Text style={styles.historyContext} numberOfLines={2}>
-                    {typeof item.remainingCount === 'number'
-                      ? fortuneMeaning(i18n.language, item.remainingCount).text
-                      : item.meaningText}
-                  </Text>
-                ) : null}
-                {item.fortuneDate ? (
-                  <Text style={styles.historyDate}>
-                    {t('home.historyForDate', {
-                      date: formatStoredDate(item.fortuneDate),
-                    })}
-                  </Text>
-                ) : null}
-                <Text style={styles.historyMeta}>
-                  {t('home.historyDoneAt', {
-                    date: formatStoredDateTime(item.createdAt),
-                  })}
-                </Text>
-              </Pressable>
-            ))
+            recentHistory.map((item) => {
+              const resultLabel =
+                typeof item.remainingCount === 'number'
+                  ? fortuneMeaning(i18n.language, item.remainingCount).label
+                  : item.label;
+              const fortuneOn = item.fortuneDate
+                ? t('home.historyForDate', { date: formatStoredDate(item.fortuneDate) })
+                : null;
+              return (
+              <View key={item.id} style={styles.historyItem}>
+                <View style={styles.historyCard}>
+                  <Pressable
+                    onPress={() => {
+                      playKeyClick();
+                      setSelected(item);
+                    }}
+                    style={(state: HoverPress) => [
+                      styles.historyCardBody,
+                      isHovered(state) && styles.historyHover,
+                    ]}
+                  >
+                    <View style={styles.historyName}>
+                      <PartnerName
+                        name={item.personName}
+                        hidden={hideNames}
+                        textStyle={styles.historyPerson}
+                        starSize={16}
+                        starColor={colors.text}
+                      />
+                      {item.personAge != null && !hideNames ? (
+                        <Text style={styles.historyPersonMeta}>
+                          {item.personAge}{' '}
+                          {ageYearsWord(item.personAge, i18n.language, t('home.years'))}
+                        </Text>
+                      ) : null}
+                    </View>
+                    <Text style={styles.historyLabel} numberOfLines={2}>
+                      {resultLabel}
+                    </Text>
+                    {fortuneOn ? (
+                      <Text style={styles.historyMeta}>{fortuneOn}</Text>
+                    ) : null}
+                    <Text style={styles.historyMeta}>
+                      {t('home.historyCompletedAt', {
+                        date: formatStoredDateTime(item.createdAt),
+                      })}
+                    </Text>
+                  </Pressable>
+                  {item.personAge != null ? (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={t('home.repeatFortune')}
+                      onPress={() => {
+                        playKeyClick();
+                        navigation.navigate('FortuneSetup', {
+                          presetName: item.personName,
+                          presetAge: item.personAge,
+                        });
+                      }}
+                      style={(state: HoverPress) => [
+                        styles.historyPlayInCard,
+                        isHovered(state) && styles.iconBtnPrimaryHover,
+                      ]}
+                    >
+                      <IconPlay size={20} color={colors.textOnPrimary} />
+                    </Pressable>
+                  ) : null}
+                </View>
+              </View>
+              );
+            })
           )}
         </View>
       </View>
 
-      <AppModal
-        visible={Boolean(selected)}
-        title={
-          selected
-            ? selected.personAge != null
-              ? `${partnerLabel(selected.personName)}, ${selected.personAge} ${t('home.years')}`
-              : partnerLabel(selected.personName)
-            : ''
-        }
-        message={detailMessage}
-        confirmText={t('common.close')}
-        onConfirm={() => setSelected(null)}
+      <Text style={styles.versionFoot}>{appVersionFooter()}</Text>
+
+      <HistoryDetailModal
+        record={selected}
+        hideNames={hideNames}
+        onClose={() => setSelected(null)}
       />
       <AskDisplayNameModal
         visible={askName}
@@ -328,6 +362,16 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
   },
+  versionFoot: {
+    marginTop: 'auto',
+    paddingTop: spacing.xl,
+    marginBottom: spacing.sm,
+    textAlign: 'center',
+    fontSize: 11,
+    lineHeight: 14,
+    color: colors.textMuted,
+    opacity: 0.85,
+  },
   hello: {
     ...typography.label,
   },
@@ -343,13 +387,18 @@ const styles = StyleSheet.create({
   sectionLabel: {
     ...typography.label,
   },
-  emptyPartners: {
-    ...typography.subtitle,
+  emptyIconHeart: {
+    color: colors.primary,
+    fontSize: 22,
+    lineHeight: 26,
+  },
+  emptyIconSpark: {
+    color: colors.primaryDark,
+    fontSize: 20,
+    lineHeight: 24,
+    opacity: 0.85,
   },
   personAge: {
-    ...typography.subtitle,
-  },
-  historyDate: {
     ...typography.subtitle,
   },
   actions: {
@@ -395,10 +444,6 @@ const styles = StyleSheet.create({
   historyTitleLandscape: {
     marginTop: 0,
   },
-  emptyHistory: {
-    ...typography.subtitle,
-    marginTop: 8,
-  },
   block: { marginTop: 8 },
   person: {
     backgroundColor: colors.surface,
@@ -418,6 +463,24 @@ const styles = StyleSheet.create({
     fontSize: 17,
     fontWeight: '700',
     color: colors.text,
+  },
+  historyName: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginBottom: 2,
+  },
+  continueHidden: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingHorizontal: 8,
+  },
+  continueHiddenText: {
+    ...typography.button,
+    color: colors.textOnPrimary,
   },
   personActions: {
     flexDirection: 'row',
@@ -444,30 +507,54 @@ const styles = StyleSheet.create({
   iconBtnSecondaryHover: {
     backgroundColor: colors.buttonSecondaryFillHover,
   },
-  history: {
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-    gap: 2,
+  historyItem: {
+    marginTop: 8,
+  },
+  historyCard: {
+    flexDirection: 'row',
+    alignItems: 'stretch',
+    backgroundColor: colors.surface,
+    borderRadius: radii.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    overflow: 'hidden',
+  },
+  historyCardBody: {
+    flex: 1,
+    minWidth: 0,
+    padding: 14,
+    gap: 4,
+  },
+  historyPlayInCard: {
+    width: 52,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.primary,
+    borderLeftWidth: 1,
+    borderLeftColor: colors.primarySoft,
   },
   historyHover: {
     backgroundColor: colors.surfaceSoft,
-    marginHorizontal: -8,
-    paddingHorizontal: 8,
-    borderRadius: radii.md,
+  },
+  historyPerson: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: colors.text,
+  },
+  historyPersonMeta: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: colors.text,
   },
   historyLabel: {
-    ...typography.body,
+    fontSize: 15,
+    lineHeight: 20,
     fontWeight: '600',
     color: colors.primaryDark,
   },
-  historyContext: {
-    ...typography.subtitle,
-    fontSize: 14,
-    lineHeight: 20,
-  },
   historyMeta: {
-    ...typography.subtitle,
     fontSize: 13,
+    lineHeight: 18,
+    color: colors.textMuted,
   },
 });

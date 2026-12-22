@@ -277,7 +277,7 @@ export function IconEye({
 export function IconHelp({
   size = defaults.size,
   color = defaults.color,
-  strokeWidth = defaults.strokeWidth,
+  strokeWidth = 2.2,
 }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
@@ -296,22 +296,18 @@ export function IconHelp({
 export function IconSettings({
   size = defaults.size,
   color = defaults.color,
-  strokeWidth = defaults.strokeWidth,
+  strokeWidth = 2,
 }: IconProps) {
+  // Simple 6-tooth gear: outer teeth + hub (reads clearly at 20px).
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <Path
-        d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4z"
+        d="M10.2 2.8h3.6l.5 2.1c.5.2 1 .4 1.4.8l2-.8 1.8 1.8-.8 2c.3.4.6.9.8 1.4l2.1.5v3.6l-2.1.5c-.2.5-.4 1-.8 1.4l.8 2-1.8 1.8-2-.8c-.4.3-.9.6-1.4.8l-.5 2.1h-3.6l-.5-2.1c-.5-.2-1-.4-1.4-.8l-2 .8-1.8-1.8.8-2c-.3-.4-.6-.9-.8-1.4l-2.1-.5v-3.6l2.1-.5c.2-.5.4-1 .8-1.4l-.8-2 1.8-1.8 2 .8c.4-.3.9-.6 1.4-.8l.5-2.1z"
         stroke={color}
         strokeWidth={strokeWidth}
         strokeLinejoin="round"
       />
-      <Path
-        d="M19.2 13.5h-1a2 2 0 0 0-1.6.9l-.5.8a2 2 0 0 1-2.7.7l-.7-.4a2 2 0 0 0-2.4.3l-.6.6a2 2 0 0 1-2.8 0l-.6-.6a2 2 0 0 0-2.4-.3l-.7.4a2 2 0 0 1-2.7-.7l-.5-.8a2 2 0 0 0-1.6-.9h-1a2 2 0 0 1-2-2v-1a2 2 0 0 0-.9-1.6l-.8-.5a2 2 0 0 1-.7-2.7l.4-.7a2 2 0 0 0 .3-2.4l-.6-.6a2 2 0 0 1 0-2.8l.6-.6a2 2 0 0 0-.3-2.4l-.4-.7a2 2 0 0 1 .7-2.7l.8-.5a2 2 0 0 0 .9-1.6v-1a2 2 0 0 1 2-2h1a2 2 0 0 0 1.6-.9l.5-.8a2 2 0 0 1 2.7-.7l.7.4a2 2 0 0 0 2.4-.3l.6-.6a2 2 0 0 1 2.8 0l.6.6a2 2 0 0 0 2.4.3l.7-.4a2 2 0 0 1 2.7.7l.5.8a2 2 0 0 0 1.6.9h1a2 2 0 0 1 2 2v1a2 2 0 0 0 .9 1.6l.8.5a2 2 0 0 1 .7 2.7l-.4.7a2 2 0 0 0-.3 2.4l.6.6a2 2 0 0 1 0 2.8l-.6.6a2 2 0 0 0 .3 2.4l.4.7a2 2 0 0 1-.7 2.7l-.8.5a2 2 0 0 0-.9 1.6v1a2 2 0 0 1-2 2z"
-        stroke={color}
-        strokeWidth={strokeWidth * 0.92}
-        strokeLinejoin="round"
-      />
+      <Circle cx={12} cy={12} r={3} stroke={color} strokeWidth={strokeWidth} />
     </Svg>
   );
 }

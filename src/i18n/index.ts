@@ -2,6 +2,7 @@ import * as Localization from 'expo-localization';
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { PLAYABLE_MAX_COLUMNS } from '../engine/digits';
 import en from './locales/en.json';
 import es from './locales/es.json';
 import ja from './locales/ja.json';
@@ -40,7 +41,12 @@ const i18nReady = i18n.use(initReactI18next).init({
   resources,
   lng: deviceLanguage(),
   fallbackLng: 'ru',
-  interpolation: { escapeValue: false },
+  interpolation: {
+    escapeValue: false,
+    defaultVariables: {
+      playableMaxColumns: PLAYABLE_MAX_COLUMNS,
+    },
+  },
 });
 
 export async function initI18n() {

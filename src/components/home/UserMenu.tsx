@@ -1,8 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Alert,
   Animated,
   Dimensions,
   Modal,
+  Platform,
   Pressable,
   StyleSheet,
   Switch,
@@ -15,6 +17,7 @@ import { CoinBalancePill } from '../shop/CoinBalancePill';
 import { HeaderIconButton } from '../ui/HeaderIconButton';
 import { IconClose, IconEye, IconSpeaker } from '../ui/Icons';
 import { useMusic } from '../../context/MusicContext';
+import { leaveAppCompletely } from '../../utils/exitApp';
 import { usePrivacy } from '../../context/PrivacyContext';
 import { colors, radii, spacing, typography } from '../../theme';
 import { HoverPress, isHovered } from '../../theme/press';
@@ -176,6 +179,31 @@ export function UserMenu({
                 muted={!music.enabled && !music.needsUnlock}
               />
             </Pressable>
+
+            {Platform.OS === 'android' ? (
+              <>
+                <View style={styles.exitDivider} />
+                <Pressable
+                  style={(state: HoverPress) => [styles.item, isHovered(state) && styles.itemHover]}
+                  onPress={() => {
+                    music.playKeyClick();
+                    close();
+                    Alert.alert(t('app.exitTitle'), t('app.exitBody'), [
+                      { text: t('common.cancel'), style: 'cancel' },
+                      {
+                        text: t('app.exitYes'),
+                        style: 'destructive',
+                        onPress: () => {
+                          void leaveAppCompletely(music.shutdownForExit);
+                        },
+                      },
+                    ]);
+                  }}
+                >
+                  <Text style={styles.exitText}>{t('app.exitMenu')}</Text>
+                </Pressable>
+              </>
+            ) : null}
           </Animated.View>
         </View>
       </Modal>
@@ -279,5 +307,15 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 18,
     paddingLeft: 30,
+  },
+  exitDivider: {
+    marginTop: spacing.md,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
+  exitText: {
+    ...typography.body,
+    fontWeight: '700',
+    color: colors.primaryDark,
   },
 });

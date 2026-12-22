@@ -1,5 +1,6 @@
 import React, { ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
+import { ScrollView } from 'react-native-gesture-handler';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Edge, SafeAreaView } from 'react-native-safe-area-context';
 import { useLandscape } from '../../hooks/useLandscape';
@@ -16,13 +17,15 @@ type BaseProps = Props & { underHeader: boolean };
 
 function ScreenBase({ children, scroll = true, underHeader }: BaseProps) {
   const landscape = useLandscape();
-  // Keep top edge so content never hides under status bar when the host
-  // draws the scene under a stack header.
-  const edges: Edge[] = ['top', 'left', 'right', 'bottom'];
+  // Stack screens already sit below the native header — top safe-area padding
+  // only leaves a fixed pink band that never scrolls away.
+  const edges: Edge[] = underHeader
+    ? ['left', 'right', 'bottom']
+    : ['top', 'left', 'right', 'bottom'];
   const contentStyle = [
     styles.content,
     landscape && styles.contentLandscape,
-    underHeader && (Platform.OS === 'web' ? styles.contentUnderHeaderWeb : styles.contentUnderHeader),
+    underHeader && styles.contentUnderHeader,
     underHeader && landscape && styles.contentUnderHeaderLandscape,
   ];
 
@@ -31,9 +34,10 @@ function ScreenBase({ children, scroll = true, underHeader }: BaseProps) {
       contentContainerStyle={contentStyle}
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
-      // iOS: inset the scroll content instead of padding the whole screen.
-      // Padding left a tall pink gap above the number pad.
-      automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
+      nestedScrollEnabled={Platform.OS === 'android'}
+      // Inset scroll content when the keyboard opens so the focused field and
+      // actions stay above the number pad (iOS and Android).
+      automaticallyAdjustKeyboardInsets
     >
       {children}
     </ScrollView>
@@ -42,18 +46,25 @@ function ScreenBase({ children, scroll = true, underHeader }: BaseProps) {
   );
 
   const avoidKeyboard = Platform.OS === 'ios' && !scroll;
+  const inset = (
+    <SafeAreaView style={styles.fill} edges={edges}>
+      {avoidKeyboard ? (
+        <KeyboardAvoidingView style={styles.fill} behavior="padding">
+          {body}
+        </KeyboardAvoidingView>
+      ) : (
+        body
+      )}
+    </SafeAreaView>
+  );
+
+  if (underHeader) {
+    return <View style={[styles.fill, styles.underHeaderBg]}>{inset}</View>;
+  }
 
   return (
     <LinearGradient colors={[colors.bgWarm, colors.bg, '#EFE6F7']} style={styles.fill}>
-      <SafeAreaView style={styles.fill} edges={edges}>
-        {avoidKeyboard ? (
-          <KeyboardAvoidingView style={styles.fill} behavior="padding">
-            {body}
-          </KeyboardAvoidingView>
-        ) : (
-          body
-        )}
-      </SafeAreaView>
+      {inset}
     </LinearGradient>
   );
 }
@@ -73,6 +84,9 @@ export function Screen(props: Props) {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
+  underHeaderBg: {
+    backgroundColor: colors.bg,
+  },
   content: {
     paddingHorizontal: spacing.lg,
     paddingBottom: spacing.lg,
@@ -88,12 +102,9 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.md,
   },
   contentUnderHeader: {
-    paddingTop: spacing.lg + spacing.xl,
-  },
-  contentUnderHeaderWeb: {
-    paddingTop: spacing.lg + 56,
+    paddingTop: spacing.sm,
   },
   contentUnderHeaderLandscape: {
-    paddingTop: spacing.md + 8,
+    paddingTop: spacing.sm,
   },
 });

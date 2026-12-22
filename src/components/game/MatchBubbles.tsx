@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Platform, StyleSheet, Text, View } from 'react-native';
 import Svg, { Ellipse, Path } from 'react-native-svg';
 import Animated, {
@@ -7,7 +7,6 @@ import Animated, {
   runOnJS,
   useAnimatedStyle,
   useSharedValue,
-  withDelay,
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
@@ -45,7 +44,6 @@ type HeartSpec = {
 
 type ClusterSpec = {
   duration: number;
-  delayMs: number;
   distance: number;
   lift: number;
   driftAmp: number;
@@ -77,7 +75,7 @@ function buildSpec(seed: number, originY: number): ClusterSpec {
   const rand = mulberry32(seed || 1);
   const main = 70 + rand() * 18;
   const distance = Math.max(originY + 200, 360);
-  const heartCount = 8 + Math.floor(rand() * 5);
+  const heartCount = 4 + Math.floor(rand() * 2);
   const hearts: HeartSpec[] = Array.from({ length: heartCount }, () => {
     const angle = rand() * Math.PI * 2;
     const radius = 30 + rand() * 34;
@@ -93,31 +91,22 @@ function buildSpec(seed: number, originY: number): ClusterSpec {
       amp: 7 + rand() * 10,
       orbit: (rand() > 0.5 ? 1 : -1) * (1.4 + rand() * 2.6),
       spin: (rand() > 0.5 ? 1 : -1) * (70 + rand() * 160),
-      delay: rand() * 0.08,
+      delay: 0,
     };
   });
 
   return {
-    duration: Math.round(Math.min(3400, Math.max(2000, distance * 2.05))),
-    delayMs: Math.round(rand() * 70),
+    duration: Math.round(Math.min(1250, Math.max(850, distance * 0.85))),
     distance,
     lift: 0.92 + rand() * 0.2,
     driftAmp: (18 + rand() * 28) * (rand() > 0.5 ? 1 : -1),
     driftFreq: 5 + rand() * 4.5,
     bubbles: [
       {
-        size: main * 1.28,
-        ox: (rand() - 0.5) * 8,
-        oy: (rand() - 0.5) * 8,
-        delay: 0,
-        fill: 'rgba(229, 107, 154, 0.14)',
-        stroke: 'rgba(255, 214, 230, 0.35)',
-      },
-      {
         size: main,
         ox: 0,
         oy: 0,
-        delay: 0.02,
+        delay: 0,
         fill: 'rgba(229, 107, 154, 0.32)',
         stroke: 'rgba(255, 236, 244, 0.95)',
       },
@@ -125,7 +114,7 @@ function buildSpec(seed: number, originY: number): ClusterSpec {
         size: main * (0.58 + rand() * 0.1),
         ox: -18 - rand() * 14,
         oy: 10 + rand() * 12,
-        delay: 0.06,
+        delay: 0.02,
         fill: 'rgba(244, 160, 196, 0.3)',
         stroke: 'rgba(255, 228, 238, 0.9)',
       },
@@ -133,7 +122,7 @@ function buildSpec(seed: number, originY: number): ClusterSpec {
         size: main * (0.38 + rand() * 0.08),
         ox: 14 + rand() * 12,
         oy: -14 - rand() * 10,
-        delay: 0.09,
+        delay: 0.04,
         fill: 'rgba(255, 190, 216, 0.38)',
         stroke: 'rgba(255, 255, 255, 0.85)',
       },
@@ -144,24 +133,20 @@ function buildSpec(seed: number, originY: number): ClusterSpec {
 
 function riseAmount(p: number) {
   'worklet';
-  if (p <= 0.2) {
-    return (p / 0.2) * 0.035;
-  }
-  const u = (p - 0.2) / 0.8;
-  const eased = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
-  return 0.035 + eased * 0.965;
+  const u = Math.min(1, Math.max(0, p));
+  return 1 - Math.pow(1 - u, 2.2);
 }
 
 function inflateScale(p: number, start: number) {
   'worklet';
   if (p <= start) {
-    return 0.05;
+    return 0.65;
   }
-  const u = Math.min(1, (p - start) / 0.2);
-  const c1 = 1.55;
+  const u = Math.min(1, (p - start) / 0.08);
+  const c1 = 1.1;
   const c3 = c1 + 1;
   const back = 1 + c3 * Math.pow(u - 1, 3) + c1 * Math.pow(u - 1, 2);
-  return Math.max(0.05, back);
+  return Math.max(0.65, back);
 }
 
 function HeartBubble({
@@ -257,7 +242,7 @@ function HeartBit({
     const rise = riseAmount(p) * flight.distance * flight.lift;
     const drift = Math.sin(p * flight.driftFreq) * flight.driftAmp * Math.min(1, p / 0.3);
     const flutter = Math.sin(p * flight.driftFreq * 1.6) * 7 * p;
-    const pop = Math.min(1, local / 0.1);
+    const pop = Math.min(1, 0.7 + local / 0.05);
     const fade = local < 0.8 ? 1 : Math.max(0, 1 - (local - 0.8) / 0.2);
     return {
       opacity: pop * fade,
@@ -265,7 +250,7 @@ function HeartBit({
         { translateX: baseX * eased + jx + drift },
         { translateY: baseY * eased + jy - rise + flutter },
         { rotate: `${spec.spin * local + jx}deg` },
-        { scale: 0.2 + pop * 0.8 },
+        { scale: 0.45 + pop * 0.55 },
       ],
     };
   });
@@ -303,19 +288,22 @@ function BurstView({ burst, onDone }: { burst: Burst; onDone: (id: number) => vo
   const onDoneRef = useRef(onDone);
   onDoneRef.current = onDone;
 
-  useEffect(() => {
-    progress.value = withDelay(
-      spec.delayMs,
-      withTiming(1, { duration: spec.duration, easing: Easing.linear }, (finished) => {
-        if (finished) {
-          runOnJS(onDoneRef.current)(burst.id);
-        }
-      }),
-    );
+  useLayoutEffect(() => {
+    const burstId = burst.id;
+    // Keep the ref out of the worklet closure. Passing the ref freezes it, and
+    // the next render can no longer update onDone.
+    const notifyDone = (id: number) => {
+      onDoneRef.current(id);
+    };
+    progress.value = withTiming(1, { duration: spec.duration, easing: Easing.linear }, (finished) => {
+      if (finished) {
+        runOnJS(notifyDone)(burstId);
+      }
+    });
     return () => {
       cancelAnimation(progress);
     };
-  }, [burst.id, progress, spec.delayMs, spec.duration]);
+  }, [burst.id, progress, spec.duration]);
 
   const flight = useMemo(
     () => ({
@@ -364,11 +352,33 @@ type Measurable = {
 export function MatchBubbleProvider({ children }: { children: React.ReactNode }) {
   const [bursts, setBursts] = useState<Burst[]>([]);
   const layerRef = useRef<Measurable | null>(null);
+  const layerOriginRef = useRef<{ x: number; y: number } | null>(null);
   const idRef = useRef(1);
 
   const remove = useCallback((id: number) => {
     setBursts((prev) => prev.filter((burst) => burst.id !== id));
   }, []);
+
+  const refreshLayerOrigin = useCallback(() => {
+    const layer = layerRef.current as
+      | {
+          measureInWindow?: (callback: (x: number, y: number, width: number, height: number) => void) => void;
+          getBoundingClientRect?: () => { x: number; y: number; width: number; height: number };
+        }
+      | null;
+    const rect = layer?.getBoundingClientRect?.();
+    if (rect) {
+      layerOriginRef.current = { x: rect.x, y: rect.y };
+      return;
+    }
+    layer?.measureInWindow?.((hx, hy) => {
+      layerOriginRef.current = { x: hx, y: hy };
+    });
+  }, []);
+
+  useEffect(() => {
+    refreshLayerOrigin();
+  }, [refreshLayerOrigin]);
 
   const spawn = useCallback((x: number, y: number) => {
     const place = (localX: number, localY: number) => {
@@ -380,20 +390,31 @@ export function MatchBubbleProvider({ children }: { children: React.ReactNode })
         return next.length > MAX_BURSTS ? next.slice(next.length - MAX_BURSTS) : next;
       });
     };
+    const cached = layerOriginRef.current;
+    if (cached) {
+      place(x - cached.x, y - cached.y);
+      return;
+    }
     const layer = layerRef.current as
       | {
           measureInWindow?: (callback: (x: number, y: number, width: number, height: number) => void) => void;
           getBoundingClientRect?: () => { x: number; y: number; width: number; height: number };
         }
       | null;
+    const rect = layer?.getBoundingClientRect?.();
+    if (rect) {
+      layerOriginRef.current = { x: rect.x, y: rect.y };
+      place(x - rect.x, y - rect.y);
+      return;
+    }
     if (layer?.measureInWindow) {
       layer.measureInWindow((hx, hy) => {
+        layerOriginRef.current = { x: hx, y: hy };
         place(x - hx, y - hy);
       });
       return;
     }
-    const rect = layer?.getBoundingClientRect?.();
-    place(x - (rect?.x ?? 0), y - (rect?.y ?? 0));
+    place(x, y);
   }, []);
 
   return (
@@ -404,6 +425,7 @@ export function MatchBubbleProvider({ children }: { children: React.ReactNode })
           ref={(node) => {
             layerRef.current = node as unknown as Measurable | null;
           }}
+          onLayout={refreshLayerOrigin}
           pointerEvents="none"
           accessible={false}
           accessibilityElementsHidden

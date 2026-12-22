@@ -6,9 +6,11 @@ import { colors, radii, spacing, typography } from '../../theme';
 type Props = {
   visible: boolean;
   progress: number; // 0..1
+  pairsDone?: number;
+  pairsTotal?: number;
 };
 
-export function AutoFillOverlay({ visible, progress }: Props) {
+export function AutoFillOverlay({ visible, progress, pairsDone = 0, pairsTotal = 0 }: Props) {
   const { t } = useTranslation();
   const pulse = useRef(new Animated.Value(0.7)).current;
   const spin = useRef(new Animated.Value(0)).current;
@@ -74,11 +76,16 @@ export function AutoFillOverlay({ visible, progress }: Props) {
           <View style={styles.ringInner} />
         </Animated.View>
         <Text style={styles.title}>{t('game.autoBusyTitle')}</Text>
-        <Text style={styles.subtitle}>{t('game.autoBusyHint')}</Text>
+        <Text style={styles.subtitle}>
+          {pairsTotal > 0
+            ? t('game.autoBusyPairs', { done: pairsDone, total: pairsTotal })
+            : t('game.autoBusyPlanning')}
+        </Text>
         <View style={styles.barTrack}>
           <View style={[styles.barFill, motion.bar]} />
         </View>
         <Text style={styles.pct}>{pct}%</Text>
+        <Text style={styles.hint}>{t('game.autoBusyHint')}</Text>
       </View>
       </View>
     </Modal>
@@ -130,8 +137,15 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   subtitle: {
+    ...typography.body,
+    fontSize: 16,
+    fontWeight: '700',
+    textAlign: 'center',
+    color: colors.primaryDark,
+  },
+  hint: {
     ...typography.subtitle,
-    fontSize: 14,
+    fontSize: 13,
     textAlign: 'center',
   },
   barTrack: {

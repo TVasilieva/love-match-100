@@ -40,10 +40,19 @@ export function sequenceDigitsUpTo(max: number): number[] {
   return digits;
 }
 
-/** Width of the first grid row: digits of numbers 1…age (not «age columns» of 1–100). */
+/** Minimum row width on the age-number stage. */
+export const MIN_AGE_COLUMNS = 6;
+/** Same ceiling for every age: long 1…age streams wrap to more rows, not endless sideways scroll. */
+export const PLAYABLE_MAX_COLUMNS = 28;
+
+/**
+ * Width of the first grid row: count of digits in numbers 1…age
+ * (e.g. age 32 → width of digit stream «1…32», not «32 columns»).
+ */
 export function initialBoardColumns(age: number): number {
   const width = sequenceDigitsUpTo(age).length;
-  return Math.min(Math.max(width, 6), 80);
+  const base = Math.max(width, MIN_AGE_COLUMNS);
+  return Math.min(base, PLAYABLE_MAX_COLUMNS);
 }
 
 export function buildFortuneDigits(fortuneDate: Date): number[] {

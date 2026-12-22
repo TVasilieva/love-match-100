@@ -7,6 +7,8 @@ export type WalletRecord = {
   coins: number;
   /** Remembered switch. Store builds ignore it; preview/dev honor it. */
   devUnlimited: boolean;
+  bonusHints?: number;
+  bonusAutos?: number;
   /** One-time floor so build 1.0.0 (6) testers are not stuck on the old 10-coin start. */
   build6Grant?: boolean;
 };
@@ -33,7 +35,13 @@ export async function loadWallet(): Promise<WalletRecord> {
       await AsyncStorage.setItem(KEY, JSON.stringify(next));
       return next;
     }
-    return { coins, devUnlimited, build6Grant: true };
+    const bonusHints = Number.isFinite(Number(parsed.bonusHints))
+      ? Math.max(0, Math.floor(Number(parsed.bonusHints)))
+      : 0;
+    const bonusAutos = Number.isFinite(Number(parsed.bonusAutos))
+      ? Math.max(0, Math.floor(Number(parsed.bonusAutos)))
+      : 0;
+    return { coins, devUnlimited, build6Grant: true, bonusHints, bonusAutos };
   } catch {
     return fallback();
   }

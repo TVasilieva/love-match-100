@@ -16,12 +16,21 @@ type SeededForm = {
  * Fill local form state once the person route has resolved.
  * Keeps edits local after the first seed (refresh / deep link safe).
  */
+type PresetPerson = { name: string; age?: number };
+
 export function usePersonFormSeed(
   ready: boolean,
   personId: string | undefined,
   person: SavedPerson | null,
+  preset?: PresetPerson,
 ): SeededForm {
-  const sourceKey = !ready ? null : personId ? (person?.id ?? null) : 'new';
+  const sourceKey = !ready
+    ? null
+    : personId
+      ? (person?.id ?? null)
+      : preset?.name
+        ? `preset:${preset.name}:${preset.age ?? ''}`
+        : 'new';
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [age, setAge] = useState('');
@@ -29,8 +38,16 @@ export function usePersonFormSeed(
 
   if (sourceKey !== null && sourceKey !== loadedKey) {
     setLoadedKey(sourceKey);
-    setName(person?.name ?? '');
-    setAge(person ? String(person.age) : '');
+    if (person) {
+      setName(person.name);
+      setAge(String(person.age));
+    } else if (preset?.name) {
+      setName(preset.name);
+      setAge(typeof preset.age === 'number' ? String(preset.age) : '');
+    } else {
+      setName('');
+      setAge('');
+    }
     setSaveToo(false);
   }
 

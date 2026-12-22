@@ -1,0 +1,175 @@
+import React from 'react';
+import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useTranslation } from 'react-i18next';
+import { ageYearsWord } from '../../i18n/ageYears';
+import { fortuneMeaning } from '../../i18n/fortuneCopy';
+import { FortuneRecord } from '../../storage/types';
+import { colors, radii, shadow, spacing, typography } from '../../theme';
+import { formatStoredDate, formatStoredDateTime } from '../../utils/deviceDateTime';
+import { Button } from '../ui/Button';
+import { MaskedName } from '../ui/MaskedName';
+
+type Props = {
+  record: FortuneRecord | null;
+  hideNames: boolean;
+  onClose: () => void;
+};
+
+export function HistoryDetailModal({ record, hideNames, onClose }: Props) {
+  const { t, i18n } = useTranslation();
+  const live =
+    record && typeof record.remainingCount === 'number'
+      ? fortuneMeaning(i18n.language, record.remainingCount)
+      : null;
+  const label = live?.label ?? record?.label ?? '';
+  const text = live?.text ?? record?.meaningText ?? '';
+  const extra = live?.extra;
+
+  return (
+    <Modal visible={Boolean(record)} transparent animationType="fade" onRequestClose={onClose}>
+      <View style={styles.overlay}>
+        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityRole="button" />
+        {record ? (
+          <LinearGradient colors={['#FFF8FB', '#FFFFFF', '#FFF4F8']} style={styles.card}>
+            <Text style={styles.hearts}>♥ · ♥ · ♥</Text>
+            <View style={styles.nameRow}>
+              {hideNames ? (
+                <MaskedName name={record.personName} size={22} color={colors.primaryDark} />
+              ) : (
+                <Text style={styles.name}>{record.personName.trim()}</Text>
+              )}
+              {record.personAge != null ? (
+                <Text style={styles.age}>
+                  {record.personAge} {ageYearsWord(record.personAge, i18n.language, t('home.years'))}
+                </Text>
+              ) : null}
+            </View>
+            <Text style={styles.forDate}>
+              {record.fortuneDate
+                ? t('home.historyForDate', { date: formatStoredDate(record.fortuneDate) })
+                : t('home.lastResults')}
+            </Text>
+            <View style={styles.divider}>
+              <View style={styles.dividerLine} />
+              <Text style={styles.dividerHeart}>♥</Text>
+              <View style={styles.dividerLine} />
+            </View>
+            <Text style={styles.label}>{label}</Text>
+            {text ? <Text style={styles.text}>{text}</Text> : null}
+            {extra ? <Text style={styles.extra}>{t('result.extra', { text: extra })}</Text> : null}
+            <Text style={styles.heartsBottom}>♡  ♥  ♡</Text>
+            <Text style={styles.doneAt}>
+              {t('home.historyCompletedAt', { date: formatStoredDateTime(record.createdAt) })}
+            </Text>
+            <Button title={t('common.close')} onPress={onClose} style={styles.closeBtn} />
+          </LinearGradient>
+        ) : null}
+      </View>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  overlay: {
+    flex: 1,
+    backgroundColor: colors.overlay,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: spacing.lg,
+  },
+  card: {
+    width: '100%',
+    maxWidth: 420,
+    borderRadius: radii.xl,
+    paddingVertical: spacing.lg,
+    paddingHorizontal: spacing.lg,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: colors.primarySoft,
+    ...shadow.card,
+  },
+  hearts: {
+    color: colors.primaryDark,
+    letterSpacing: 4,
+    fontSize: 14,
+    opacity: 0.85,
+    marginBottom: spacing.sm,
+  },
+  nameRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  name: {
+    ...typography.title,
+    fontSize: 24,
+    lineHeight: 30,
+    color: colors.primaryDark,
+    textAlign: 'center',
+  },
+  age: {
+    ...typography.subtitle,
+    color: colors.primaryDark,
+  },
+  forDate: {
+    ...typography.subtitle,
+    marginTop: 4,
+    textAlign: 'center',
+    color: colors.primaryDark,
+    opacity: 0.8,
+  },
+  divider: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginTop: spacing.md,
+    marginBottom: spacing.sm,
+    width: '100%',
+  },
+  dividerLine: {
+    flex: 1,
+    height: 1,
+    backgroundColor: colors.primarySoft,
+  },
+  dividerHeart: {
+    color: colors.primary,
+    fontSize: 14,
+  },
+  label: {
+    textAlign: 'center',
+    fontSize: 26,
+    fontWeight: '700',
+    color: colors.primaryDark,
+    marginBottom: 8,
+  },
+  text: {
+    ...typography.body,
+    textAlign: 'center',
+    color: colors.text,
+  },
+  extra: {
+    marginTop: 12,
+    textAlign: 'center',
+    color: colors.textMuted,
+    fontStyle: 'italic',
+  },
+  heartsBottom: {
+    marginTop: spacing.md,
+    color: colors.primary,
+    letterSpacing: 6,
+    fontSize: 16,
+  },
+  doneAt: {
+    ...typography.subtitle,
+    fontSize: 13,
+    marginTop: spacing.sm,
+    textAlign: 'center',
+  },
+  closeBtn: {
+    alignSelf: 'stretch',
+    marginTop: spacing.md,
+  },
+});

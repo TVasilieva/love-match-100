@@ -14,7 +14,7 @@ import { AppStackParamList } from '../navigation/types';
 import { getDisplayName, setDisplayName } from '../storage/displayName';
 import { colors, spacing, typography } from '../theme';
 import { HoverPress, isHovered } from '../theme/press';
-import { appVersionLabel } from '../utils/appVersion';
+import { appVersionFooter } from '../utils/appVersion';
 import { validateDisplayName } from '../utils/validation';
 
 type Props = NativeStackScreenProps<AppStackParamList, 'Profile'>;
@@ -117,7 +117,7 @@ export default function ProfileScreen({ navigation }: Props) {
         </Card>
       ) : null}
 
-      <Text style={styles.versionFoot}>{appVersionLabel()}</Text>
+      <Text style={styles.versionFoot}>{appVersionFooter()}</Text>
     </Screen>
   );
 }
@@ -158,10 +158,13 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   versionFoot: {
-    marginTop: spacing.xl,
+    marginTop: 'auto',
+    paddingTop: spacing.xl,
     marginBottom: spacing.sm,
     textAlign: 'center',
-    fontSize: 12,
+    fontSize: 11,
+    lineHeight: 14,
     color: colors.textMuted,
+    opacity: 0.85,
   },
 });

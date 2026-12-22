@@ -1,14 +1,17 @@
-import React from 'react';
-import { Modal, StyleSheet, Text, View } from 'react-native';
+import React, { ReactNode } from 'react';
+import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors, radii, spacing, typography } from '../../theme';
 import { Button } from './Button';
 
 type Props = {
   visible: boolean;
   title: string;
+  titleContent?: ReactNode;
   message: string;
   confirmText?: string;
   cancelText?: string;
+  /** Smaller body and single-line action labels. */
+  compact?: boolean;
   onConfirm: () => void;
   onCancel?: () => void;
 };
@@ -16,23 +19,34 @@ type Props = {
 export function AppModal({
   visible,
   title,
+  titleContent,
   message,
   confirmText = 'Да',
   cancelText = 'Нет',
+  compact = false,
   onConfirm,
   onCancel,
 }: Props) {
+  const dismiss = onCancel ?? onConfirm;
+
   return (
-    <Modal visible={visible} transparent animationType="fade">
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={dismiss}>
       <View style={styles.overlay}>
+        <Pressable style={StyleSheet.absoluteFill} onPress={dismiss} accessibilityRole="button" />
         <View style={styles.card}>
-          <Text style={styles.title}>{title}</Text>
-          <Text style={styles.message}>{message}</Text>
+          {titleContent ?? <Text style={styles.title}>{title}</Text>}
+          <Text style={[styles.message, compact && styles.messageCompact]}>{message}</Text>
           <View style={styles.row}>
             {onCancel ? (
-              <Button title={cancelText} variant="secondary" onPress={onCancel} style={styles.flex} />
+              <Button
+                title={cancelText}
+                variant="secondary"
+                onPress={onCancel}
+                style={styles.flex}
+                compact={compact}
+              />
             ) : null}
-            <Button title={confirmText} onPress={onConfirm} style={styles.flex} />
+            <Button title={confirmText} onPress={onConfirm} style={styles.flex} compact={compact} />
           </View>
         </View>
       </View>
@@ -62,6 +76,10 @@ const styles = StyleSheet.create({
   message: {
     ...typography.subtitle,
     textAlign: 'left',
+  },
+  messageCompact: {
+    fontSize: 14,
+    lineHeight: 19,
   },
   row: {
     flexDirection: 'row',

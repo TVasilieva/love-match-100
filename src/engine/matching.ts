@@ -55,9 +55,9 @@ function isVerticalNeighbor(cells: DigitCell[], first: DigitCell, second: DigitC
   }
   const minRow = Math.min(first.row, second.row);
   const maxRow = Math.max(first.row, second.row);
-  for (let row = minRow + 1; row < maxRow; row += 1) {
-    const between = cells.find((cell) => cell.row === row && cell.col === first.col);
-    if (between && !between.crossed) {
+  for (let i = 0; i < cells.length; i += 1) {
+    const cell = cells[i];
+    if (!cell.crossed && cell.col === first.col && cell.row > minRow && cell.row < maxRow) {
       return false;
     }
   }
@@ -81,10 +81,63 @@ export function canCross(
 export function findMatches(cells: DigitCell[]): Array<[DigitCell, DigitCell]> {
   const live = liveCells(cells);
   const matches: Array<[DigitCell, DigitCell]> = [];
-  for (let i = 0; i < live.length; i += 1) {
-    for (let j = i + 1; j < live.length; j += 1) {
-      if (canCross(cells, live[i], live[j])) {
-        matches.push([live[i], live[j]]);
+  const seen = new Set<string>();
+  const record = (first: DigitCell, second: DigitCell) => {
+    if (first.id === second.id || !arePairable(first.value, second.value)) {
+      return;
+    }
+    const lo = first.index < second.index ? first : second;
+    const hi = first.index < second.index ? second : first;
+    const key = `${lo.id}|${hi.id}`;
+    if (seen.has(key)) {
+      return;
+    }
+    seen.add(key);
+    matches.push([lo, hi]);
+  };
+
+  for (let i = 0; i < live.length - 1; i += 1) {
+    record(live[i], live[i + 1]);
+  }
+  if (live.length >= 2) {
+    record(live[0], live[live.length - 1]);
+  }
+
+  // Only consecutive live cells in a column can be vertical neighbors.
+  const lastLiveByCol = new Map<number, DigitCell>();
+  let rowSorted = true;
+  for (let i = 1; i < live.length; i += 1) {
+    if (live[i].row < live[i - 1].row) {
+      rowSorted = false;
+      break;
+    }
+  }
+  if (rowSorted) {
+    for (let i = 0; i < live.length; i += 1) {
+      const cell = live[i];
+      const prev = lastLiveByCol.get(cell.col);
+      if (prev && prev.row !== cell.row) {
+        record(prev, cell);
+      }
+      lastLiveByCol.set(cell.col, cell);
+    }
+  } else {
+    const byCol = new Map<number, DigitCell[]>();
+    for (let i = 0; i < live.length; i += 1) {
+      const cell = live[i];
+      const column = byCol.get(cell.col);
+      if (column) {
+        column.push(cell);
+      } else {
+        byCol.set(cell.col, [cell]);
+      }
+    }
+    for (const column of byCol.values()) {
+      column.sort((a, b) => a.row - b.row);
+      for (let i = 0; i < column.length - 1; i += 1) {
+        if (column[i].row !== column[i + 1].row) {
+          record(column[i], column[i + 1]);
+        }
       }
     }
   }
@@ -109,8 +162,9 @@ export function partnerIdsFor(cells: DigitCell[], cellId: string): string[] {
   return ids;
 }
 
+/** Classic Sotnya: leftover digit COUNT is the answer. Fold only while above 27. */
 export function reduceMeaningCount(count: number): number {
-  let value = count;
+  let value = Math.max(0, Math.floor(count));
   while (value > 27) {
     value = String(value)
       .split('')

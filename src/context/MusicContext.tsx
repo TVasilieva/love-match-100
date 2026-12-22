@@ -31,8 +31,13 @@ import {
 
 const KEYS = {
   volume: 'lm100.music.volume',
+  lastVolume: 'lm100.music.lastVolume',
   sfxVolume: 'lm100.sfx.volume',
+  lastSfxVolume: 'lm100.sfx.lastVolume',
+  haptics: 'lm100.haptics.enabled',
   trackId: 'lm100.music.trackId',
+  /** One-time: old installs defaulted to night-calm; piano is the new default. */
+  legacyNightDefaultCleared: 'lm100.music.legacyNightDefaultCleared',
   custom: 'lm100.music.custom',
 };
 
@@ -52,6 +57,7 @@ type MusicContextValue = {
   sfxEnabled: boolean;
   volume: number;
   sfxVolume: number;
+  hapticsEnabled: boolean;
   trackId: string;
   builtInTracks: MusicTrackDef[];
   customTracks: CustomTrack[];
@@ -60,15 +66,38 @@ type MusicContextValue = {
   audioAvailable: boolean;
   setVolume: (value: number) => Promise<void>;
   setSfxVolume: (value: number) => Promise<void>;
+  setHapticsEnabled: (value: boolean) => Promise<void>;
+  muteMusic: () => Promise<void>;
+  unmuteMusic: () => Promise<void>;
   selectTrack: (id: string) => Promise<void>;
   addCustomTrack: (uri: string, title?: string) => Promise<void>;
   removeCustomTrack: (id: string) => Promise<void>;
   unlockAndPlay: () => Promise<void>;
   playKeyClick: (overrideVolume?: number) => void;
   playMatchChime: (overrideVolume?: number) => void;
+  shutdownForExit: () => Promise<void>;
 };
 
-const MusicContext = createContext<MusicContextValue | undefined>(undefined);
+type MusicActions = Pick<
+  MusicContextValue,
+  | 'setVolume'
+  | 'setSfxVolume'
+  | 'setHapticsEnabled'
+  | 'muteMusic'
+  | 'unmuteMusic'
+  | 'selectTrack'
+  | 'addCustomTrack'
+  | 'removeCustomTrack'
+  | 'unlockAndPlay'
+  | 'playKeyClick'
+  | 'playMatchChime'
+  | 'shutdownForExit'
+>;
+
+type MusicState = Omit<MusicContextValue, keyof MusicActions>;
+
+const MusicContext = createContext<MusicState | undefined>(undefined);
+const MusicActionsContext = createContext<MusicActions | undefined>(undefined);
 
 function sourceForId(trackId: string, custom: CustomTrack[]): AudioSource | null {
   const builtIn = BUILT_IN_TRACKS.find((track) => track.id === trackId);
@@ -182,6 +211,21 @@ function playWebMatchChime(volume: number) {
   }
 }
 
+let hapticsModule: typeof import('expo-haptics') | null | undefined;
+
+function loadHaptics() {
+  if (hapticsModule !== undefined) {
+    return hapticsModule;
+  }
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    hapticsModule = require('expo-haptics') as typeof import('expo-haptics');
+  } catch {
+    hapticsModule = null;
+  }
+  return hapticsModule;
+}
+
 function playPooled(
   pool: AudioPlayer[],
   indexRef: { current: number },
@@ -213,6 +257,7 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
   const [volume, setVolumeState] = useState(DEFAULT_VOLUME);
   const [sfxVolume, setSfxVolumeState] = useState(DEFAULT_SFX_VOLUME);
+  const [hapticsEnabled, setHapticsEnabledState] = useState(true);
   const [trackId, setTrackId] = useState<string>(DEFAULT_TRACK_ID);
   const [customTracks, setCustomTracks] = useState<CustomTrack[]>([]);
   const [needsUnlock, setNeedsUnlock] = useState(false);
@@ -225,32 +270,67 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
   const matchPoolRef = useRef<AudioPlayer[]>([]);
   const matchIndexRef = useRef(0);
   const volumeRef = useRef(DEFAULT_VOLUME);
+  const lastVolumeRef = useRef(DEFAULT_VOLUME);
   const sfxVolumeRef = useRef(DEFAULT_SFX_VOLUME);
+  const lastSfxVolumeRef = useRef(DEFAULT_SFX_VOLUME);
+  const hapticsEnabledRef = useRef(true);
   const trackIdRef = useRef<string>(DEFAULT_TRACK_ID);
   const customRef = useRef<CustomTrack[]>([]);
+  const volumePersistTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const sfxPersistTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const enabled = volume > 0.001;
   const sfxEnabled = sfxVolume > 0.001;
 
-  const ensureAudioSession = useCallback(async () => {
-    await setIsAudioActiveAsync(true);
-    await setAudioModeAsync({
-      playsInSilentMode: true,
-      shouldPlayInBackground: false,
-      // Mix so short key clicks are not silenced by looping BGM.
-      interruptionMode: 'mixWithOthers',
-    });
+  const playerTrackRef = useRef<string | null>(null);
+  const sessionRef = useRef<Promise<void> | null>(null);
+
+  const ensureAudioSession = useCallback(() => {
+    if (!sessionRef.current) {
+      sessionRef.current = (async () => {
+        await setIsAudioActiveAsync(true);
+        await setAudioModeAsync({
+          playsInSilentMode: true,
+          shouldPlayInBackground: false,
+          // Mix so short key clicks are not silenced by looping BGM.
+          interruptionMode: 'mixWithOthers',
+        });
+      })().catch((error) => {
+        sessionRef.current = null;
+        throw error;
+      });
+    }
+    return sessionRef.current;
   }, []);
 
   const stopPlayback = useCallback(() => {
     const player = playerRef.current;
     playerRef.current = null;
+    playerTrackRef.current = null;
     if (!player) {
       return;
     }
     try {
       player.pause();
       player.release();
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
+  const shutdownForExit = useCallback(async () => {
+    stopPlayback();
+    try {
+      await setIsAudioActiveAsync(false);
+    } catch {
+      /* ignore */
+    }
+  }, [stopPlayback]);
+
+  /** Keeps the loaded player so turning music back on is instant. */
+  const pausePlayback = useCallback(() => {
+    try {
+      playerRef.current?.pause();
     } catch {
       /* ignore */
     }
@@ -294,29 +374,48 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
     };
   }, [ensureAudioSession]);
 
-  const startPlayback = useCallback(async () => {
-    const source = sourceForId(trackIdRef.current, customRef.current);
-    if (!source || volumeRef.current <= 0.001) {
+  const startPlayback = useCallback(
+    async (play = true) => {
+      const source = sourceForId(trackIdRef.current, customRef.current);
+      if (!source) {
+        stopPlayback();
+        return;
+      }
+      const shouldPlay = play && volumeRef.current > 0.001;
+      const existing = playerRef.current;
+      if (existing && playerTrackRef.current === trackIdRef.current) {
+        try {
+          existing.volume = volumeRef.current;
+          if (shouldPlay) {
+            existing.play();
+          }
+          return;
+        } catch {
+          stopPlayback();
+        }
+      }
       stopPlayback();
-      return;
-    }
-    stopPlayback();
-    try {
-      await ensureAudioSession();
-      const player = createAudioPlayer(source);
-      player.loop = true;
-      player.volume = volumeRef.current;
-      player.play();
-      playerRef.current = player;
-      setAudioAvailable(true);
-      setNeedsUnlock(false);
-      setStatusText(null);
-    } catch {
-      setAudioAvailable(false);
-      setNeedsUnlock(Platform.OS === 'web');
-      setStatusText('playback_failed');
-    }
-  }, [ensureAudioSession, stopPlayback]);
+      try {
+        const player = createAudioPlayer(source);
+        player.loop = true;
+        player.volume = volumeRef.current;
+        playerRef.current = player;
+        playerTrackRef.current = trackIdRef.current;
+        if (shouldPlay) {
+          void ensureAudioSession().catch(() => undefined);
+          player.play();
+        }
+        setAudioAvailable(true);
+        setNeedsUnlock(false);
+        setStatusText(null);
+      } catch {
+        setAudioAvailable(false);
+        setNeedsUnlock(Platform.OS === 'web');
+        setStatusText('playback_failed');
+      }
+    },
+    [ensureAudioSession, stopPlayback],
+  );
 
   useEffect(() => {
     volumeRef.current = volume;
@@ -324,9 +423,9 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
       playerRef.current.volume = volume;
     }
     if (volume <= 0.001) {
-      stopPlayback();
+      pausePlayback();
     }
-  }, [stopPlayback, volume]);
+  }, [pausePlayback, volume]);
 
   useEffect(() => {
     sfxVolumeRef.current = sfxVolume;
@@ -343,13 +442,17 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     Promise.all([
       AsyncStorage.getItem(KEYS.volume),
+      AsyncStorage.getItem(KEYS.lastVolume),
       AsyncStorage.getItem(KEYS.sfxVolume),
+      AsyncStorage.getItem(KEYS.lastSfxVolume),
+      AsyncStorage.getItem(KEYS.haptics),
       AsyncStorage.getItem(KEYS.trackId),
+      AsyncStorage.getItem(KEYS.legacyNightDefaultCleared),
       AsyncStorage.getItem(KEYS.custom),
       AsyncStorage.getItem('lm100.music.enabled'),
       AsyncStorage.getItem('lm100.sfx.enabled'),
     ])
-      .then(([volumeRaw, sfxVolRaw, trackRaw, customRaw, enabledLegacy, sfxLegacy]) => {
+      .then(([volumeRaw, lastVolumeRaw, sfxVolRaw, lastSfxRaw, hapticsRaw, trackRaw, legacyNightRaw, customRaw, enabledLegacy, sfxLegacy]) => {
         let nextVolume = volumeRaw ? Number(volumeRaw) : DEFAULT_VOLUME;
         if (!Number.isFinite(nextVolume)) {
           nextVolume = DEFAULT_VOLUME;
@@ -368,6 +471,11 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
         }
 
         let nextTrack = trackRaw ?? DEFAULT_TRACK_ID;
+        if (nextTrack === 'night-calm' && legacyNightRaw !== '1') {
+          nextTrack = DEFAULT_TRACK_ID;
+          void AsyncStorage.setItem(KEYS.legacyNightDefaultCleared, '1');
+          void AsyncStorage.setItem(KEYS.trackId, nextTrack);
+        }
         let nextCustom: CustomTrack[] = [];
         let rawCustomCount = 0;
         if (customRaw) {
@@ -401,22 +509,35 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
 
         nextVolume = Math.min(1, Math.max(0, nextVolume));
         nextSfx = Math.min(1, Math.max(0, nextSfx));
+        let nextLastVolume = lastVolumeRaw ? Number(lastVolumeRaw) : DEFAULT_VOLUME;
+        if (!Number.isFinite(nextLastVolume) || nextLastVolume <= 0.001) {
+          nextLastVolume = nextVolume > 0.001 ? nextVolume : DEFAULT_VOLUME;
+        }
+        let nextLastSfx = lastSfxRaw ? Number(lastSfxRaw) : DEFAULT_SFX_VOLUME;
+        if (!Number.isFinite(nextLastSfx) || nextLastSfx <= 0.001) {
+          nextLastSfx = nextSfx > 0.001 ? nextSfx : DEFAULT_SFX_VOLUME;
+        }
+        const nextHaptics = hapticsRaw !== '0';
 
         setVolumeState(nextVolume);
         setSfxVolumeState(nextSfx);
+        setHapticsEnabledState(nextHaptics);
         setTrackId(nextTrack);
         setCustomTracks(nextCustom);
         volumeRef.current = nextVolume;
+        lastVolumeRef.current = nextLastVolume;
         sfxVolumeRef.current = nextSfx;
+        lastSfxVolumeRef.current = nextLastSfx;
+        hapticsEnabledRef.current = nextHaptics;
         trackIdRef.current = nextTrack;
         customRef.current = nextCustom;
 
-        if (nextVolume > 0.001) {
-          if (Platform.OS === 'web') {
+        if (Platform.OS === 'web') {
+          if (nextVolume > 0.001) {
             setNeedsUnlock(true);
-          } else {
-            startPlayback();
           }
+        } else {
+          void startPlayback(nextVolume > 0.001);
         }
       })
       .finally(() => setReady(true));
@@ -426,41 +547,115 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
     };
   }, [startPlayback, stopPlayback]);
 
+  const persistVolume = useCallback(() => {
+    void AsyncStorage.multiSet([
+      [KEYS.volume, String(volumeRef.current)],
+      [KEYS.lastVolume, String(lastVolumeRef.current)],
+    ]).catch(() => undefined);
+  }, []);
+
+  const persistSfxVolume = useCallback(() => {
+    void AsyncStorage.multiSet([
+      [KEYS.sfxVolume, String(sfxVolumeRef.current)],
+      [KEYS.lastSfxVolume, String(lastSfxVolumeRef.current)],
+    ]).catch(() => undefined);
+  }, []);
+
+  const scheduleVolumePersist = useCallback(() => {
+    if (volumePersistTimer.current) {
+      clearTimeout(volumePersistTimer.current);
+    }
+    volumePersistTimer.current = setTimeout(() => {
+      volumePersistTimer.current = null;
+      persistVolume();
+    }, 180);
+  }, [persistVolume]);
+
+  const scheduleSfxPersist = useCallback(() => {
+    if (sfxPersistTimer.current) {
+      clearTimeout(sfxPersistTimer.current);
+    }
+    sfxPersistTimer.current = setTimeout(() => {
+      sfxPersistTimer.current = null;
+      persistSfxVolume();
+    }, 180);
+  }, [persistSfxVolume]);
+
+  useEffect(
+    () => () => {
+      if (volumePersistTimer.current) {
+        clearTimeout(volumePersistTimer.current);
+        persistVolume();
+      }
+      if (sfxPersistTimer.current) {
+        clearTimeout(sfxPersistTimer.current);
+        persistSfxVolume();
+      }
+    },
+    [persistSfxVolume, persistVolume],
+  );
+
   const setVolume = useCallback(
     async (value: number) => {
       const clamped = Math.min(1, Math.max(0, value));
-      setVolumeState(clamped);
+      const wasOn = volumeRef.current > 0.001;
       volumeRef.current = clamped;
-      await AsyncStorage.setItem(KEYS.volume, String(clamped));
+      if (clamped > 0.001) {
+        lastVolumeRef.current = clamped;
+      }
       if (clamped <= 0.001) {
-        setNeedsUnlock(false);
-        stopPlayback();
-        return;
-      }
-      if (!playerRef.current) {
-        await startPlayback();
-      } else {
+        setNeedsUnlock((prev) => (prev ? false : prev));
+        pausePlayback();
+      } else if (playerRef.current && wasOn) {
         playerRef.current.volume = clamped;
+      } else {
+        void startPlayback();
       }
+      setVolumeState((prev) => (prev === clamped ? prev : clamped));
+      scheduleVolumePersist();
     },
-    [startPlayback, stopPlayback],
+    [pausePlayback, scheduleVolumePersist, startPlayback],
   );
 
-  const setSfxVolume = useCallback(async (value: number) => {
-    const clamped = Math.min(1, Math.max(0, value));
-    setSfxVolumeState(clamped);
-    sfxVolumeRef.current = clamped;
-    await AsyncStorage.setItem(KEYS.sfxVolume, String(clamped));
+  const setSfxVolume = useCallback(
+    async (value: number) => {
+      const clamped = Math.min(1, Math.max(0, value));
+      sfxVolumeRef.current = clamped;
+      if (clamped > 0.001) {
+        lastSfxVolumeRef.current = clamped;
+      }
+      setSfxVolumeState((prev) => (prev === clamped ? prev : clamped));
+      scheduleSfxPersist();
+    },
+    [scheduleSfxPersist],
+  );
+
+  const setHapticsEnabled = useCallback(async (value: boolean) => {
+    hapticsEnabledRef.current = value;
+    setHapticsEnabledState((prev) => (prev === value ? prev : value));
+    void AsyncStorage.setItem(KEYS.haptics, value ? '1' : '0').catch(() => undefined);
+    if (value) {
+      const Haptics = loadHaptics();
+      Haptics?.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
+    }
   }, []);
+
+  const muteMusic = useCallback(async () => {
+    await setVolume(0);
+  }, [setVolume]);
+
+  const unmuteMusic = useCallback(async () => {
+    await setVolume(lastVolumeRef.current || DEFAULT_VOLUME);
+  }, [setVolume]);
 
   const selectTrack = useCallback(
     async (id: string) => {
       setTrackId(id);
       trackIdRef.current = id;
-      await AsyncStorage.setItem(KEYS.trackId, id);
-      if (volumeRef.current > 0.001) {
+      if (Platform.OS !== 'web' || volumeRef.current > 0.001) {
         await startPlayback();
       }
+      void AsyncStorage.setItem(KEYS.trackId, id).catch(() => undefined);
     },
     [startPlayback],
   );
@@ -514,7 +709,24 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
     await startPlayback();
   }, [setVolume, startPlayback]);
 
+  const buzzTap = () => {
+    if (!hapticsEnabledRef.current) {
+      return;
+    }
+    const Haptics = loadHaptics();
+    Haptics?.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
+  };
+
+  const buzzMatch = () => {
+    if (!hapticsEnabledRef.current) {
+      return;
+    }
+    const Haptics = loadHaptics();
+    Haptics?.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
+  };
+
   const playKeyClick = useCallback((overrideVolume?: number) => {
+    buzzTap();
     const level =
       typeof overrideVolume === 'number' ? overrideVolume : sfxVolumeRef.current;
     if (level <= 0.001) {
@@ -542,17 +754,10 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
         }
       });
     }
-
-    try {
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
-      const Haptics = require('expo-haptics') as typeof import('expo-haptics');
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
-    } catch {
-      /* ignore */
-    }
   }, []);
 
   const playMatchChime = useCallback((overrideVolume?: number) => {
+    buzzMatch();
     const level =
       typeof overrideVolume === 'number' ? overrideVolume : sfxVolumeRef.current;
     if (level <= 0.001) {
@@ -579,67 +784,89 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
         }
       });
     }
-
-    try {
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
-      const Haptics = require('expo-haptics') as typeof import('expo-haptics');
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
-    } catch {
-      /* ignore */
-    }
   }, []);
 
-  const value = useMemo<MusicContextValue>(
+  const state = useMemo<MusicState>(
     () => ({
       ready,
       enabled,
       sfxEnabled,
       volume,
       sfxVolume,
+      hapticsEnabled,
       trackId,
       builtInTracks: BUILT_IN_TRACKS,
       customTracks,
       needsUnlock,
       statusText,
       audioAvailable,
-      setVolume,
-      setSfxVolume,
-      selectTrack,
-      addCustomTrack,
-      removeCustomTrack,
-      unlockAndPlay,
-      playKeyClick,
-      playMatchChime,
     }),
     [
-      addCustomTrack,
       audioAvailable,
       customTracks,
       enabled,
+      hapticsEnabled,
       needsUnlock,
-      playKeyClick,
-      playMatchChime,
       ready,
-      removeCustomTrack,
-      selectTrack,
-      setSfxVolume,
-      setVolume,
       sfxEnabled,
       sfxVolume,
       statusText,
       trackId,
-      unlockAndPlay,
       volume,
     ],
   );
 
-  return <MusicContext.Provider value={value}>{children}</MusicContext.Provider>;
+  const actions = useMemo<MusicActions>(
+    () => ({
+      setVolume,
+      setSfxVolume,
+      setHapticsEnabled,
+      muteMusic,
+      unmuteMusic,
+      selectTrack,
+      addCustomTrack,
+      removeCustomTrack,
+      unlockAndPlay,
+      playKeyClick,
+      playMatchChime,
+      shutdownForExit,
+    }),
+    [
+      addCustomTrack,
+      muteMusic,
+      playKeyClick,
+      playMatchChime,
+      shutdownForExit,
+      removeCustomTrack,
+      selectTrack,
+      setHapticsEnabled,
+      setSfxVolume,
+      setVolume,
+      unlockAndPlay,
+      unmuteMusic,
+    ],
+  );
+
+  return (
+    <MusicActionsContext.Provider value={actions}>
+      <MusicContext.Provider value={state}>{children}</MusicContext.Provider>
+    </MusicActionsContext.Provider>
+  );
 }
 
-export function useMusic() {
-  const ctx = useContext(MusicContext);
+export function useMusicActions() {
+  const ctx = useContext(MusicActionsContext);
   if (!ctx) {
-    throw new Error('useMusic must be used inside MusicProvider');
+    throw new Error('useMusicActions must be used inside MusicProvider');
   }
   return ctx;
+}
+
+export function useMusic(): MusicContextValue {
+  const state = useContext(MusicContext);
+  const actions = useMusicActions();
+  if (!state) {
+    throw new Error('useMusic must be used inside MusicProvider');
+  }
+  return { ...state, ...actions };
 }

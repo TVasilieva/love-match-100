@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet, Switch, Text, View } from 'react-native';
-import { useMusic } from '../../context/MusicContext';
+import { useMusicActions } from '../../context/MusicContext';
 import { colors, spacing, typography } from '../../theme';
 
 type Props = {
@@ -14,7 +14,7 @@ const OFF_TRACK = '#D4C8D0';
 const OFF_THUMB = '#FFFFFF';
 
 export function SwitchRow({ label, hint, value, onValueChange }: Props) {
-  const { playKeyClick } = useMusic();
+  const { playKeyClick } = useMusicActions();
 
   return (
     <View style={styles.wrap}>

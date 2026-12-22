@@ -32,34 +32,127 @@ function cloneCells(cells: DigitCell[]): DigitCell[] {
 }
 
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
-/** Keep the second digit in the tapped color long enough to see it before the cross. */
-const MATCH_FLASH_MS = 160;
+/** Brief pink flash on the second digit before crossing; next tap flushes immediately. */
+const MATCH_FLASH_MS = 45;
 
-export function useFortuneGame() {
-  const [cells, setCells] = useState<DigitCell[]>([]);
-  const [stage, setStage] = useState(1);
-  const [columns, setColumns] = useState(10);
+type InitialRestore = FortuneInput &
+  GameSnapshot & {
+    sheetPairsStart?: number;
+  };
+
+function buildInitialState(initial?: InitialRestore) {
+  if (!initial) {
+    return null;
+  }
+  const cols = initialBoardColumns(initial.age);
+  const inferredNameWidth =
+    typeof initial.nameWidth === 'boolean'
+      ? initial.nameWidth
+      : initial.columns !== cols && initial.columns === letterCount(initial.name);
+  const next = initial.cells.map((cell) =>
+    cell.selected || cell.hinted ? { ...cell, selected: false, hinted: false } : cell,
+  );
+  return {
+    cells: next,
+    stage: initial.stage,
+    columns: initial.columns,
+    ageColumns: cols,
+    name: initial.name.trim(),
+    nameWidth: inferredNameWidth,
+    sheetEpoch: Math.max(0, initial.stage),
+    sheetLiveStart: next.filter((cell) => !cell.crossed).length,
+    sheetPairsStart:
+      typeof initial.sheetPairsStart === 'number'
+        ? initial.sheetPairsStart
+        : findMatches(next).length,
+    noMoves: findMatches(next).length === 0,
+  };
+}
+
+export function useFortuneGame(initial?: InitialRestore) {
+  const seed = useRef<ReturnType<typeof buildInitialState> | undefined>(undefined);
+  if (seed.current === undefined) {
+    seed.current = buildInitialState(initial);
+  }
+  const s = seed.current;
+  const [cells, setCells] = useState<DigitCell[]>(() => s?.cells ?? []);
+  const [stage, setStage] = useState(() => s?.stage ?? 1);
+  const [columns, setColumns] = useState(() => s?.columns ?? 10);
   /** Width from age (1…age digits). Keep until age-width boards have no crosses left. */
-  const [ageColumns, setAgeColumns] = useState(10);
-  const [name, setName] = useState('');
+  const [ageColumns, setAgeColumns] = useState(() => s?.ageColumns ?? 10);
+  const [name, setName] = useState(() => s?.name ?? '');
   const [history, setHistory] = useState<GameSnapshot[]>([]);
   const [future, setFuture] = useState<GameSnapshot[]>([]);
   const [complete, setComplete] = useState(false);
-  const [noMoves, setNoMoves] = useState(false);
+  const [noMoves, setNoMoves] = useState(() => s?.noMoves ?? false);
   const [busy, setBusy] = useState(false);
   const [busyProgress, setBusyProgress] = useState(0);
-  const [nameWidth, setNameWidth] = useState(false);
+  const [busyAutoPairsTotal, setBusyAutoPairsTotal] = useState(0);
+  const [busyAutoPairsDone, setBusyAutoPairsDone] = useState(0);
+  const [nameWidth, setNameWidth] = useState(() => s?.nameWidth ?? false);
+  const [sheetEpoch, setSheetEpoch] = useState(() => s?.sheetEpoch ?? 0);
+  const [sheetLiveStart, setSheetLiveStart] = useState(() => s?.sheetLiveStart ?? 0);
+  const [sheetPairsStart, setSheetPairsStart] = useState(() => s?.sheetPairsStart ?? 0);
   const busyRef = useRef(false);
   const cellsRef = useRef(cells);
-  cellsRef.current = cells;
+  // Do not copy `cells` into the ref during render. A tap can update the ref while React is
+  // still rendering the previous board, and that copy would wipe the first selected digit.
+  const commitCells = useCallback((next: DigitCell[]) => {
+    cellsRef.current = next;
+    setCells(next);
+  }, []);
+  const patchCells = useCallback((recipe: (prev: DigitCell[]) => DigitCell[]) => {
+    setCells((prev) => {
+      const next = recipe(prev);
+      cellsRef.current = next;
+      return next;
+    });
+  }, []);
   const hintStep = useRef(0);
-  const resolvingMatch = useRef(false);
-  const matchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingMatchRef = useRef<{
+    pairIds: [string, string];
+    timer: ReturnType<typeof setTimeout>;
+  } | null>(null);
+  const cancelMatchFlash = useCallback(() => {
+    const pending = pendingMatchRef.current;
+    if (pending) {
+      clearTimeout(pending.timer);
+      pendingMatchRef.current = null;
+    }
+  }, []);
+  const flushPendingMatch = useCallback(() => {
+    const pending = pendingMatchRef.current;
+    if (!pending) {
+      return false;
+    }
+    clearTimeout(pending.timer);
+    pendingMatchRef.current = null;
+    const [aId, bId] = pending.pairIds;
+    const current = cellsRef.current;
+    const stillOpen =
+      current.some((cell) => cell.id === aId && !cell.crossed) &&
+      current.some((cell) => cell.id === bId && !cell.crossed);
+    if (!stillOpen) {
+      return false;
+    }
+    const next = current.map((cell) => {
+      if (cell.id === aId || cell.id === bId) {
+        return { ...cell, crossed: true, selected: false, hinted: false };
+      }
+      if (cell.selected || cell.hinted) {
+        return { ...cell, selected: false, hinted: false };
+      }
+      return cell;
+    });
+    commitCells(next);
+    setNoMoves(findMatches(next).length === 0);
+    return true;
+  }, [commitCells]);
   const snapshotRef = useRef<GameSnapshot>({
-    cells: [],
-    stage: 1,
-    columns: 10,
-    nameWidth: false,
+    cells,
+    stage,
+    columns,
+    nameWidth,
   });
 
   const remainingDigits = useMemo(
@@ -78,7 +171,7 @@ export function useFortuneGame() {
   }, [columns, name, nameWidth]);
 
   snapshotRef.current = {
-    cells: cloneCells(cells),
+    cells,
     stage,
     columns,
     nameWidth,
@@ -87,11 +180,7 @@ export function useFortuneGame() {
   const matches = useMemo(() => findMatches(cells), [cells]);
 
   const start = useCallback((input: FortuneInput) => {
-    if (matchTimer.current) {
-      clearTimeout(matchTimer.current);
-      matchTimer.current = null;
-    }
-    resolvingMatch.current = false;
+    cancelMatchFlash();
     const digits = buildFortuneDigits(input.birthDate);
     const cols = initialBoardColumns(input.age);
     setName(input.name.trim());
@@ -106,15 +195,15 @@ export function useFortuneGame() {
     busyRef.current = false;
     setHistory([]);
     setFuture([]);
-    setCells(buildBoard(digits, cols, 1));
-  }, []);
+    const board = buildBoard(digits, cols, 1);
+    commitCells(board);
+    setSheetEpoch(0);
+    setSheetLiveStart(board.filter((cell) => !cell.crossed).length);
+    setSheetPairsStart(findMatches(board).length);
+  }, [cancelMatchFlash, commitCells]);
 
-  const restore = useCallback((input: FortuneInput & GameSnapshot) => {
-    if (matchTimer.current) {
-      clearTimeout(matchTimer.current);
-      matchTimer.current = null;
-    }
-    resolvingMatch.current = false;
+  const restore = useCallback((input: FortuneInput & GameSnapshot & { sheetPairsStart?: number }) => {
+    cancelMatchFlash();
     const cols = initialBoardColumns(input.age);
     setName(input.name.trim());
     setAgeColumns(cols);
@@ -133,9 +222,14 @@ export function useFortuneGame() {
       selected: false,
       hinted: false,
     }));
-    setCells(next);
+    commitCells(next);
+    setSheetEpoch(Math.max(0, input.stage));
+    setSheetLiveStart(next.filter((cell) => !cell.crossed).length);
+    setSheetPairsStart(
+      typeof input.sheetPairsStart === 'number' ? input.sheetPairsStart : findMatches(next).length,
+    );
     setNoMoves(findMatches(next).length === 0);
-  }, []);
+  }, [cancelMatchFlash, commitCells]);
 
   const getSnapshot = useCallback(
     (): GameSnapshot => ({
@@ -152,23 +246,42 @@ export function useFortuneGame() {
     setFuture([]);
   }, []);
 
-  const applySnapshot = useCallback((snap: GameSnapshot) => {
+  const applySnapshot = useCallback((snap: GameSnapshot, opts?: { fx?: boolean }) => {
+    const playFx = opts?.fx !== false;
+    if (!playFx) {
+      setMatchFxEnabled(false);
+    }
     const next = cloneCells(snap.cells).map((cell) => ({
       ...cell,
       selected: false,
       hinted: false,
     }));
-    setCells(next);
+    commitCells(next);
     setStage(snap.stage);
     setColumns(snap.columns);
     setNameWidth(Boolean(snap.nameWidth));
     setComplete(false);
     setNoMoves(findMatches(next).length === 0);
-  }, []);
+    if (!playFx) {
+      requestAnimationFrame(() => {
+        if (!busyRef.current) {
+          setMatchFxEnabled(true);
+        }
+      });
+    }
+  }, [commitCells]);
 
   const selectCell = useCallback((cellId: string) => {
-    if (busyRef.current || resolvingMatch.current) {
+    if (busyRef.current) {
       return;
+    }
+    const pending = pendingMatchRef.current;
+    if (pending) {
+      const tappedPending = pending.pairIds[0] === cellId || pending.pairIds[1] === cellId;
+      flushPendingMatch();
+      if (tappedPending) {
+        return;
+      }
     }
     const prev = cellsRef.current;
     const target = prev.find((cell) => cell.id === cellId);
@@ -177,124 +290,112 @@ export function useFortuneGame() {
     }
 
     const selected = prev.filter((cell) => cell.selected && !cell.crossed);
-    const clearedHints = prev.map((cell) => ({ ...cell, hinted: false }));
-
-    const apply = (next: DigitCell[]) => {
-      cellsRef.current = next;
-      setCells(next);
-    };
 
     if (selected.length === 1 && selected[0].id === cellId) {
-      apply(clearedHints.map((cell) => ({ ...cell, selected: false })));
+      commitCells(
+        prev.map((cell) =>
+          cell.selected || cell.hinted ? { ...cell, selected: false, hinted: false } : cell,
+        ),
+      );
       return;
     }
 
-    if (selected.length === 1 && canCross(clearedHints, selected[0], target)) {
+    if (selected.length === 1 && canCross(prev, selected[0], target)) {
       const first = selected[0];
       pushHistory({ cells: cloneCells(prev), stage, columns, nameWidth });
-      const pairIds = [first.id, target.id];
-      apply(
-        clearedHints.map((cell) => ({
-          ...cell,
-          selected: pairIds.includes(cell.id),
-        })),
-      );
-      resolvingMatch.current = true;
-      matchTimer.current = setTimeout(() => {
-        matchTimer.current = null;
-        setCells((current) => {
-          const stillOpen = pairIds.every((id) =>
-            current.some((cell) => cell.id === id && !cell.crossed),
-          );
-          if (!stillOpen) {
-            cellsRef.current = current;
-            resolvingMatch.current = false;
-            return current;
+      const pairIds: [string, string] = [first.id, target.id];
+      commitCells(
+        prev.map((cell) => {
+          const isPair = cell.id === pairIds[0] || cell.id === pairIds[1];
+          if (cell.selected === isPair && !cell.hinted) {
+            return cell;
           }
-          const next = current.map((cell) =>
-            pairIds.includes(cell.id)
-              ? { ...cell, crossed: true, selected: false, hinted: false }
-              : { ...cell, selected: false, hinted: false },
-          );
-          cellsRef.current = next;
-          setNoMoves(findMatches(next).length === 0);
-          resolvingMatch.current = false;
-          return next;
-        });
+          return { ...cell, selected: isPair, hinted: false };
+        }),
+      );
+      const timer = setTimeout(() => {
+        flushPendingMatch();
       }, MATCH_FLASH_MS);
+      pendingMatchRef.current = { pairIds, timer };
       return;
     }
 
-    apply(
-      clearedHints.map((cell) => ({
-        ...cell,
-        selected: cell.id === cellId,
-      })),
+    commitCells(
+      prev.map((cell) => {
+        const nextSelected = cell.id === cellId;
+        if (cell.selected === nextSelected && !cell.hinted) {
+          return cell;
+        }
+        return { ...cell, selected: nextSelected, hinted: false };
+      }),
     );
-  }, [columns, nameWidth, pushHistory, stage]);
-
-  const cancelMatchFlash = useCallback(() => {
-    if (matchTimer.current) {
-      clearTimeout(matchTimer.current);
-      matchTimer.current = null;
-    }
-    resolvingMatch.current = false;
-  }, []);
+  }, [columns, commitCells, flushPendingMatch, nameWidth, pushHistory, stage]);
 
   useEffect(() => cancelMatchFlash, [cancelMatchFlash]);
 
   const hint = useCallback((): HintOutcome => {
-    if (busyRef.current || resolvingMatch.current) {
+    if (busyRef.current) {
       return 'no-moves';
     }
-    const cells = cellsRef.current;
-    const selected = cells.find((cell) => cell.selected && !cell.crossed);
+    flushPendingMatch();
+    const current = cellsRef.current;
+    const selected = current.find((cell) => cell.selected && !cell.crossed);
     if (selected) {
-      const partnerIds = partnerIdsFor(cells, selected.id);
+      const partnerIds = partnerIdsFor(current, selected.id);
       if (partnerIds.length === 0) {
-        setCells((prev) => prev.map((cell) => ({ ...cell, hinted: false })));
+        commitCells(
+          current.map((cell) => (cell.hinted ? { ...cell, hinted: false } : cell)),
+        );
         return 'no-partner';
       }
       const partnerSet = new Set(partnerIds);
-      setCells((prev) =>
-        prev.map((cell) => ({
-          ...cell,
-          hinted: partnerSet.has(cell.id),
-          selected: cell.id === selected.id,
-        })),
+      commitCells(
+        current.map((cell) => {
+          const nextHinted = partnerSet.has(cell.id);
+          const nextSelected = cell.id === selected.id;
+          if (cell.hinted === nextHinted && cell.selected === nextSelected) {
+            return cell;
+          }
+          return { ...cell, hinted: nextHinted, selected: nextSelected };
+        }),
       );
       return 'shown';
     }
-    const matches = findMatches(cells);
-    if (matches.length === 0) {
+    const available = findMatches(current);
+    if (available.length === 0) {
       setNoMoves(true);
       return 'no-moves';
     }
-    const pair = matches[hintStep.current % matches.length];
+    const pair = available[hintStep.current % available.length];
     hintStep.current += 1;
     const [a, b] = pair;
-    setCells((prev) =>
-      prev.map((cell) => ({
-        ...cell,
-        hinted: cell.id === a.id || cell.id === b.id,
-        selected: false,
-      })),
+    commitCells(
+      current.map((cell) => {
+        const nextHinted = cell.id === a.id || cell.id === b.id;
+        if (cell.hinted === nextHinted && !cell.selected) {
+          return cell;
+        }
+        return { ...cell, hinted: nextHinted, selected: false };
+      }),
     );
     return 'shown';
-  }, []);
+  }, [commitCells, flushPendingMatch]);
 
   const autoFillAll = useCallback(async () => {
-    if (busyRef.current || resolvingMatch.current) {
+    if (busyRef.current) {
       return;
     }
+    flushPendingMatch();
     busyRef.current = true;
     setMatchFxEnabled(false);
     setBusy(true);
     setBusyProgress(0);
+    setBusyAutoPairsTotal(0);
+    setBusyAutoPairsDone(0);
     await wait(32);
 
     try {
-      const startCells = cloneCells(cells);
+      const startCells = cloneCells(cellsRef.current);
       let current = cloneCells(startCells);
       const frames: DigitCell[][] = [];
       while (true) {
@@ -309,8 +410,9 @@ export function useFortuneGame() {
             : { ...cell, selected: false, hinted: false },
         );
         frames.push(cloneCells(current));
-        if (frames.length % 40 === 0) {
-          setBusyProgress(Math.min(0.08, frames.length / 800));
+        if (frames.length % 12 === 0) {
+          setBusyAutoPairsDone(frames.length);
+          setBusyProgress(Math.min(0.18, frames.length / 500));
           // eslint-disable-next-line no-await-in-loop
           await wait(0);
         }
@@ -319,8 +421,15 @@ export function useFortuneGame() {
       if (frames.length === 0) {
         setNoMoves(true);
         setBusyProgress(0);
+        setBusyAutoPairsTotal(0);
+        setBusyAutoPairsDone(0);
         return;
       }
+
+      const pairTotal = frames.length;
+      setBusyAutoPairsTotal(pairTotal);
+      setBusyAutoPairsDone(0);
+      setBusyProgress(0.2);
 
       pushHistory({ cells: startCells, stage, columns, nameWidth });
 
@@ -330,26 +439,33 @@ export function useFortuneGame() {
       const chunk = Math.max(1, Math.ceil(frames.length / steps));
       for (let i = 0; i < frames.length; i += chunk) {
         const index = Math.min(frames.length - 1, i + chunk - 1);
-        setCells(frames[index]);
-        setBusyProgress((index + 1) / frames.length);
+        const done = index + 1;
+        commitCells(frames[index]);
+        setBusyAutoPairsDone(done);
+        setBusyProgress(0.2 + (0.8 * done) / pairTotal);
         // eslint-disable-next-line no-await-in-loop
         await wait(frameGap);
       }
 
       setNoMoves(true);
       setBusyProgress(1);
+      setBusyAutoPairsDone(pairTotal);
     } finally {
       busyRef.current = false;
       setBusy(false);
+      setBusyAutoPairsTotal(0);
+      setBusyAutoPairsDone(0);
       setMatchFxEnabled(true);
     }
-  }, [cells, columns, nameWidth, pushHistory, stage]);
+  }, [columns, commitCells, flushPendingMatch, nameWidth, pushHistory, stage]);
 
   const rewriteRemaining = useCallback(() => {
-    if (busyRef.current || resolvingMatch.current) {
+    if (busyRef.current) {
       return;
     }
-    const digits = remainingDigits;
+    flushPendingMatch();
+    const current = cellsRef.current;
+    const digits = liveCells(current).map((cell) => cell.value);
     if (digits.length === 0) {
       setComplete(true);
       setNoMoves(false);
@@ -369,28 +485,35 @@ export function useFortuneGame() {
       nextNameWidth = true;
     }
 
-    pushHistory({ cells: cloneCells(cells), stage, columns, nameWidth });
-    setCells(nextBoard);
-    setColumns(nextColumns);
-    setNameWidth(nextNameWidth);
-    setStage((value) => value + 1);
-
+    // Leftover count is already known. If the rewritten sheet has no pairs, the
+    // fortune is done: skip painting that sheet and open the answer.
     if (findMatches(nextBoard).length === 0) {
       setComplete(true);
       setNoMoves(false);
       return;
     }
 
+    pushHistory({ cells: cloneCells(current), stage, columns, nameWidth });
+    commitCells(nextBoard);
+    setColumns(nextColumns);
+    setNameWidth(nextNameWidth);
+    setStage((value) => value + 1);
+    setSheetEpoch((value) => value + 1);
+    setSheetLiveStart(nextBoard.filter((cell) => !cell.crossed).length);
+    setSheetPairsStart(findMatches(nextBoard).length);
     setNoMoves(false);
-  }, [ageColumns, cells, columns, name, nameWidth, pushHistory, remainingDigits, stage]);
+  }, [ageColumns, columns, commitCells, flushPendingMatch, name, nameWidth, pushHistory, stage]);
 
   const undo = useCallback(() => {
-    if (busyRef.current || resolvingMatch.current) {
+    if (busyRef.current) {
       return;
     }
-    if (snapshotRef.current.cells.some((cell) => cell.selected && !cell.crossed)) {
-      setCells((prev) => {
-        const cleared = prev.map((cell) => ({ ...cell, selected: false, hinted: false }));
+    flushPendingMatch();
+    if (cellsRef.current.some((cell) => cell.selected && !cell.crossed)) {
+      patchCells((prev) => {
+        const cleared = prev.map((cell) =>
+          cell.selected || cell.hinted ? { ...cell, selected: false, hinted: false } : cell,
+        );
         snapshotRef.current = { ...snapshotRef.current, cells: cleared };
         return cleared;
       });
@@ -413,15 +536,16 @@ export function useFortuneGame() {
           ...fwd,
         ].slice(0, 80),
       );
-      applySnapshot(last);
+      applySnapshot(last, { fx: false });
       return prev.slice(0, -1);
     });
-  }, [applySnapshot]);
+  }, [applySnapshot, flushPendingMatch, patchCells]);
 
   const redo = useCallback(() => {
-    if (busyRef.current || resolvingMatch.current) {
+    if (busyRef.current) {
       return;
     }
+    flushPendingMatch();
     setFuture((prev) => {
       const next = prev[0];
       if (!next) {
@@ -439,16 +563,17 @@ export function useFortuneGame() {
           },
         ].slice(-80),
       );
-      applySnapshot(next);
+      applySnapshot(next, { fx: false });
       return prev.slice(1);
     });
-  }, [applySnapshot]);
+  }, [applySnapshot, flushPendingMatch]);
 
   const clearBoard = useCallback(() => {
-    if (busyRef.current || resolvingMatch.current) {
+    if (busyRef.current) {
       return;
     }
-    setCells((prev) => {
+    cancelMatchFlash();
+    patchCells((prev) => {
       pushHistory({ cells: cloneCells(prev), stage, columns, nameWidth });
       const next = prev.map((cell) => ({
         ...cell,
@@ -460,7 +585,7 @@ export function useFortuneGame() {
       setNoMoves(findMatches(next).length === 0);
       return next;
     });
-  }, [columns, nameWidth, pushHistory, stage]);
+  }, [cancelMatchFlash, columns, nameWidth, patchCells, pushHistory, stage]);
 
   const finishIfDone = useCallback(() => {
     if (remainingDigits.length === 0) {
@@ -482,10 +607,15 @@ export function useFortuneGame() {
     remainingDigits,
     remainingCount: remainingDigits.length,
     matchesCount: matches.length,
+    sheetEpoch,
+    sheetLiveStart,
+    sheetPairsStart,
     complete,
     noMoves,
     busy,
     busyProgress,
+    busyAutoPairsTotal,
+    busyAutoPairsDone,
     canUndo: (history.length > 0 || cells.some((cell) => cell.selected && !cell.crossed)) && !busy,
     canRedo: future.length > 0 && !busy,
     start,

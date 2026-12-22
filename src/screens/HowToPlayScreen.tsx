@@ -1,8 +1,9 @@
-import React, { useEffect, useLayoutEffect, useMemo, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { BackHandler, StyleSheet, Text, View } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
 import { DigitBoard } from '../components/game/DigitBoard';
+import { GameControlsCoach } from '../components/game/GameControlsCoach';
 import { Button } from '../components/ui/Button';
 import { Screen } from '../components/ui/Screen';
 import { boardForStep, HOW_TO_STEPS, trySelectDemoCell } from '../engine/howToPlayDemo';
@@ -13,26 +14,44 @@ import { colors, radii, spacing, typography } from '../theme';
 
 type Props = NativeStackScreenProps<AppStackParamList, 'HowToPlay'>;
 
-const INTRO_COACH_KEYS = ['tutorial.coachColumns', 'tutorial.coachPairs', 'tutorial.coachRows'] as const;
-
 export default function HowToPlayScreen({ navigation }: Props) {
   const { t } = useTranslation();
   const landscape = useLandscape();
   const [step, setStep] = useState(0);
-  const [introCoach, setIntroCoach] = useState(0);
   const current = HOW_TO_STEPS[step];
   const [cells, setCells] = useState(() => boardForStep(HOW_TO_STEPS[0]));
+  const cellsRef = useRef(cells);
+  cellsRef.current = cells;
+  const total = HOW_TO_STEPS.length;
+  const isLast = step >= total - 1;
+  const canGoPrev = step > 0;
+  const advanceFrame = useRef<number | null>(null);
+  const stepRef = useRef(step);
+  stepRef.current = step;
 
   useLayoutEffect(() => {
     navigation.setOptions({ title: t('tutorial.title') });
   }, [navigation, t]);
 
-  useEffect(() => {
-    setCells(boardForStep(HOW_TO_STEPS[step]));
-    if (HOW_TO_STEPS[step].id === 'intro') {
-      setIntroCoach(0);
+  const clearAdvance = () => {
+    if (advanceFrame.current != null) {
+      clearTimeout(advanceFrame.current);
+      advanceFrame.current = null;
     }
-  }, [step]);
+  };
+
+  useEffect(() => {
+    return () => {
+      clearAdvance();
+    };
+  }, []);
+
+  const showStep = (nextStep: number) => {
+    const nextCells = boardForStep(HOW_TO_STEPS[nextStep]);
+    cellsRef.current = nextCells;
+    setStep(nextStep);
+    setCells(nextCells);
+  };
 
   const targetIds = useMemo(() => {
     return current.targets.map((index) => cells[index]?.id).filter(Boolean) as string[];
@@ -47,57 +66,77 @@ export default function HowToPlayScreen({ navigation }: Props) {
     }
   };
 
-  const isIntro = current.id === 'intro';
-  const drillIndex = isIntro ? 0 : step;
-  const drillCount = HOW_TO_STEPS.length - 1;
-
-  const coachMessage = isIntro
-    ? t(INTRO_COACH_KEYS[introCoach] ?? INTRO_COACH_KEYS[0])
-    : t(current.messageKey);
+  const observeOnly = Boolean(current.observeOnly);
+  const controlsStep = current.id === 'controls';
+  const coachMessage = t(current.messageKey);
 
   const onPressCell = (id: string) => {
-    if (isIntro) {
+    if (observeOnly) {
       return;
     }
-    const result = trySelectDemoCell(cells, id, targetIds);
+    const result = trySelectDemoCell(cellsRef.current, id, targetIds);
+    cellsRef.current = result.cells;
     setCells(result.cells);
     if (!result.crossedPair) {
       return;
     }
-    if (step >= HOW_TO_STEPS.length - 1) {
-      finish();
-      return;
+    // Paint the crossed pair first so hearts measure these cells, then swap the board
+    // in one update. Step and cells must change together or the next columns reuse this grid.
+    if (advanceFrame.current != null) {
+      clearTimeout(advanceFrame.current);
     }
-    setStep((value) => value + 1);
-  };
-
-  const onSkip = () => finish();
-
-  const onNext = () => {
-    if (isIntro) {
-      if (introCoach < INTRO_COACH_KEYS.length - 1) {
-        setIntroCoach((value) => value + 1);
+    // One short beat: crossed cells stay mounted so the heart burst can measure them.
+    advanceFrame.current = setTimeout(() => {
+      advanceFrame.current = null;
+      const currentStep = stepRef.current;
+      if (currentStep >= total - 1) {
+        finish();
         return;
       }
-      setStep(1);
-      return;
-    }
-    if (step >= HOW_TO_STEPS.length - 1) {
+      showStep(currentStep + 1);
+    }, 40);
+  };
+
+  const onSkip = () => {
+    clearAdvance();
+    finish();
+  };
+
+  const onNext = () => {
+    clearAdvance();
+    if (isLast) {
       finish();
       return;
     }
-    setStep((value) => value + 1);
+    showStep(step + 1);
   };
+
+  const onPrev = () => {
+    clearAdvance();
+    if (stepRef.current <= 0) {
+      return;
+    }
+    showStep(stepRef.current - 1);
+  };
+
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (stepRef.current <= 0) {
+        return false;
+      }
+      onPrev();
+      return true;
+    });
+    return () => sub.remove();
+  }, []);
 
   const coach = (
     <View style={[styles.coach, landscape && styles.coachLandscape]}>
       <Text style={styles.stepLabel}>
-        {isIntro
-          ? t('tutorial.coachStep', { current: introCoach + 1, total: INTRO_COACH_KEYS.length })
-          : `${drillIndex}/${drillCount}`}
+        {t('tutorial.coachStep', { current: step + 1, total })}
       </Text>
       <Text style={styles.message}>{coachMessage}</Text>
-      {isIntro ? (
+      {observeOnly ? (
         <Text style={styles.hint}>{t('tutorial.coachIntroHint')}</Text>
       ) : (
         <>
@@ -109,19 +148,28 @@ export default function HowToPlayScreen({ navigation }: Props) {
   );
 
   const board = (
-    <View style={[styles.boardWrap, landscape && styles.boardWrapLandscape, isIntro && styles.boardWrapIntro]}>
-      {isIntro ? (
-        <View style={styles.arrowRow}>
-          <Text style={styles.arrowCue}>←</Text>
-          <Text style={styles.arrowLabel}>{t('tutorial.coachPan')}</Text>
-        </View>
-      ) : null}
+    <View
+      style={[
+        styles.boardWrap,
+        landscape && styles.boardWrapLandscape,
+        current.id === 'wrap' && styles.boardWrapFit,
+      ]}
+    >
       <DigitBoard
+        key={current.id}
         cells={cells}
         columns={current.columns}
-        highlightIds={isIntro ? [] : targetIds}
-        compact={landscape && !isIntro}
-        interactive={!isIntro}
+        highlightIds={observeOnly ? [] : targetIds}
+        compact={landscape}
+        interactive={!observeOnly}
+        panZoomEnabled
+        coachMode={
+          current.id === 'intro'
+            ? 'scroll'
+            : current.id === 'zoom'
+              ? 'zoom'
+              : undefined
+        }
         onPress={onPressCell}
       />
     </View>
@@ -133,31 +181,41 @@ export default function HowToPlayScreen({ navigation }: Props) {
         {landscape ? (
           <>
             <View style={styles.side}>{coach}</View>
-            <View style={styles.sideGrow}>{board}</View>
+            <View style={styles.sideGrow}>{controlsStep ? <GameControlsCoach /> : board}</View>
           </>
         ) : (
           <>
             {coach}
-            {board}
+            {controlsStep ? <GameControlsCoach /> : board}
           </>
         )}
       </View>
 
       <View style={styles.actions}>
-        <Button title={t('tutorial.skip')} variant="secondary" onPress={onSkip} style={styles.btn} />
+        {canGoPrev ? (
+          <Button
+            title={t('common.back')}
+            variant="secondary"
+            onPress={onPrev}
+            compact={observeOnly || isLast}
+            style={styles.btn}
+          />
+        ) : null}
         <Button
-          title={
-            isIntro && introCoach < INTRO_COACH_KEYS.length - 1
-              ? t('tutorial.next')
-              : step >= HOW_TO_STEPS.length - 1
-                ? t('tutorial.done')
-                : isIntro
-                  ? t('tutorial.toPairs')
-                  : t('tutorial.next')
-          }
-          onPress={onNext}
+          title={t('tutorial.skip')}
+          variant="secondary"
+          onPress={onSkip}
+          compact={canGoPrev && (observeOnly || isLast)}
           style={styles.btn}
         />
+        {observeOnly || isLast ? (
+          <Button
+            title={isLast ? t('tutorial.done') : t('tutorial.next')}
+            onPress={onNext}
+            compact={canGoPrev}
+            style={styles.btn}
+          />
+        ) : null}
       </View>
     </Screen>
   );
@@ -167,6 +225,8 @@ const styles = StyleSheet.create({
   body: {
     flex: 1,
     minHeight: 0,
+    justifyContent: 'flex-start',
+    width: '100%',
   },
   bodyLandscape: {
     flexDirection: 'row',
@@ -213,35 +273,19 @@ const styles = StyleSheet.create({
     fontSize: 13,
   },
   boardWrap: {
-    minHeight: 140,
-    maxHeight: 200,
-    marginBottom: spacing.md,
+    flexGrow: 1,
+    flexShrink: 1,
+    width: '100%',
+    alignSelf: 'stretch',
+    minHeight: 120,
+    marginBottom: spacing.sm,
   },
-  boardWrapIntro: {
-    maxHeight: 260,
+  boardWrapFit: {
     minHeight: 180,
   },
   boardWrapLandscape: {
     flex: 1,
-    maxHeight: undefined,
     marginBottom: 0,
-  },
-  arrowRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginBottom: 6,
-    paddingHorizontal: 4,
-  },
-  arrowCue: {
-    fontSize: 22,
-    fontWeight: '800',
-    color: colors.primary,
-  },
-  arrowLabel: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: colors.primaryDark,
   },
   actions: {
     flexDirection: 'row',
