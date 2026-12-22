@@ -3,7 +3,7 @@ import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { AppLanguage, setAppLanguage, supportedLngs } from '../../i18n';
 import { langShort } from '../../i18n/langCodes';
-import { useMusic } from '../../context/MusicContext';
+import { useMusicActions } from '../../context/MusicContext';
 import { colors, radii, spacing, typography } from '../../theme';
 import { HoverPress, isHovered } from '../../theme/press';
 import { HeaderIconButton } from '../ui/HeaderIconButton';
@@ -16,7 +16,7 @@ type Props = {
 
 export function LanguagePicker({ variant = 'compact' }: Props) {
   const { t, i18n } = useTranslation();
-  const { playKeyClick } = useMusic();
+  const { playKeyClick } = useMusicActions();
   const [open, setOpen] = useState(false);
   const current = (supportedLngs.includes(i18n.language as AppLanguage)
     ? i18n.language
@@ -57,8 +57,13 @@ export function LanguagePicker({ variant = 'compact' }: Props) {
     <>
       {trigger}
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
-        <Pressable style={styles.backdrop} onPress={() => setOpen(false)}>
-          <Pressable style={styles.sheet} onPress={(e) => e.stopPropagation()}>
+        <View style={styles.backdrop}>
+          <Pressable
+            style={StyleSheet.absoluteFill}
+            onPress={() => setOpen(false)}
+            accessibilityRole="button"
+          />
+          <View style={styles.sheet}>
             <Text style={styles.sheetTitle}>{t('common.chooseLanguage')}</Text>
             {supportedLngs.map((code) => (
               <Pressable
@@ -82,8 +87,8 @@ export function LanguagePicker({ variant = 'compact' }: Props) {
                 {current === code ? <Text style={styles.check}>✓</Text> : null}
               </Pressable>
             ))}
-          </Pressable>
-        </Pressable>
+          </View>
+        </View>
       </Modal>
     </>
   );

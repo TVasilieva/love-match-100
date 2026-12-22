@@ -1,10 +1,15 @@
+/** How many stars stand in for a hidden partner name. Edge spaces do not count. */
+export function maskedNameLength(name: string): number {
+  const letters = name.trim().replace(/\s+/g, '');
+  return Math.min(letters.length, 12);
+}
+
 /** Replace a partner name with stars so nearby people cannot read it. */
 export function maskName(name: string): string {
-  const letters = name.replace(/\s+/g, '').trim();
-  const len = Math.min(Math.max(letters.length || 4, 4), 12);
-  return '★'.repeat(len);
+  return '★'.repeat(maskedNameLength(name));
 }
 
 export function displayPartnerName(name: string, hidden: boolean): string {
-  return hidden ? maskName(name) : name;
+  const trimmed = name.trim();
+  return hidden ? maskName(trimmed) : trimmed;
 }

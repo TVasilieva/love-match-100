@@ -1,72 +1,111 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Slider from '@react-native-community/slider';
 import { useTranslation } from 'react-i18next';
-import { useMusic } from '../../context/MusicContext';
+import { useMusicActions } from '../../context/MusicContext';
 import { colors, radii, spacing, typography } from '../../theme';
 import { HoverPress, isHovered } from '../../theme/press';
 import { IconSpeaker } from './Icons';
+import { ScrollFriendlyVolumeSlider } from './ScrollFriendlyVolumeSlider';
 
 type Props = {
   label: string;
   volume: number;
   onChange: (value: number) => void;
   onPreview?: (volume: number) => void;
+  restoreVolume?: number;
 };
 
-export function VolumeSpeakerRow({ label, volume, onChange, onPreview }: Props) {
+export function VolumeSpeakerRow({
+  label,
+  volume,
+  onChange,
+  onPreview,
+  restoreVolume = 0.7,
+}: Props) {
   const { t } = useTranslation();
-  const { playKeyClick } = useMusic();
-  const [open, setOpen] = useState(false);
-  const muted = volume <= 0.001;
-  const pct = Math.round(volume * 100);
+  const { playKeyClick } = useMusicActions();
+  const lastVolume = useRef(volume > 0.001 ? volume : restoreVolume);
+  const dragging = useRef(false);
+  const [track, setTrack] = useState(volume);
+  const muted = track <= 0.001;
+  const pct = Math.round(track * 100);
+
+  useEffect(() => {
+    if (!dragging.current) {
+      setTrack(volume);
+    }
+  }, [volume]);
+
+  if (volume > 0.001) {
+    lastVolume.current = volume;
+  }
+
+  const toggleMute = () => {
+    if (muted) {
+      const next = lastVolume.current || restoreVolume;
+      setTrack(next);
+      onChange(next);
+      if (onPreview) {
+        onPreview(next);
+      } else {
+        playKeyClick();
+      }
+    } else {
+      playKeyClick();
+      setTrack(0);
+      onChange(0);
+    }
+  };
 
   return (
     <View style={styles.wrap}>
       <View style={styles.row}>
         <View style={styles.texts}>
           <Text style={styles.label}>{label}</Text>
-          <Text style={styles.hint}>
-            {muted ? t('music.off') : `${pct}%`}
-          </Text>
+          <Text style={styles.hint}>{muted ? t('music.off') : `${pct}%`}</Text>
         </View>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={label}
-          onPress={() => {
-            playKeyClick();
-            setOpen((value) => !value);
-            if (!open && onPreview && !muted) {
-              onPreview(volume);
-            }
-          }}
-          style={(state: HoverPress) => [styles.speakerHit, isHovered(state) && styles.speakerHover]}
+          accessibilityLabel={`${label}: ${muted ? t('music.on') : t('music.off')}`}
+          accessibilityState={{ selected: !muted }}
+          onPress={toggleMute}
+          style={(state: HoverPress) => [
+            styles.speakerHit,
+            !muted && styles.speakerActive,
+            isHovered(state) && styles.speakerHover,
+          ]}
         >
-          <IconSpeaker size={22} color={colors.primaryDark} muted={muted} />
+          <IconSpeaker
+            size={22}
+            color={muted ? colors.textMuted : colors.primaryDark}
+            muted={muted}
+          />
         </Pressable>
       </View>
 
-      {open ? (
-        <View style={styles.sliderBox}>
-          <Slider
-            style={styles.slider}
-            minimumValue={0}
-            maximumValue={1}
-            step={0.05}
-            value={volume}
-            onValueChange={onChange}
-            onSlidingComplete={(value) => {
-              onChange(value);
-              if (value > 0.001 && onPreview) {
-                onPreview(value);
-              }
-            }}
-            minimumTrackTintColor={colors.primary}
-            maximumTrackTintColor={colors.border}
-            thumbTintColor={colors.primary}
-          />
-        </View>
-      ) : null}
+      <View style={styles.sliderBox}>
+        <ScrollFriendlyVolumeSlider
+          value={track}
+          minimumValue={0}
+          maximumValue={1}
+          step={0.05}
+          onSlidingStart={() => {
+            dragging.current = true;
+          }}
+          onChange={(next) => {
+            setTrack(next);
+            onChange(next);
+          }}
+          onSlidingComplete={(next) => {
+            dragging.current = false;
+            setTrack(next);
+            onChange(next);
+            if (next > 0.001 && onPreview) {
+              onPreview(next);
+            }
+          }}
+        />
+      </View>
     </View>
   );
 }
@@ -80,12 +119,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: spacing.md,
+    gap: spacing.sm,
   },
   texts: { flex: 1, minWidth: 0, gap: 2 },
   label: {
     ...typography.body,
-    fontWeight: '600',
+    fontWeight: '700',
   },
   hint: {
     ...typography.subtitle,
@@ -101,15 +140,16 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
+  speakerActive: {
+    backgroundColor: colors.primarySoft,
+    borderColor: colors.primary,
+  },
   speakerHover: {
     backgroundColor: colors.primarySoft,
   },
   sliderBox: {
-    marginTop: 8,
+    marginTop: 6,
     paddingHorizontal: 2,
-  },
-  slider: {
-    width: '100%',
-    height: 40,
+    minHeight: 40,
   },
 });

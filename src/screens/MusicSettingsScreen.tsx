@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { Screen } from '../components/ui/Screen';
+import { OffOnPillRow } from '../components/ui/OffOnPillRow';
 import { VolumeSpeakerRow } from '../components/ui/VolumeSpeakerRow';
 import { useMusic } from '../context/MusicContext';
 import { AppStackParamList } from '../navigation/types';
@@ -94,8 +95,6 @@ export default function MusicSettingsScreen({ navigation }: Props) {
 
   return (
     <Screen withHeader>
-      <Text style={styles.lead}>{t('music.subtitle')}</Text>
-
       {music.needsUnlock ? (
         <Card style={styles.banner}>
           <Text style={styles.bannerText}>{t('music.tapToStartHint')}</Text>
@@ -107,6 +106,7 @@ export default function MusicSettingsScreen({ navigation }: Props) {
         <VolumeSpeakerRow
           label={t('music.master')}
           volume={music.volume}
+          restoreVolume={0.34}
           onChange={(value) => {
             void music.setVolume(value);
           }}
@@ -114,10 +114,18 @@ export default function MusicSettingsScreen({ navigation }: Props) {
         <VolumeSpeakerRow
           label={t('music.sfx')}
           volume={music.sfxVolume}
+          restoreVolume={0.9}
           onChange={(value) => {
             void music.setSfxVolume(value);
           }}
           onPreview={(level) => music.playKeyClick(level)}
+        />
+        <OffOnPillRow
+          label={t('music.haptics')}
+          on={music.hapticsEnabled}
+          onToggle={(next) => {
+            void music.setHapticsEnabled(next);
+          }}
         />
         {!music.audioAvailable ? (
           <Text style={styles.warn}>{t('music.unavailable')}</Text>
@@ -193,10 +201,6 @@ export default function MusicSettingsScreen({ navigation }: Props) {
 }
 
 const styles = StyleSheet.create({
-  lead: {
-    ...typography.subtitle,
-    marginBottom: spacing.lg,
-  },
   customHint: {
     ...typography.subtitle,
   },

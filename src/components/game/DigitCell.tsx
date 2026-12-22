@@ -1,12 +1,48 @@
-import React, { useEffect, useMemo, useRef } from 'react';
-import { Platform, Pressable, StyleSheet, Text, TextStyle, View, ViewStyle } from 'react-native';
-import { useMusic } from '../../context/MusicContext';
+import React, { useLayoutEffect, useMemo, useRef } from 'react';
+import { Platform, StyleSheet, Text, TextStyle, View, ViewStyle } from 'react-native';
+import { Pressable } from 'react-native-gesture-handler';
+import { useMusicActions } from '../../context/MusicContext';
 import { colors, radii } from '../../theme';
 import { HoverPress, isHovered } from '../../theme/press';
+import { matchFxEnabled } from '../../engine/matchFx';
 import { useSpawnMatchBubbles } from './MatchBubbles';
 
 /** Both cells of a pair flip in one commit — play the chime once. */
 let lastMatchChimeAt = 0;
+
+const boxStyleCache = new Map<number, ViewStyle>();
+function getBoxStyle(size: number): ViewStyle {
+  let cached = boxStyleCache.get(size);
+  if (!cached) {
+    cached = {
+      width: size,
+      height: size,
+      margin: Math.max(2, Math.round(size * 0.06)),
+      flexShrink: 0,
+    };
+    boxStyleCache.set(size, cached);
+  }
+  return cached;
+}
+
+const textStyleCache = new Map<string, TextStyle>();
+function getTextStyle(fontSize: number, textColor: string, showCrossed: boolean): TextStyle {
+  const key = `${fontSize}|${textColor}|${showCrossed ? 1 : 0}`;
+  let cached = textStyleCache.get(key);
+  if (!cached) {
+    cached = {
+      fontWeight: '700',
+      fontSize,
+      color: textColor,
+      ...(showCrossed
+        ? { textDecorationLine: 'line-through' as const, textDecorationColor: textColor }
+        : null),
+      ...(Platform.OS === 'web' ? ({ WebkitTextFillColor: textColor } as TextStyle) : null),
+    };
+    textStyleCache.set(key, cached);
+  }
+  return cached;
+}
 
 export type DigitCellForceState =
   | 'default'
@@ -18,6 +54,7 @@ export type DigitCellForceState =
   | 'disabled';
 
 type Props = {
+  id?: string;
   value: number;
   selected: boolean;
   crossed: boolean;
@@ -26,10 +63,11 @@ type Props = {
   size?: number;
   /** Gallery / docs: freeze a visual state. */
   forceState?: DigitCellForceState;
-  onPress: () => void;
+  onPress: (id?: string) => void;
 };
 
-export function DigitCell({
+export const DigitCell = React.memo(function DigitCell({
+  id,
   value,
   selected,
   crossed,
@@ -39,7 +77,7 @@ export function DigitCell({
   forceState,
   onPress,
 }: Props) {
-  const { playKeyClick, playMatchChime } = useMusic();
+  const { playKeyClick, playMatchChime } = useMusicActions();
   const playMatchChimeRef = useRef(playMatchChime);
   playMatchChimeRef.current = playMatchChime;
   const spawnBubbles = useSpawnMatchBubbles();
@@ -50,18 +88,7 @@ export function DigitCell({
     getBoundingClientRect?: () => { x: number; y: number; width: number; height: number };
   } | null>(null);
   const fontSize = size >= 42 ? 18 : size >= 36 ? 15 : 13;
-  const layout = useMemo(
-    () =>
-      StyleSheet.create({
-        box: {
-          width: size,
-          height: size,
-          margin: Math.max(2, Math.round(size * 0.06)),
-          flexShrink: 0,
-        },
-      }),
-    [size],
-  );
+  const boxStyle = getBoxStyle(size);
   const frozen = Boolean(forceState);
   const showSelected = forceState ? forceState === 'selected' : selected;
   const showCrossed = forceState ? forceState === 'crossed' : crossed;
@@ -69,30 +96,19 @@ export function DigitCell({
     ? forceState === 'hinted'
     : Boolean((tutorial || hinted) && !selected);
   const showDisabled = forceState === 'disabled';
+  const showClick = showSelected;
   const textColor = showCrossed || showDisabled
     ? colors.textMuted
-    : showSelected
+    : showClick
       ? colors.textOnPrimary
       : colors.text;
-  // One object so iOS applies fontWeight and color together. A separate color
-  // style is dropped on the digit that was just tapped, and it stays black.
-  const textStyle = useMemo(() => {
-    const style: TextStyle = {
-      fontWeight: '700',
-      fontSize,
-      color: textColor,
-      ...(showCrossed
-        ? { textDecorationLine: 'line-through' as const, textDecorationColor: textColor }
-        : null),
-      ...(Platform.OS === 'web' ? ({ WebkitTextFillColor: textColor } as TextStyle) : null),
-    };
-    return style;
-  }, [fontSize, showCrossed, textColor]);
+  // One cached object so iOS applies fontWeight and color together without allocating per cell.
+  const textStyle = getTextStyle(fontSize, textColor, showCrossed);
   const crossedBefore = useRef(showCrossed);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const becameCrossed = showCrossed && !crossedBefore.current;
     crossedBefore.current = showCrossed;
-    if (!becameCrossed || forceState) {
+    if (!becameCrossed || forceState || !matchFxEnabled()) {
       return;
     }
     const now = Date.now();
@@ -107,21 +123,12 @@ export function DigitCell({
       }
       spawnBubblesRef.current(x + width / 2, y + height / 2);
     };
-    const measure = () => {
-      if (node?.measureInWindow) {
-        node.measureInWindow(emit);
-        return;
-      }
-      const rect = node?.getBoundingClientRect?.();
-      if (rect) {
-        emit(rect.x, rect.y, rect.width, rect.height);
-      }
-    };
-    if (Platform.OS === 'web') {
-      requestAnimationFrame(() => requestAnimationFrame(measure));
-    } else {
-      measure();
+    const rect = node?.getBoundingClientRect?.();
+    if (rect) {
+      emit(rect.x, rect.y, rect.width, rect.height);
+      return;
     }
+    node?.measureInWindow?.(emit);
   }, [forceState, showCrossed]);
 
   const webButtonStyle = useMemo(() => {
@@ -141,7 +148,7 @@ export function DigitCell({
         cellRef.current = node as typeof cellRef.current;
       }}
       collapsable={false}
-      style={layout.box}
+      style={boxStyle}
     >
     <Pressable
       accessibilityRole="button"
@@ -156,7 +163,7 @@ export function DigitCell({
           ? undefined
           : () => {
               playKeyClick();
-              onPress();
+              onPress(id);
             }
       }
       style={(state: HoverPress) => {
@@ -165,27 +172,38 @@ export function DigitCell({
           : isHovered(state) && !showCrossed && !showDisabled;
         const pressed = forceState
           ? forceState === 'pressed'
-          : state.pressed && !showCrossed && !showDisabled;
+          : state.pressed && !showCrossed && !showDisabled && !frozen;
         return [
           styles.cell,
           styles.fill,
           showHinted && styles.highlight,
-          showSelected && styles.selected,
+          showClick && styles.selected,
           showCrossed && styles.crossed,
           showDisabled && styles.disabledPreview,
-          hovered && !showSelected && !showCrossed && styles.hover,
-          pressed && styles.pressed,
+          hovered && !showClick && !showCrossed && styles.hover,
+          pressed && !showCrossed && styles.pressed,
           webButtonStyle,
         ];
       }}
     >
-      <Text key={textColor} style={textStyle}>
-        {value}
-      </Text>
+      {(state: HoverPress) => {
+        const pressed = forceState
+          ? forceState === 'pressed'
+          : state.pressed && !showCrossed && !showDisabled && !frozen;
+        const color = pressed && !showCrossed ? colors.textOnPrimary : textColor;
+        return (
+          <Text
+            key={Platform.OS === 'web' ? color : undefined}
+            style={pressed ? getTextStyle(fontSize, color, showCrossed) : textStyle}
+          >
+            {value}
+          </Text>
+        );
+      }}
     </Pressable>
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   fill: {
@@ -209,7 +227,8 @@ const styles = StyleSheet.create({
   pressed: {
     transform: [{ scale: 0.96 }],
     borderColor: colors.primaryDark,
-    backgroundColor: colors.primarySoft,
+    backgroundColor: colors.cellSelected,
+    borderWidth: 2,
   },
   selected: {
     backgroundColor: colors.cellSelected,

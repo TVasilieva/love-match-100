@@ -1,12 +1,13 @@
-import React from 'react';
+import React, { ReactNode } from 'react';
 import {
   ActivityIndicator,
   Pressable,
+  StyleProp,
   StyleSheet,
   Text,
   ViewStyle,
 } from 'react-native';
-import { useMusic } from '../../context/MusicContext';
+import { useMusicActions } from '../../context/MusicContext';
 import { colors, radii, shadow, typography } from '../../theme';
 import { HoverPress, isHovered } from '../../theme/press';
 
@@ -15,13 +16,18 @@ export type ButtonForceState = 'default' | 'hover' | 'pressed' | 'disabled' | 'l
 
 type Props = {
   title: string;
+  /** Custom label, for example hollow stars in place of a hidden name */
+
+  titleContent?: ReactNode;
   onPress?: () => void;
   variant?: ButtonVariant;
   disabled?: boolean;
   loading?: boolean;
   /** Gallery / docs: freeze a visual state. */
   forceState?: ButtonForceState;
-  style?: ViewStyle;
+  style?: StyleProp<ViewStyle>;
+  /** Shorter label for tight layouts (modals, toolbars). */
+  compact?: boolean;
 };
 
 const VARIANT_BG = {
@@ -57,7 +63,7 @@ const VARIANT_LABEL = {
   secondary: 'labelPrimaryDark',
   ghost: 'labelPrimaryDark',
   danger: 'labelOnPrimary',
-  gold: 'labelDefault',
+  gold: 'labelOnPrimary',
 } as const;
 
 const VARIANT_OUTLINED: Partial<Record<ButtonVariant, true>> = {
@@ -76,19 +82,21 @@ const VARIANT_SPINNER: Record<ButtonVariant, string> = {
   secondary: colors.primaryDark,
   ghost: colors.primaryDark,
   danger: colors.textOnPrimary,
-  gold: colors.text,
+  gold: colors.textOnPrimary,
 };
 
 export function Button({
   title,
+  titleContent,
   onPress,
   variant = 'primary',
   disabled,
   loading,
   forceState,
   style,
+  compact = false,
 }: Props) {
-  const { playKeyClick } = useMusic();
+  const { playKeyClick } = useMusicActions();
   const frozen = Boolean(forceState);
   const showLoading = forceState === 'loading' || Boolean(loading);
   const showDisabled = forceState === 'disabled' || Boolean(disabled);
@@ -97,6 +105,7 @@ export function Button({
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={title}
       onPress={
         frozen
           ? undefined
@@ -123,6 +132,7 @@ export function Button({
 
         return [
           styles.base,
+          compact && styles.baseCompact,
           styles[bgKey],
           VARIANT_OUTLINED[variant] ? styles.outlined : null,
           VARIANT_OUTLINED[variant] ? styles.borderSecondary : null,
@@ -136,8 +146,17 @@ export function Button({
     >
       {showLoading ? (
         <ActivityIndicator color={VARIANT_SPINNER[variant]} />
+      ) : titleContent ? (
+        titleContent
       ) : (
-        <Text style={styles[VARIANT_LABEL[variant]]}>{title}</Text>
+        <Text
+          style={[styles[VARIANT_LABEL[variant]], compact && styles.labelCompact]}
+          numberOfLines={compact ? 1 : undefined}
+          adjustsFontSizeToFit={compact}
+          minimumFontScale={compact ? 0.82 : undefined}
+        >
+          {title}
+        </Text>
       )}
     </Pressable>
   );
@@ -225,5 +244,13 @@ const styles = StyleSheet.create({
   labelDefault: {
     ...typography.button,
     color: colors.text,
+  },
+  baseCompact: {
+    minHeight: 44,
+    paddingHorizontal: 10,
+  },
+  labelCompact: {
+    fontSize: 14,
+    lineHeight: 17,
   },
 });

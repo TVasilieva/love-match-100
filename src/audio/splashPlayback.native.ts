@@ -5,9 +5,9 @@ export type SplashHandle = {
   stop: () => void;
 };
 
-const SOURCE = require('../../assets/audio/splash-anthem.wav');
+/** Same soft piano loop as in-game default — avoids the old synth sting. */
+const SOURCE = require('../../assets/audio/calm-soft-piano.mp3');
 
-/** Phone: the same sting, pre-rendered so it starts with the logo. */
 export async function startSplashPlayback(
   volume: number,
   onBlocked: (blocked: boolean) => void,
@@ -24,7 +24,7 @@ export async function startSplashPlayback(
   });
   const player = createAudioPlayer(SOURCE);
   player.loop = true;
-  player.volume = Math.min(0.5, Math.max(0.16, volume));
+  player.volume = Math.min(0.38, Math.max(0.12, volume * 0.82));
   player.play();
   return {
     unlock: () => {

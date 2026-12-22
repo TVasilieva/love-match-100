@@ -1,37 +1,50 @@
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Animated as RNAnimated,
+  Easing,
   Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   useWindowDimensions,
   View,
 } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import Animated, {
+  runOnJS,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 import { useTranslation } from 'react-i18next';
 import { chunkRows } from '../../engine/digits';
 import { DigitCell as DigitCellModel } from '../../engine/matching';
-import { colors, radii } from '../../theme';
+import { colors, radii, spacing } from '../../theme';
 import { HoverPress, isHovered } from '../../theme/press';
 import { IconEye, IconStar } from '../ui/Icons';
 import { DigitCell } from './DigitCell';
 
 const GRID_PAD = 8;
+const BOARD_PAD = 8;
+/** Never open the board with digit buttons smaller than this (px) — matches step 2 size. */
+const MIN_OPEN_CELL_PX = 40;
+/** Bounded pinch-zoom range: user-triggered only (never on scroll/tap). */
+const MIN_ZOOM_SCALE = 0.6;
+const MAX_ZOOM_SCALE = 1.45;
+const SCROLL_TRACK_INSET = 12;
+const EMPTY_IDS: string[] = [];
 
-type Scrollable = {
-  scrollTo: (options: { x?: number; y?: number; animated?: boolean }) => void;
-};
-
-type Measurable = {
-  measureInWindow: (
-    callback: (x: number, y: number, width: number, height: number) => void,
+type WheelNode = {
+  addEventListener: (
+    type: 'wheel',
+    listener: (event: { preventDefault: () => void; deltaY: number }) => void,
+    options?: { passive?: boolean },
   ) => void;
-};
-
-type WebScrollNode = {
-  scrollTo: (options: { left?: number; top?: number; behavior?: string }) => void;
-  clientWidth?: number;
-  clientHeight?: number;
+  removeEventListener: (
+    type: 'wheel',
+    listener: (event: { preventDefault: () => void; deltaY: number }) => void,
+  ) => void;
 };
 
 type Props = {
@@ -40,44 +53,210 @@ type Props = {
   highlightIds?: string[];
   compact?: boolean;
   interactive?: boolean;
+  /** Allow pan/zoom even when cell taps are disabled (e.g. tutorial step 1). */
+  panZoomEnabled?: boolean;
   /** One letter per column when the board width follows the name. */
   columnLetters?: string[];
   lettersHidden?: boolean;
   onToggleLettersHidden?: () => void;
+  /** Bumps when a hint should move the board onto the highlighted pair. */
+  hintToken?: number;
+  /** First game board: nudge scroll + zoom coach when the row is wider than the screen. */
+  coachScroll?: boolean;
+  /** Explicit coach demo mode: scroll only, zoom only, or both in sequence. */
+  coachMode?: 'scroll' | 'zoom' | 'both';
+  onCoachScrollDone?: () => void;
+  /** Tutorial: shrink the whole board into the viewport (top-left), no wide overflow. */
+  fitViewport?: boolean;
   onPress: (id: string) => void;
 };
+
+/** Scale uses the view center on web and Android. Inset converts that to the visual edge. */
+function centerInset(size: number, scale: number) {
+  'worklet';
+  return (size * (1 - scale)) / 2;
+}
+
+function contentPoint(focal: number, translate: number, scale: number, size: number) {
+  'worklet';
+  return (focal - translate - centerInset(size, scale)) / (scale || 1);
+}
+
+function translateForPoint(
+  focal: number,
+  point: number,
+  scale: number,
+  size: number,
+) {
+  'worklet';
+  return focal - centerInset(size, scale) - point * scale;
+}
+
+function clampBoard(
+  nx: number,
+  ny: number,
+  scale: number,
+  contentW: number,
+  contentH: number,
+  viewW: number,
+  viewH: number,
+) {
+  'worklet';
+  const ox = centerInset(contentW, scale);
+  const oy = centerInset(contentH, scale);
+  const sw = contentW * scale;
+  const sh = contentH * scale;
+  let visualX = nx + ox;
+  let visualY = ny + oy;
+  if (sw <= viewW + 2) {
+    visualX = BOARD_PAD;
+  } else {
+    visualX = Math.min(BOARD_PAD, Math.max(viewW - sw - BOARD_PAD, visualX));
+  }
+  if (sh <= viewH + 2) {
+    visualY = BOARD_PAD;
+  } else {
+    visualY = Math.min(BOARD_PAD, Math.max(viewH - sh - BOARD_PAD, visualY));
+  }
+  return { x: visualX - ox, y: visualY - oy };
+}
+
+function ScrollHint() {
+  const shift = useRef(new RNAnimated.Value(0)).current;
+  useEffect(() => {
+    const loop = RNAnimated.loop(
+      RNAnimated.sequence([
+        RNAnimated.timing(shift, {
+          toValue: 1,
+          duration: 680,
+          easing: Easing.inOut(Easing.quad),
+          useNativeDriver: true,
+        }),
+        RNAnimated.timing(shift, {
+          toValue: 0,
+          duration: 520,
+          easing: Easing.inOut(Easing.quad),
+          useNativeDriver: true,
+        }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [shift]);
+  const x = shift.interpolate({ inputRange: [0, 1], outputRange: [0, -28] });
+  return (
+    <View style={styles.scrollRow}>
+      <RNAnimated.Text style={[styles.scrollArrow, { transform: [{ translateX: x }] }]}>←</RNAnimated.Text>
+      <Text style={styles.scrollArrow}>→</Text>
+    </View>
+  );
+}
+
+function PinchHint() {
+  const spread = useRef(new RNAnimated.Value(0)).current;
+  useEffect(() => {
+    const loop = RNAnimated.loop(
+      RNAnimated.sequence([
+        RNAnimated.timing(spread, {
+          toValue: 1,
+          duration: 680,
+          easing: Easing.inOut(Easing.quad),
+          useNativeDriver: true,
+        }),
+        RNAnimated.timing(spread, {
+          toValue: 0,
+          duration: 560,
+          easing: Easing.inOut(Easing.quad),
+          useNativeDriver: true,
+        }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [spread]);
+  const aX = spread.interpolate({ inputRange: [0, 1], outputRange: [2, -12] });
+  const aY = spread.interpolate({ inputRange: [0, 1], outputRange: [-2, 8] });
+  const bX = spread.interpolate({ inputRange: [0, 1], outputRange: [-2, 12] });
+  const bY = spread.interpolate({ inputRange: [0, 1], outputRange: [2, -8] });
+  return (
+    <View style={styles.scrollRow}>
+      <RNAnimated.View style={[styles.pinchDot, { transform: [{ translateX: aX }, { translateY: aY }] }]}>
+        <Text style={styles.pinchArrow}>↙</Text>
+      </RNAnimated.View>
+      <RNAnimated.View style={[styles.pinchDot, { transform: [{ translateX: bX }, { translateY: bY }] }]}>
+        <Text style={styles.pinchArrow}>↗</Text>
+      </RNAnimated.View>
+    </View>
+  );
+}
 
 export function DigitBoard({
   cells,
   columns,
-  highlightIds = [],
+  highlightIds = EMPTY_IDS,
   compact = false,
   interactive = true,
+  panZoomEnabled,
   columnLetters,
   lettersHidden = false,
   onToggleLettersHidden,
+  hintToken = 0,
+  coachScroll = false,
+  coachMode,
+  onCoachScrollDone,
+  fitViewport = false,
   onPress,
 }: Props) {
   const { t } = useTranslation();
-  const highlightSet = new Set(highlightIds);
-  const rows = chunkRows(cells, columns);
-  const { width } = useWindowDimensions();
-  const cellSize = compact ? 36 : width < 380 ? 40 : 44;
+  const { width: windowWidth } = useWindowDimensions();
+  const canPanZoom = panZoomEnabled ?? interactive;
+  const highlightSet = useMemo(() => new Set(highlightIds), [highlightIds]);
+  const onPressRef = useRef(onPress);
+  onPressRef.current = onPress;
+  const interactiveRef = useRef(interactive);
+  interactiveRef.current = interactive;
+  const lastTapRef = useRef({ id: '', at: 0 });
+  const pressCell = useCallback((id?: string) => {
+    if (!id || !interactiveRef.current) {
+      return;
+    }
+    const now = Date.now();
+    if (lastTapRef.current.id === id && now - lastTapRef.current.at < 90) {
+      return;
+    }
+    lastTapRef.current = { id, at: now };
+    onPressRef.current(id);
+  }, []);
+  const rows = useMemo(() => chunkRows(cells, columns), [cells, columns]);
+  const [viewport, setViewport] = useState({ w: 0, h: 0 });
+  const [content, setContent] = useState({ w: 0, h: 0 });
+  const [coachPhase, setCoachPhase] = useState<'none' | 'scroll' | 'zoom'>('none');
+  const [coachRunId, setCoachRunId] = useState(0);
+  const coachArmed = useRef(false);
+  const coachTimers = useRef<Array<ReturnType<typeof setTimeout>>>([]);
+  const fittedLayout = useRef({ w: 0, h: 0, contentW: 0, contentH: 0, cellSize: 0 });
+  const cellSize = compact ? 38 : windowWidth < 400 ? 40 : 44;
   const cellMargin = Math.max(2, Math.round(cellSize * 0.06));
   const step = cellSize + cellMargin * 2;
   const showLetters = Boolean(columnLetters && columnLetters.length > 0);
   const letterRowHeight = showLetters ? Math.max(28, Math.round(cellSize * 0.72)) + cellMargin * 2 + 4 : 0;
-  // Include grid padding so the last column is not clipped by the fixed width.
   const boardWidth =
     columns * step +
     (onToggleLettersHidden ? step : 0) +
     GRID_PAD * 2;
+  const boardHeight =
+    rows.length * step +
+    (showLetters ? letterRowHeight + 4 : 0) +
+    GRID_PAD +
+    16;
   const layout = useMemo(
     () =>
       StyleSheet.create({
         grid: {
           width: boardWidth,
           flexShrink: 0,
+          flexDirection: 'column',
+          alignItems: 'flex-start',
         },
         letterCell: {
           width: cellSize,
@@ -92,30 +271,284 @@ export function DigitBoard({
     [boardWidth, cellMargin, cellSize],
   );
 
-  const hScrollRef = useRef<Scrollable | null>(null);
-  const vScrollRef = useRef<Scrollable | null>(null);
-  const webScrollRef = useRef<WebScrollNode | null>(null);
-  const viewportRef = useRef<Measurable | null>(null);
-  const hintedKey = cells
-    .filter((cell) => cell.hinted)
-    .map((cell) => cell.id)
-    .join('|');
+  const scale = useSharedValue(1);
+  const savedScale = useSharedValue(1);
+  const tx = useSharedValue(BOARD_PAD);
+  const ty = useSharedValue(BOARD_PAD);
+  const savedTx = useSharedValue(BOARD_PAD);
+  const savedTy = useSharedValue(BOARD_PAD);
+  const minScaleSv = useSharedValue(MIN_ZOOM_SCALE);
+  const maxScaleSv = useSharedValue(MAX_ZOOM_SCALE);
+  const viewWSv = useSharedValue(0);
+  const viewHSv = useSharedValue(0);
+  const contentWSv = useSharedValue(boardWidth);
+  const contentHSv = useSharedValue(boardHeight);
+
+  const clearCoachTimers = useCallback(() => {
+    coachTimers.current.forEach((timer) => clearTimeout(timer));
+    coachTimers.current = [];
+  }, []);
+
+  const hideCoach = useCallback(() => {
+    clearCoachTimers();
+    setCoachPhase('none');
+  }, [clearCoachTimers]);
+
+  const contentW = content.w || boardWidth;
+  const contentH = content.h || boardHeight;
 
   useEffect(() => {
-    if (!hintedKey) {
+    viewWSv.value = viewport.w;
+    viewHSv.value = viewport.h;
+    contentWSv.value = contentW;
+    contentHSv.value = contentH;
+  }, [contentH, contentW, contentHSv, contentWSv, viewHSv, viewWSv, viewport.h, viewport.w]);
+
+  const effectiveCoachMode: 'scroll' | 'zoom' | 'both' | null =
+    coachMode ?? (coachScroll ? 'both' : null);
+
+  useEffect(() => {
+    coachArmed.current = false;
+  }, [columns, effectiveCoachMode]);
+
+  useEffect(() => {
+    if (!viewport.w || !viewport.h || !contentW || !contentH) {
       return;
     }
-    const hinted = cells.filter((cell) => cell.hinted);
+    const prev = fittedLayout.current;
+    const contentChanged =
+      prev.contentW !== contentW || prev.contentH !== contentH || prev.cellSize !== cellSize;
+    const viewportJumped =
+      Math.abs(prev.w - viewport.w) > 2 || Math.abs(prev.h - viewport.h) > 2;
+    const fitW = viewport.w / contentW;
+    const fitH = viewport.h / contentH;
+    const fit = Math.min(1, fitW, fitH);
+    // Keep digit buttons at least MIN_OPEN_CELL_PX when the board opens.
+    // If the board is wider than that, open at readable scale and let the user scroll.
+    const minOpenScale = Math.min(1, MIN_OPEN_CELL_PX / cellSize);
+    const startScale =
+      fit >= minOpenScale
+        ? fit
+        : fitViewport
+          ? minOpenScale
+          : 1;
+    const armCoach = () => {
+      const canCoach =
+        effectiveCoachMode === 'zoom' ||
+        (effectiveCoachMode !== null &&
+          (contentW * startScale > viewport.w + 12 || contentH * startScale > viewport.h + 12));
+      if (canCoach && !coachArmed.current) {
+        coachArmed.current = true;
+        setCoachPhase(effectiveCoachMode === 'zoom' ? 'zoom' : 'scroll');
+        setCoachRunId((value) => value + 1);
+      }
+    };
+    // Android can report a 1px viewport wobble after a digit tap. Re-fitting then
+    // snaps the board and looks like the whole screen jumps.
+    if (prev.w > 0 && !contentChanged && !viewportJumped) {
+      armCoach();
+      return;
+    }
+    if (prev.w > 0 && !contentChanged && viewportJumped) {
+      const placed = clampBoard(
+        tx.value,
+        ty.value,
+        scale.value,
+        contentW,
+        contentH,
+        viewport.w,
+        viewport.h,
+      );
+      tx.value = placed.x;
+      ty.value = placed.y;
+      savedTx.value = placed.x;
+      savedTy.value = placed.y;
+      fittedLayout.current = {
+        w: viewport.w,
+        h: viewport.h,
+        contentW,
+        contentH,
+        cellSize,
+      };
+      armCoach();
+      return;
+    }
+    const minScale = Math.min(startScale, MIN_ZOOM_SCALE);
+    minScaleSv.value = minScale;
+    maxScaleSv.value = MAX_ZOOM_SCALE;
+    scale.value = startScale;
+    savedScale.value = startScale;
+    const placed = clampBoard(
+      BOARD_PAD - centerInset(contentW, startScale),
+      BOARD_PAD - centerInset(contentH, startScale),
+      startScale,
+      contentW,
+      contentH,
+      viewport.w,
+      viewport.h,
+    );
+    tx.value = placed.x;
+    ty.value = placed.y;
+    savedTx.value = placed.x;
+    savedTy.value = placed.y;
+    fittedLayout.current = {
+      w: viewport.w,
+      h: viewport.h,
+      contentW,
+      contentH,
+      cellSize,
+    };
+    armCoach();
+    // Re-fit only when the board itself changes. A tap must not reset pan or zoom.
+  }, [
+    cellSize,
+    contentH,
+    contentW,
+    effectiveCoachMode,
+    fitViewport,
+    maxScaleSv,
+    minScaleSv,
+    savedScale,
+    savedTx,
+    savedTy,
+    scale,
+    tx,
+    ty,
+    viewport.h,
+    viewport.w,
+  ]);
+
+  useEffect(() => {
+    if (!coachRunId || !effectiveCoachMode || !viewport.w || !viewport.h || !contentW || !contentH) {
+      return;
+    }
+    clearCoachTimers();
+    const baseScale = savedScale.value || 1;
+    const baseTx = savedTx.value;
+    const baseTy = savedTy.value;
+    const scaledW = contentW * baseScale;
+    const scaledH = contentH * baseScale;
+    const timers: Array<ReturnType<typeof setTimeout>> = [];
+
+    const runZoomDemo = (startOffset: number) => {
+      const tZoomOut = setTimeout(() => {
+        setCoachPhase('zoom');
+        const outScale = Math.max(MIN_ZOOM_SCALE, baseScale * 0.72);
+        const outPlaced = clampBoard(
+          BOARD_PAD - centerInset(contentW, outScale),
+          BOARD_PAD - centerInset(contentH, outScale),
+          outScale,
+          contentW,
+          contentH,
+          viewport.w,
+          viewport.h,
+        );
+        scale.value = withTiming(outScale, { duration: 540 });
+        tx.value = withTiming(outPlaced.x, { duration: 540 });
+        ty.value = withTiming(outPlaced.y, { duration: 540 });
+      }, startOffset);
+
+      const tZoomIn = setTimeout(() => {
+        const inScale = Math.min(MAX_ZOOM_SCALE, baseScale * 1.22);
+        const inPlaced = clampBoard(
+          BOARD_PAD - centerInset(contentW, inScale),
+          BOARD_PAD - centerInset(contentH, inScale),
+          inScale,
+          contentW,
+          contentH,
+          viewport.w,
+          viewport.h,
+        );
+        scale.value = withTiming(inScale, { duration: 540 });
+        tx.value = withTiming(inPlaced.x, { duration: 540 });
+        ty.value = withTiming(inPlaced.y, { duration: 540 });
+      }, startOffset + 880);
+
+      const tZoomBack = setTimeout(() => {
+        scale.value = withTiming(baseScale, { duration: 480 });
+        tx.value = withTiming(baseTx, { duration: 480 });
+        ty.value = withTiming(baseTy, { duration: 480 });
+      }, startOffset + 1720);
+
+      timers.push(tZoomOut, tZoomIn, tZoomBack);
+    };
+
+    if (effectiveCoachMode === 'zoom') {
+      runZoomDemo(260);
+      timers.push(
+        setTimeout(() => {
+          setCoachPhase('none');
+          onCoachScrollDone?.();
+        }, 4400),
+      );
+    } else {
+      const nudgeX = Math.min(92, Math.max(0, scaledW - viewport.w + 24));
+      const nudgeY = Math.min(68, Math.max(0, scaledH - viewport.h + 24));
+      // Demonstrate horizontal + vertical scroll
+      tx.value = withTiming(baseTx - nudgeX * 0.55, { duration: 500 });
+      if (nudgeY > 12) {
+        ty.value = withTiming(baseTy - nudgeY * 0.45, { duration: 500 });
+      }
+      timers.push(
+        setTimeout(() => {
+          tx.value = withTiming(baseTx, { duration: 460 });
+          ty.value = withTiming(baseTy, { duration: 460 });
+        }, 620),
+      );
+
+      if (effectiveCoachMode === 'both') {
+        runZoomDemo(2300);
+        timers.push(
+          setTimeout(() => {
+            setCoachPhase('none');
+            onCoachScrollDone?.();
+          }, 6000),
+        );
+      } else {
+        timers.push(
+          setTimeout(() => {
+            setCoachPhase('none');
+            onCoachScrollDone?.();
+          }, 4200),
+        );
+      }
+    }
+
+    coachTimers.current = timers;
+    return clearCoachTimers;
+  }, [
+    clearCoachTimers,
+    coachRunId,
+    contentH,
+    contentW,
+    effectiveCoachMode,
+    onCoachScrollDone,
+    savedScale,
+    savedTx,
+    savedTy,
+    scale,
+    tx,
+    ty,
+    viewport.h,
+    viewport.w,
+  ]);
+
+  const cellsRef = useRef(cells);
+  cellsRef.current = cells;
+  useEffect(() => {
+    if (!hintToken || !viewport.w || !viewport.h || !contentW || !contentH) {
+      return;
+    }
+    const hinted = cellsRef.current.filter((cell) => cell.hinted);
     if (hinted.length === 0) {
       return;
     }
-
     let minCol = columns;
     let maxCol = 0;
     let minRow = rows.length;
     let maxRow = 0;
     hinted.forEach((cell) => {
-      const index = cells.findIndex((item) => item.id === cell.id);
+      const index = cellsRef.current.findIndex((item) => item.id === cell.id);
       if (index < 0) {
         return;
       }
@@ -126,46 +559,268 @@ export function DigitBoard({
       minRow = Math.min(minRow, row);
       maxRow = Math.max(maxRow, row);
     });
+    const letterOffset = showLetters ? letterRowHeight + 4 : 0;
+    const px = GRID_PAD + ((minCol + maxCol) / 2) * step + step / 2;
+    const py = GRID_PAD + letterOffset + ((minRow + maxRow) / 2) * step + step / 2;
+    const nextScale = scale.value;
+    let nextTx = translateForPoint(viewport.w / 2, px, nextScale, contentW);
+    let nextTy = translateForPoint(viewport.h / 2, py, nextScale, contentH);
+    const placed = clampBoard(nextTx, nextTy, nextScale, contentW, contentH, viewport.w, viewport.h);
+    nextTx = placed.x;
+    nextTy = placed.y;
+    const timing = { duration: 240 };
+    tx.value = withTiming(nextTx, timing);
+    ty.value = withTiming(nextTy, timing, (finished) => {
+      if (finished) {
+        savedTx.value = nextTx;
+        savedTy.value = nextTy;
+      }
+    });
+  }, [
+    columns,
+    contentH,
+    contentW,
+    hintToken,
+    letterRowHeight,
+    rows.length,
+    scale,
+    showLetters,
+    step,
+    savedTx,
+    savedTy,
+    tx,
+    ty,
+    viewport.h,
+    viewport.w,
+  ]);
 
-    const targetX = GRID_PAD + ((minCol + maxCol) / 2) * step + step / 2;
-    const targetY =
-      GRID_PAD + letterRowHeight + ((minRow + maxRow) / 2) * step + step / 2;
+  const applyZoom = useCallback(
+    (nextScale: number, focalX: number, focalY: number) => {
+      const prev = savedScale.value || 1;
+      const px = contentPoint(focalX, savedTx.value, prev, contentWSv.value);
+      const py = contentPoint(focalY, savedTy.value, prev, contentHSv.value);
+      const nx = translateForPoint(focalX, px, nextScale, contentWSv.value);
+      const ny = translateForPoint(focalY, py, nextScale, contentHSv.value);
+      const placed = clampBoard(
+        nx,
+        ny,
+        nextScale,
+        contentWSv.value,
+        contentHSv.value,
+        viewWSv.value,
+        viewHSv.value,
+      );
+      scale.value = nextScale;
+      tx.value = placed.x;
+      ty.value = placed.y;
+      savedScale.value = nextScale;
+      savedTx.value = placed.x;
+      savedTy.value = placed.y;
+    },
+    [contentHSv, contentWSv, savedScale, savedTx, savedTy, scale, tx, ty, viewHSv, viewWSv],
+  );
 
-    const scrollNative = (viewW: number, viewH: number) => {
-      const x = Math.max(0, targetX - viewW / 2);
-      const y = Math.max(0, targetY - viewH / 2);
-      hScrollRef.current?.scrollTo({ x, animated: true });
-      vScrollRef.current?.scrollTo({ y, animated: true });
-    };
-
-    const scrollWeb = (node: WebScrollNode, viewW: number, viewH: number) => {
-      const x = Math.max(0, targetX - viewW / 2);
-      const y = Math.max(0, targetY - viewH / 2);
-      node.scrollTo({ left: x, top: y, behavior: 'smooth' });
-    };
-
-    requestAnimationFrame(() => {
-      if (Platform.OS === 'web') {
-        const node = webScrollRef.current;
-        if (node && typeof node.scrollTo === 'function') {
-          scrollWeb(node, node.clientWidth || width, node.clientHeight || 240);
+  const gesture = useMemo(() => {
+    const pinch = Gesture.Pinch()
+      .enabled(canPanZoom)
+      .onBegin(() => {
+        runOnJS(hideCoach)();
+        savedScale.value = scale.value;
+        savedTx.value = tx.value;
+        savedTy.value = ty.value;
+      })
+      .onUpdate((event) => {
+        const next = Math.min(
+          maxScaleSv.value,
+          Math.max(minScaleSv.value, savedScale.value * event.scale),
+        );
+        const prev = savedScale.value || 1;
+        const px = contentPoint(event.focalX, savedTx.value, prev, contentWSv.value);
+        const py = contentPoint(event.focalY, savedTy.value, prev, contentHSv.value);
+        const nx = translateForPoint(event.focalX, px, next, contentWSv.value);
+        const ny = translateForPoint(event.focalY, py, next, contentHSv.value);
+        const placed = clampBoard(
+          nx,
+          ny,
+          next,
+          contentWSv.value,
+          contentHSv.value,
+          viewWSv.value,
+          viewHSv.value,
+        );
+        scale.value = next;
+        tx.value = placed.x;
+        ty.value = placed.y;
+      })
+      .onEnd(() => {
+        savedScale.value = scale.value;
+        savedTx.value = tx.value;
+        savedTy.value = ty.value;
+      });
+    const pan = Gesture.Pan()
+      .enabled(canPanZoom)
+      // Scroll starts only after a clear drag, so a tap with a little finger slip still picks the digit.
+      .activeOffsetX([-14, 14])
+      .activeOffsetY([-14, 14])
+      .maxPointers(1)
+      .onBegin(() => {
+        savedTx.value = tx.value;
+        savedTy.value = ty.value;
+      })
+      .onStart(() => {
+        runOnJS(hideCoach)();
+      })
+      .onUpdate((event) => {
+        if (event.numberOfPointers > 1) {
+          return;
         }
+        const placed = clampBoard(
+          savedTx.value + event.translationX,
+          savedTy.value + event.translationY,
+          scale.value,
+          contentWSv.value,
+          contentHSv.value,
+          viewWSv.value,
+          viewHSv.value,
+        );
+        tx.value = placed.x;
+        ty.value = placed.y;
+      })
+      .onEnd(() => {
+        const placed = clampBoard(
+          tx.value,
+          ty.value,
+          scale.value,
+          contentWSv.value,
+          contentHSv.value,
+          viewWSv.value,
+          viewHSv.value,
+        );
+        tx.value = placed.x;
+        ty.value = placed.y;
+        savedTx.value = placed.x;
+        savedTy.value = placed.y;
+      });
+    return Gesture.Simultaneous(pinch, pan);
+  }, [
+    canPanZoom,
+    contentHSv,
+    contentWSv,
+    hideCoach,
+    maxScaleSv,
+    minScaleSv,
+    savedScale,
+    savedTx,
+    savedTy,
+    scale,
+    tx,
+    ty,
+    viewHSv,
+    viewWSv,
+  ]);
+
+  const boardStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: tx.value }, { translateY: ty.value }, { scale: scale.value }],
+  }));
+
+  const hBarTrackStyle = useAnimatedStyle(() => {
+    const sw = contentWSv.value * scale.value;
+    const show = viewWSv.value > 0 && sw > viewWSv.value + 6;
+    return { opacity: show ? 1 : 0 };
+  });
+
+  const hBarThumbStyle = useAnimatedStyle(() => {
+    const vw = viewWSv.value;
+    const sw = contentWSv.value * scale.value;
+    if (vw <= 0 || sw <= vw + 6) {
+      return { width: 0, transform: [{ translateX: 0 }] };
+    }
+    const trackW = Math.max(40, vw - SCROLL_TRACK_INSET * 2);
+    const visualX = tx.value + centerInset(contentWSv.value, scale.value);
+    const maxScroll = Math.max(1, sw - vw + BOARD_PAD * 2);
+    const p = Math.min(1, Math.max(0, (BOARD_PAD - visualX) / maxScroll));
+    const thumbW = Math.max(36, Math.min(trackW - 8, (vw / sw) * trackW));
+    return {
+      width: thumbW,
+      transform: [{ translateX: p * (trackW - thumbW) }],
+    };
+  });
+
+  const vBarTrackStyle = useAnimatedStyle(() => {
+    const sh = contentHSv.value * scale.value;
+    const show = viewHSv.value > 0 && sh > viewHSv.value + 6;
+    return { opacity: show ? 1 : 0 };
+  });
+
+  const vBarThumbStyle = useAnimatedStyle(() => {
+    const vh = viewHSv.value;
+    const sh = contentHSv.value * scale.value;
+    if (vh <= 0 || sh <= vh + 6) {
+      return { height: 0, transform: [{ translateY: 0 }] };
+    }
+    const trackH = Math.max(40, vh - SCROLL_TRACK_INSET * 2 - 10);
+    const visualY = ty.value + centerInset(contentHSv.value, scale.value);
+    const maxScroll = Math.max(1, sh - vh + BOARD_PAD * 2);
+    const p = Math.min(1, Math.max(0, (BOARD_PAD - visualY) / maxScroll));
+    const thumbH = Math.max(36, Math.min(trackH - 8, (vh / sh) * trackH));
+    return {
+      height: thumbH,
+      transform: [{ translateY: p * (trackH - thumbH) }],
+    };
+  });
+
+  const rightFadeStyle = useAnimatedStyle(() => {
+    const vw = viewWSv.value;
+    const sw = contentWSv.value * scale.value;
+    if (vw <= 0 || sw <= vw + 6) {
+      return { opacity: 0 };
+    }
+    const visualX = tx.value + centerInset(contentWSv.value, scale.value);
+    const moreRight = visualX + sw > vw + 8;
+    return { opacity: moreRight ? 1 : 0 };
+  });
+
+  const wheelCleanup = useRef<(() => void) | null>(null);
+  const bindWheel = useCallback(
+    (node: unknown) => {
+      wheelCleanup.current?.();
+      wheelCleanup.current = null;
+      if (Platform.OS !== 'web' || !node) {
         return;
       }
-      viewportRef.current?.measureInWindow((_x, _y, viewW, viewH) => {
-        scrollNative(viewW || width, viewH || 240);
-      });
-    });
-  }, [cells, columns, hintedKey, letterRowHeight, rows.length, step, width]);
+      const target = node as WheelNode;
+      if (typeof target.addEventListener !== 'function') {
+        return;
+      }
+      const onWheel = (event: { preventDefault: () => void; deltaY: number }) => {
+        event.preventDefault();
+        hideCoach();
+        const factor = event.deltaY < 0 ? 1.08 : 0.92;
+        const next = Math.min(maxScaleSv.value, Math.max(minScaleSv.value, savedScale.value * factor));
+        applyZoom(next, viewWSv.value / 2, viewHSv.value / 2);
+      };
+      target.addEventListener('wheel', onWheel, { passive: false });
+      wheelCleanup.current = () => target.removeEventListener('wheel', onWheel);
+    },
+    [applyZoom, hideCoach, maxScaleSv, minScaleSv, savedScale, viewHSv, viewWSv],
+  );
+
+  useEffect(() => () => wheelCleanup.current?.(), []);
 
   const grid = (
-    <View style={[layout.grid, styles.gridPad]}>
+    <View
+      style={[layout.grid, styles.gridPad]}
+      onLayout={(event) => {
+        const { width, height } = event.nativeEvent.layout;
+        setContent((prev) => (prev.w === width && prev.h === height ? prev : { w: width, h: height }));
+      }}
+    >
       {showLetters ? (
         <View style={styles.letterRow}>
           {columnLetters!.slice(0, columns).map((letter, index) => (
             <View key={`letter-${index}`} style={[styles.letterCell, layout.letterCell]}>
               {lettersHidden ? (
-                <IconStar size={Math.max(14, Math.round(cellSize * 0.42))} color={colors.gold} />
+                <IconStar size={Math.max(14, Math.round(cellSize * 0.42))} color={colors.primaryDark} />
               ) : (
                 <Text style={[styles.letterText, layout.letterText]}>{letter}</Text>
               )}
@@ -200,13 +855,14 @@ export function DigitBoard({
           {row.map((cell) => (
             <DigitCell
               key={cell.id}
+              id={cell.id}
               value={cell.value}
               selected={cell.selected}
               crossed={cell.crossed}
               hinted={cell.hinted}
               tutorial={highlightSet.has(cell.id)}
               size={cellSize}
-              onPress={() => onPress(cell.id)}
+              onPress={pressCell}
             />
           ))}
         </View>
@@ -214,54 +870,59 @@ export function DigitBoard({
     </View>
   );
 
+  const fitted = contentH > 0 && viewport.h > 0;
+
   return (
     <View
-      ref={(node) => {
-        viewportRef.current = node as Measurable | null;
-      }}
-      style={[styles.viewport, !interactive && styles.dimmed]}
+      ref={bindWheel}
+      style={[styles.viewport, !interactive && !canPanZoom && styles.dimmed]}
       collapsable={false}
+      onLayout={(event) => {
+        const { width, height } = event.nativeEvent.layout;
+        setViewport((prev) => (prev.w === width && prev.h === height ? prev : { w: width, h: height }));
+      }}
     >
-      {Platform.OS === 'web' ? (
-        // One overflow box scrolls both axes on Safari / Chrome (nested RN ScrollViews fight).
-        <View
-          ref={(node) => {
-            webScrollRef.current = node as unknown as WebScrollNode | null;
-          }}
-          style={styles.webScroll}
-        >
-          {grid}
-        </View>
-      ) : (
-        <ScrollView
-          ref={(node) => {
-            hScrollRef.current = node as Scrollable | null;
-          }}
-          horizontal
-          nestedScrollEnabled
-          directionalLockEnabled
-          bounces
-          alwaysBounceHorizontal
-          showsHorizontalScrollIndicator
-          style={styles.scroll}
-          contentContainerStyle={styles.hContent}
-        >
-          <ScrollView
-            ref={(node) => {
-              vScrollRef.current = node as Scrollable | null;
-            }}
-            nestedScrollEnabled
-            directionalLockEnabled
-            bounces
-            alwaysBounceVertical
-            showsVerticalScrollIndicator
-            style={styles.scroll}
-            contentContainerStyle={styles.vContent}
+      <GestureDetector gesture={gesture}>
+        <Animated.View style={styles.gestureFill}>
+          <Animated.View
+            style={[
+              styles.boardOrigin,
+              { width: contentW, height: contentH },
+              boardStyle,
+            ]}
           >
             {grid}
-          </ScrollView>
-        </ScrollView>
-      )}
+          </Animated.View>
+        </Animated.View>
+      </GestureDetector>
+      {fitted ? (
+        <>
+          <Animated.View pointerEvents="none" style={[styles.rightFade, rightFadeStyle]}>
+            <LinearGradient
+              colors={['rgba(248, 240, 248, 0)', 'rgba(248, 240, 248, 0.92)']}
+              start={{ x: 0, y: 0.5 }}
+              end={{ x: 1, y: 0.5 }}
+              style={StyleSheet.absoluteFill}
+            />
+          </Animated.View>
+          <Animated.View pointerEvents="none" style={[styles.hBarTrack, hBarTrackStyle]}>
+            <Animated.View style={[styles.hBarThumb, hBarThumbStyle]} />
+          </Animated.View>
+          <Animated.View pointerEvents="none" style={[styles.vBarTrack, vBarTrackStyle]}>
+            <Animated.View style={[styles.vBarThumb, vBarThumbStyle]} />
+          </Animated.View>
+        </>
+      ) : null}
+      {coachPhase !== 'none' ? (
+        <View pointerEvents="none" style={styles.coach}>
+          <View style={styles.coachCard}>
+            {coachPhase === 'zoom' ? <PinchHint /> : <ScrollHint />}
+            <Text style={styles.coachText}>
+              {coachPhase === 'zoom' ? t('game.zoomHint') : t('game.scrollHint')}
+            </Text>
+          </View>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -269,26 +930,23 @@ export function DigitBoard({
 const styles = StyleSheet.create({
   viewport: {
     flex: 1,
+    width: '100%',
+    alignSelf: 'stretch',
     minWidth: 0,
     minHeight: 0,
+    overflow: 'hidden',
   },
   dimmed: { opacity: 0.55 },
-  webScroll: {
+  gestureFill: {
     flex: 1,
-    minWidth: 0,
-    minHeight: 0,
-    overflow: 'scroll',
   },
-  scroll: {
-    flex: 1,
-    minWidth: 0,
-    minHeight: 0,
+  boardOrigin: {
+    position: 'absolute',
+    left: 0,
+    top: 0,
   },
-  hContent: {
-    flexGrow: 1,
-  },
-  vContent: {
-    flexGrow: 1,
+  hidden: {
+    opacity: 0,
   },
   gridPad: {
     padding: GRID_PAD,
@@ -327,5 +985,91 @@ const styles = StyleSheet.create({
   },
   hideBtnHover: {
     backgroundColor: colors.surfaceSoft,
+  },
+  coach: {
+    ...StyleSheet.absoluteFill,
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    paddingBottom: 22,
+  },
+  rightFade: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 12,
+    width: 26,
+  },
+  hBarTrack: {
+    position: 'absolute',
+    left: SCROLL_TRACK_INSET,
+    right: SCROLL_TRACK_INSET,
+    bottom: 3,
+    height: 5,
+    borderRadius: 999,
+    backgroundColor: 'rgba(194, 74, 124, 0.14)',
+    overflow: 'hidden',
+  },
+  hBarThumb: {
+    height: 5,
+    borderRadius: 999,
+    backgroundColor: colors.primary,
+  },
+  vBarTrack: {
+    position: 'absolute',
+    top: SCROLL_TRACK_INSET,
+    bottom: SCROLL_TRACK_INSET + 10,
+    right: 3,
+    width: 5,
+    borderRadius: 999,
+    backgroundColor: 'rgba(194, 74, 124, 0.14)',
+    overflow: 'hidden',
+  },
+  vBarThumb: {
+    width: 5,
+    borderRadius: 999,
+    backgroundColor: colors.primary,
+  },
+  coachCard: {
+    backgroundColor: 'rgba(255, 248, 251, 0.94)',
+    borderRadius: radii.lg,
+    borderWidth: 1,
+    borderColor: colors.primarySoft,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
+    alignItems: 'center',
+    gap: 8,
+    maxWidth: 260,
+  },
+  coachText: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: colors.primaryDark,
+    textAlign: 'center',
+  },
+  scrollRow: {
+    width: 88,
+    height: 28,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 16,
+  },
+  scrollArrow: {
+    fontSize: 22,
+    fontWeight: '800',
+    color: colors.primary,
+  },
+  pinchDot: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    backgroundColor: colors.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pinchArrow: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: colors.primaryDark,
   },
 });

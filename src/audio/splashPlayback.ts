@@ -1,73 +1,67 @@
-import { getSplashPcm, SAMPLE_RATE } from './renderSplashAnthem';
+import { createAudioPlayer, setAudioModeAsync, setIsAudioActiveAsync } from 'expo-audio';
 
 export type SplashHandle = {
   unlock: () => void;
   stop: () => void;
 };
 
-/** Web + Storybook: synthesized loop. Browsers may wait for a tap. */
+const SOURCE = require('../../assets/audio/calm-soft-piano.mp3');
+
+/** Web: same piano bed as native (no synthesized loop). */
 export function startSplashPlayback(
   volume: number,
   onBlocked: (blocked: boolean) => void,
 ): SplashHandle {
-  const Ctx =
-    window.AudioContext ||
-    (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-  if (!Ctx || volume <= 0.001) {
-    onBlocked(false);
+  onBlocked(false);
+  if (volume <= 0.001) {
     return { unlock: () => undefined, stop: () => undefined };
   }
 
-  const ctx = new Ctx();
-  const pcm = getSplashPcm();
-  const buffer = ctx.createBuffer(1, pcm.length, SAMPLE_RATE);
-  buffer.getChannelData(0).set(pcm);
-  const source = ctx.createBufferSource();
-  source.buffer = buffer;
-  source.loop = true;
-  const gain = ctx.createGain();
-  const level = Math.min(0.45, Math.max(0.14, volume));
-  gain.gain.value = 0.0001;
-  source.connect(gain);
-  gain.connect(ctx.destination);
-  source.start();
+  let player: ReturnType<typeof createAudioPlayer> | null = null;
+  let stopped = false;
 
-  const fadeIn = () => {
-    const now = ctx.currentTime;
-    gain.gain.cancelScheduledValues(now);
-    gain.gain.setValueAtTime(Math.max(0.0001, gain.gain.value), now);
-    gain.gain.exponentialRampToValueAtTime(level, now + 0.28);
-  };
-
-  const publish = () => {
-    onBlocked(ctx.state === 'suspended');
-  };
-
-  const unlock = () => {
-    void ctx.resume().then(() => {
-      publish();
-      if (ctx.state === 'running') {
-        fadeIn();
+  const boot = async () => {
+    try {
+      await setIsAudioActiveAsync(true);
+      await setAudioModeAsync({
+        playsInSilentMode: true,
+        shouldPlayInBackground: false,
+        interruptionMode: 'mixWithOthers',
+      });
+      player = createAudioPlayer(SOURCE);
+      player.loop = true;
+      player.volume = Math.min(0.38, Math.max(0.12, volume * 0.82));
+      player.play();
+      if (!stopped) {
+        onBlocked(false);
       }
-    });
+    } catch {
+      if (!stopped) {
+        onBlocked(true);
+      }
+    }
   };
 
-  publish();
-  if (ctx.state === 'running') {
-    fadeIn();
-  } else {
-    unlock();
-  }
+  void boot();
 
   return {
-    unlock,
+    unlock: () => {
+      void setIsAudioActiveAsync(true)
+        .then(() => player?.play())
+        .catch(() => undefined);
+    },
     stop: () => {
-      try {
-        source.stop();
-      } catch {
-        /* already stopped */
+      stopped = true;
+      if (!player) {
+        return;
       }
-      void ctx.close().catch(() => undefined);
+      try {
+        player.pause();
+        player.release();
+      } catch {
+        /* already released */
+      }
+      player = null;
     },
   };
 }

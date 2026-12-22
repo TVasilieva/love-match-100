@@ -7,7 +7,9 @@
     "android": "expo run:android",
     "ios": "expo run:ios",
     "web": "expo start --web",
-    "start:tunnel": "expo start --tunnel ngrok --port 8081"
+    "start:tunnel": "expo start --tunnel --port 8081",
+    "expo:qr": "node --experimental-strip-types scripts/print-expo-go-link.mts",
+    "test": "vitest run"
   },
   "dependencies": {
     "@expo/metro-runtime": "~58.0.17",
@@ -51,7 +53,9 @@
     "@babel/core": "^7.20.0",
     "@expo/ngrok": "^4.1.0",
     "@types/react": "~18.3.12",
-    "typescript": "^5.3.3"
+    "typescript": "^5.3.3",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
   },
   "private": true
 }

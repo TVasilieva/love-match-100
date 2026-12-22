@@ -5,7 +5,7 @@
 **Promo:** Cross digit pairs and see what the numbers say about your connection. Private, on-device.
 
 **Description:**
-Love Match 100 is a romantic take on the classic “Hundred” fortune. Add a person and a future date, cross matching pairs, and read a warm interpretation of the result.
+Love Match 100 is a romantic take on the classic “Hundred” fortune. Add a person and a date, today or later, cross matching pairs, and read a warm interpretation of the result.
 
 • No account — data stays on the device, no paid backend  
 • Saved partners and history  

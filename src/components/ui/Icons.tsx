@@ -274,6 +274,44 @@ export function IconEye({
   );
 }
 
+export function IconHelp({
+  size = defaults.size,
+  color = defaults.color,
+  strokeWidth = 2.2,
+}: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Circle cx={12} cy={12} r={8.2} stroke={color} strokeWidth={strokeWidth} />
+      <Path
+        d="M9.2 9.2a2.8 2.8 0 1 1 3.6 2.7c-.7.3-1.1.8-1.1 1.5V14"
+        stroke={color}
+        strokeWidth={strokeWidth}
+        strokeLinecap="round"
+      />
+      <Circle cx={11.7} cy={16.6} r={0.9} fill={color} />
+    </Svg>
+  );
+}
+
+export function IconSettings({
+  size = defaults.size,
+  color = defaults.color,
+  strokeWidth = 2,
+}: IconProps) {
+  // Simple 6-tooth gear: outer teeth + hub (reads clearly at 20px).
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Path
+        d="M10.2 2.8h3.6l.5 2.1c.5.2 1 .4 1.4.8l2-.8 1.8 1.8-.8 2c.3.4.6.9.8 1.4l2.1.5v3.6l-2.1.5c-.2.5-.4 1-.8 1.4l.8 2-1.8 1.8-2-.8c-.4.3-.9.6-1.4.8l-.5 2.1h-3.6l-.5-2.1c-.5-.2-1-.4-1.4-.8l-2 .8-1.8-1.8.8-2c-.3-.4-.6-.9-.8-1.4l-2.1-.5v-3.6l2.1-.5c.2-.5.4-1 .8-1.4l-.8-2 1.8-1.8 2 .8c.4-.3.9-.6 1.4-.8l.5-2.1z"
+        stroke={color}
+        strokeWidth={strokeWidth}
+        strokeLinejoin="round"
+      />
+      <Circle cx={12} cy={12} r={3} stroke={color} strokeWidth={strokeWidth} />
+    </Svg>
+  );
+}
+
 export function IconStar({
   size = defaults.size,
   color = defaults.color,

@@ -1,6 +1,6 @@
 import React, { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, ViewStyle } from 'react-native';
-import { useMusic } from '../../context/MusicContext';
+import { useMusicActions } from '../../context/MusicContext';
 import { colors, radii, typography } from '../../theme';
 import { HoverPress, isHovered } from '../../theme/press';
 
@@ -31,7 +31,7 @@ export function IconButton({
   forceState,
   style,
 }: Props) {
-  const { playKeyClick } = useMusic();
+  const { playKeyClick } = useMusicActions();
   const frozen = Boolean(forceState);
   const isDisabled = forceState === 'disabled' || Boolean(disabled);
 

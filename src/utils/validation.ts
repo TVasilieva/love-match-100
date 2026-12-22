@@ -6,8 +6,11 @@ const AUDIO_TITLE_MAX = 80;
 const AUDIO_MAX_BYTES = 20 * 1024 * 1024;
 export const CUSTOM_TRACK_LIMIT = 20;
 
-const NAME_PATTERN = /^[A-Za-zА-Яа-яЁёІіЇїЄєҐґ'’\s-]+$/;
-const HAS_LETTER = /[A-Za-zА-Яа-яЁёІіЇїЄєҐґ]/;
+/** Letters in any script, combining marks, apostrophe, spaces, hyphen. */
+const NAME_PATTERN = /^[\p{L}\p{M}'’\s-]+$/u;
+const HAS_LETTER = /\p{L}/u;
+const HAS_DIGIT = /\p{N}/u;
+const INVISIBLE_CHARS = /[\u200B-\u200D\u2060\uFEFF]/g;
 const AGE_DIGITS = /^\d{1,3}$/;
 
 export function isFortuneAge(age: number): boolean {
@@ -18,7 +21,7 @@ const AUDIO_MIME = /^(audio\/(mpeg|mp4|x-m4a|wav|x-wav|aac|ogg|mp3)|application\
 const LOCAL_URI_PREFIX = /^(file:|content:|ph:\/\/|blob:|asset:|data:audio\/)/i;
 
 export function normalizeName(value: string): string {
-  return value.trim().replace(/\s+/g, ' ');
+  return value.replace(INVISIBLE_CHARS, '').trim().replace(/\s+/g, ' ');
 }
 
 export function validateDisplayName(name: string) {
@@ -31,10 +34,16 @@ export function validateDisplayName(name: string) {
 }
 
 function nameError(normalized: string): string | undefined {
-  if (normalized.length < 2 || !HAS_LETTER.test(normalized) || !NAME_PATTERN.test(normalized)) {
+  if (!normalized) {
     return 'validation.name';
   }
-  if (normalized.includes('--')) {
+  if (HAS_DIGIT.test(normalized)) {
+    return 'validation.nameDigits';
+  }
+  if (!NAME_PATTERN.test(normalized) || normalized.includes('--')) {
+    return 'validation.nameSymbols';
+  }
+  if (!HAS_LETTER.test(normalized)) {
     return 'validation.name';
   }
   if (normalized.length > NAME_MAX) {
@@ -103,19 +112,29 @@ export function validatePartner(input: { name: string; age: string }) {
   return { errors, age, name };
 }
 
+export function validateFortuneDate(value: string): { date: Date | null; error?: string } {
+  const date = parseBirthDate(value);
+  if (!date) {
+    return { date: null, error: 'validation.dateFormat' };
+  }
+  if (date < startOfToday()) {
+    return { date, error: 'validation.dateFuture' };
+  }
+  if (date > maxFortuneDate()) {
+    return { date, error: 'validation.dateFar' };
+  }
+  return { date };
+}
+
 /** Name + age + fortune date for a single reading (date is not partner profile data). */
 export function validatePerson(input: { name: string; age: string; birthDate: string }) {
   const base = validatePartner({ name: input.name, age: input.age });
   const errors = { ...base.errors };
-  const date = parseBirthDate(input.birthDate);
-  if (!date) {
-    errors.birthDate = 'validation.dateFormat';
-  } else if (date <= startOfToday()) {
-    errors.birthDate = 'validation.dateFuture';
-  } else if (date > maxFortuneDate()) {
-    errors.birthDate = 'validation.dateFar';
+  const dateCheck = validateFortuneDate(input.birthDate);
+  if (dateCheck.error) {
+    errors.birthDate = dateCheck.error;
   }
-  return { errors, age: base.age, name: base.name, date };
+  return { errors, age: base.age, name: base.name, date: dateCheck.date };
 }
 
 export function isRemoteAudioUri(uri: string): boolean {

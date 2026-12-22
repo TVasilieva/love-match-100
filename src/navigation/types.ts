@@ -9,8 +9,10 @@ export type AppStackParamList = {
   /** Deep link: `/partners` or `/partners/:personId`. */
   PersonEditor: { personId?: string } | undefined;
   /** Deep link: `/fortune` or `/fortune/:personId`. */
-  FortuneSetup: { personId?: string } | undefined;
-  Game: { name: string; age: number; birthDate: string };
+  FortuneSetup:
+    | { personId?: string; presetName?: string; presetAge?: number }
+    | undefined;
+  Game: { name: string; age: number; birthDate: string; completedFortunes?: number };
   Result: {
     name: string;
     age: number;

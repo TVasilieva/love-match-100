@@ -1,14 +1,16 @@
 import React, { useEffect, useMemo, useRef } from 'react';
-import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Modal, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { colors, radii, spacing, typography } from '../../theme';
 
 type Props = {
   visible: boolean;
   progress: number; // 0..1
+  pairsDone?: number;
+  pairsTotal?: number;
 };
 
-export function AutoFillOverlay({ visible, progress }: Props) {
+export function AutoFillOverlay({ visible, progress, pairsDone = 0, pairsTotal = 0 }: Props) {
   const { t } = useTranslation();
   const pulse = useRef(new Animated.Value(0.7)).current;
   const spin = useRef(new Animated.Value(0)).current;
@@ -66,35 +68,36 @@ export function AutoFillOverlay({ visible, progress }: Props) {
     [pct, pulse, rotate],
   );
 
-  if (!visible) {
-    return null;
-  }
-
   return (
-    <View style={styles.overlay} pointerEvents="auto">
+    <Modal visible={visible} transparent animationType="fade" statusBarTranslucent onRequestClose={() => undefined}>
+      <View style={styles.overlay} pointerEvents="auto">
       <View style={styles.card}>
         <Animated.View style={[styles.ringOuter, motion.ring]}>
           <View style={styles.ringInner} />
         </Animated.View>
         <Text style={styles.title}>{t('game.autoBusyTitle')}</Text>
-        <Text style={styles.subtitle}>{t('game.autoBusyHint')}</Text>
+        <Text style={styles.subtitle}>
+          {pairsTotal > 0
+            ? t('game.autoBusyPairs', { done: pairsDone, total: pairsTotal })
+            : t('game.autoBusyPlanning')}
+        </Text>
         <View style={styles.barTrack}>
           <View style={[styles.barFill, motion.bar]} />
         </View>
         <Text style={styles.pct}>{pct}%</Text>
+        <Text style={styles.hint}>{t('game.autoBusyHint')}</Text>
       </View>
-    </View>
+      </View>
+    </Modal>
   );
 }
 
 const styles = StyleSheet.create({
   overlay: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(253, 236, 243, 0.82)',
+    flex: 1,
+    backgroundColor: 'rgba(58, 42, 56, 0.45)',
     alignItems: 'center',
     justifyContent: 'center',
-    zIndex: 40,
-    elevation: 40,
     padding: spacing.lg,
   },
   card: {
@@ -134,8 +137,15 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   subtitle: {
+    ...typography.body,
+    fontSize: 16,
+    fontWeight: '700',
+    textAlign: 'center',
+    color: colors.primaryDark,
+  },
+  hint: {
     ...typography.subtitle,
-    fontSize: 14,
+    fontSize: 13,
     textAlign: 'center',
   },
   barTrack: {

@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { Screen } from '../components/ui/Screen';
-import { detailedMeanings, getClassicMeaning } from '../constants/meanings';
+import { fortuneMeaning } from '../i18n/fortuneCopy';
 import { reduceMeaningCount } from '../engine/matching';
 import { useLandscape } from '../hooks/useLandscape';
 import { readResultParams } from '../navigation/routeParams';
@@ -20,12 +20,10 @@ export default function ResultScreen({ navigation, route }: Props) {
   const { name, age, remainingCount, fortuneDate, readingId, valid } = readResultParams(
     route.params,
   );
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const landscape = useLandscape();
   const count = valid ? reduceMeaningCount(remainingCount) : 0;
-  const meaning = getClassicMeaning(count);
-  const extra = detailedMeanings[count];
-  const reduced = remainingCount !== count;
+  const meaning = fortuneMeaning(i18n.language, count);
 
   useRedirectNotFoundWhen(navigation, !valid);
 
@@ -69,24 +67,28 @@ export default function ResultScreen({ navigation, route }: Props) {
             <Text style={styles.dividerHeart}>♥</Text>
           </View>
           <Text style={styles.text}>{meaning.text}</Text>
-          {extra ? <Text style={styles.extra}>{t('result.extra', { text: extra })}</Text> : null}
+          {meaning.extra ? (
+            <Text style={styles.extra}>{t('result.extra', { text: meaning.extra })}</Text>
+          ) : null}
           <Text style={styles.heartsBottom}>♡  ♥  ♡</Text>
         </Card>
 
         <View style={landscape ? styles.sidePanel : undefined}>
-          <View style={landscape ? styles.howCloudLandscape : styles.howCloud}>
-            <Text style={styles.howTitle}>{t('result.howTitle')}</Text>
-            <Text style={styles.howBody}>
-              {reduced
-                ? t('result.howBodyReduced', { left: remainingCount, sign: count })
-                : t('result.howBodySimple', { left: remainingCount, sign: count })}
-            </Text>
-          </View>
-
           <View style={[styles.actions, landscape && styles.actionsLandscape]}>
             <Button
               title={t('result.again')}
-              onPress={() => navigation.navigate('FortuneSetup')}
+              onPress={() =>
+                navigation.reset({
+                  index: 1,
+                  routes: [
+                    { name: 'Home' },
+                    {
+                      name: 'FortuneSetup',
+                      params: { presetName: name, presetAge: age },
+                    },
+                  ],
+                })
+              }
               style={landscape ? styles.actionBtn : styles.againBtn}
             />
             <Button
@@ -197,36 +199,9 @@ const styles = StyleSheet.create({
     letterSpacing: 6,
     fontSize: 16,
   },
-  howCloud: {
-    marginTop: spacing.lg,
-    backgroundColor: colors.goldSoft,
-    borderRadius: radii.lg,
-    padding: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.gold,
-    gap: 6,
-  },
-  howCloudLandscape: {
-    marginTop: 0,
-    backgroundColor: colors.goldSoft,
-    borderRadius: radii.lg,
-    padding: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.gold,
-    gap: 6,
-  },
-  howTitle: {
-    ...typography.label,
-    color: colors.primaryDark,
-  },
-  howBody: {
-    ...typography.subtitle,
-    color: colors.text,
-    lineHeight: 22,
-  },
   actions: {},
   actionsLandscape: {
-    marginTop: spacing.md,
+    marginTop: 0,
     gap: 10,
   },
   actionBtn: {

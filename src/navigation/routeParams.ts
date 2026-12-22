@@ -5,10 +5,15 @@ export function readGameParams(params?: AppStackParamList['Game']) {
   const name = params?.name?.trim() ?? '';
   const age = typeof params?.age === 'number' ? params.age : Number.NaN;
   const birthDate = params?.birthDate ?? '';
+  const completedFortunes =
+    typeof params?.completedFortunes === 'number' && params.completedFortunes >= 0
+      ? Math.floor(params.completedFortunes)
+      : 0;
   return {
     name,
     age,
     birthDate,
+    completedFortunes,
     valid: Boolean(name && birthDate && isFortuneAge(age)),
   };
 }

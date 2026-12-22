@@ -79,7 +79,10 @@ export default function PersonEditorScreen({ navigation, route }: Props) {
         <TextField
           label={t('fortuneSetup.name')}
           value={form.name}
-          onChangeText={form.setName}
+          onChangeText={(text) => {
+            form.setName(text);
+            setErrors((prev) => (prev.name ? { ...prev, name: '' } : prev));
+          }}
           error={mapError(errors.name)}
         />
         <TextField
@@ -87,7 +90,10 @@ export default function PersonEditorScreen({ navigation, route }: Props) {
           keyboardType="number-pad"
           maxLength={3}
           value={form.age}
-          onChangeText={(text) => form.setAge(text.replace(/\D/g, '').slice(0, 3))}
+          onChangeText={(text) => {
+            form.setAge(text.replace(/\D/g, '').slice(0, 3));
+            setErrors((prev) => (prev.age ? { ...prev, age: '' } : prev));
+          }}
           error={mapError(errors.age)}
         />
         <Button title={t('personEditor.save')} onPress={onSave} />

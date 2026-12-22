@@ -3,6 +3,7 @@ import {
   ActionSheetIOS,
   Alert,
   Animated,
+  BackHandler,
   Easing,
   Platform,
   Pressable,
@@ -14,31 +15,58 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AutoFillOverlay } from '../components/game/AutoFillOverlay';
-import { AutoFillSheet } from '../components/shop/AutoFillSheet';
+import { GameSettingsSheet } from '../components/game/GameSettingsSheet';
+import { NotEnoughCoinsModal } from '../components/shop/NotEnoughCoinsModal';
 import { IconCoin } from '../components/shop/CoinArt';
 import { CoinBalancePill } from '../components/shop/CoinBalancePill';
 import { DigitBoard } from '../components/game/DigitBoard';
 import { AppModal } from '../components/ui/AppModal';
 import { Button } from '../components/ui/Button';
 import { IconButton } from '../components/ui/IconButton';
-import { IconEye, IconForward, IconHint, IconMore, IconUndo } from '../components/ui/Icons';
-import { useMusic } from '../context/MusicContext';
+import {
+  IconBack,
+  IconEye,
+  IconHelp,
+  IconHint,
+  IconMore,
+  IconRedo,
+  IconSettings,
+  IconUndo,
+} from '../components/ui/Icons';
+import { useMusicActions } from '../context/MusicContext';
 import { useWallet } from '../context/WalletContext';
 import { usePrivacy } from '../context/PrivacyContext';
 import { useFortuneGame } from '../engine/useFortuneGame';
 import { useLandscape } from '../hooks/useLandscape';
-import { COST_ALL, COST_HINT, FREE_HINTS_PER_READING } from '../monetization/coins';
+import { COST_ALL, COST_HINT } from '../monetization/coins';
+import {
+  freeAutoStagesForWarmth,
+  freeHintsForWarmth,
+  ReadingWarmth,
+  warmthForCompletedCount,
+} from '../monetization/readingWarmth';
 import { readGameParams } from '../navigation/routeParams';
+import { ageYearsWord } from '../i18n/ageYears';
+import { formatStoredDate } from '../utils/deviceDateTime';
 import { AppStackParamList } from '../navigation/types';
 import { useRedirectNotFoundWhen } from '../navigation/useRedirectNotFound';
-import { clearGameDraft, loadGameDraft, saveGameDraft } from '../storage/gameDraft';
+import { clearGameDraft, loadGameDraft, peekGameDraft, saveGameDraft } from '../storage/gameDraft';
 import { createId } from '../storage/store';
-import { colors, radii, spacing, typography } from '../theme';
+import { colors, radii, spacing } from '../theme';
 import { HoverPress, isHovered } from '../theme/press';
+import { markBoardScrollCoachSeen, shouldShowBoardScrollCoach } from '../storage/tutorial';
 import { createSerialQueue } from '../utils/serialQueue';
+import { PartnerName } from '../components/ui/MaskedName';
 import { displayPartnerName } from '../utils/maskName';
 
 type Props = NativeStackScreenProps<AppStackParamList, 'Game'>;
+
+function asStringLines(value: unknown, fallback: string[]): string[] {
+  if (Array.isArray(value) && value.length > 0 && value.every((item) => typeof item === 'string')) {
+    return value as string[];
+  }
+  return fallback;
+}
 
 function draftMatches(
   draft: Awaited<ReturnType<typeof loadGameDraft>>,
@@ -56,44 +84,128 @@ function draftMatches(
 }
 
 export default function GameScreen({ navigation, route }: Props) {
-  const { name, age, birthDate, valid } = readGameParams(route.params);
-  const { t } = useTranslation();
-  const { playKeyClick } = useMusic();
+  const { name, age, birthDate, completedFortunes, valid } = readGameParams(route.params);
+  const readingWarmth = useMemo(
+    () => warmthForCompletedCount(completedFortunes),
+    [completedFortunes],
+  );
+  const { t, i18n } = useTranslation();
+  const museLines = useMemo(
+    () =>
+      asStringLines(i18n.t('game.muse', { returnObjects: true }), [
+        t('game.museFallback'),
+      ]),
+    [i18n, t],
+  );
+  const { playKeyClick } = useMusicActions();
   const privacy = usePrivacy();
   const wallet = useWallet();
-  const game = useFortuneGame();
+  const initialDraft = useMemo(() => {
+    if (!valid) {
+      return null;
+    }
+    const cached = peekGameDraft();
+    return cached && draftMatches(cached, name, age, birthDate) ? cached : null;
+  }, [age, birthDate, name, valid]);
+  const game = useFortuneGame(
+    initialDraft
+      ? {
+          name: initialDraft.name,
+          age: initialDraft.age,
+          birthDate: new Date(initialDraft.birthDate),
+          cells: initialDraft.cells,
+          stage: initialDraft.stage,
+          columns: initialDraft.columns,
+          nameWidth: initialDraft.nameWidth,
+          sheetPairsStart: initialDraft.sheetPairsStart,
+        }
+      : undefined,
+  );
+  const museText = useMemo(() => {
+    if (museLines.length === 0) {
+      return t('game.museFallback');
+    }
+    const seed = game.sheetEpoch;
+    const index = Math.abs((seed * 2654435761) % museLines.length);
+    return museLines[index] ?? museLines[0];
+  }, [game.sheetEpoch, museLines, t]);
   const landscape = useLandscape();
   const [leaveOpen, setLeaveOpen] = useState(false);
   const [resetOpen, setResetOpen] = useState(false);
-  const [highlightNext, setHighlightNext] = useState(false);
-  const [noPartnerHint, setNoPartnerHint] = useState(false);
-  const [autoOpen, setAutoOpen] = useState(false);
-  const [freeHints, setFreeHints] = useState(FREE_HINTS_PER_READING);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [autoStarting, setAutoStarting] = useState(false);
+  const autoRunLock = useRef(false);
+  const [hintToken, setHintToken] = useState(0);
+  const [hintCooldownUntil, setHintCooldownUntil] = useState(0);
+  const [hintNow, setHintNow] = useState(() => Date.now());
+  const [earlyNextOpen, setEarlyNextOpen] = useState(false);
+  const [coinShortfall, setCoinShortfall] = useState<{ need: number; have: number } | null>(null);
+  const [freeHints, setFreeHints] = useState(() =>
+    typeof initialDraft?.freeHintsLeft === 'number'
+      ? initialDraft.freeHintsLeft
+      : freeHintsForWarmth(readingWarmth),
+  );
+  const [freeAutoStages, setFreeAutoStages] = useState(() =>
+    typeof initialDraft?.freeAutoStagesLeft === 'number'
+      ? initialDraft.freeAutoStagesLeft
+      : freeAutoStagesForWarmth(readingWarmth),
+  );
   const displayName = displayPartnerName(name, privacy.hidePartnerName);
   const nextPulse = useRef(new Animated.Value(1)).current;
   const nextPulseStyle = useMemo(() => ({ transform: [{ scale: nextPulse }] }), [nextPulse]);
+  const hintLock = useRef(0);
+  const hintOnCooldown = hintCooldownUntil > hintNow;
+  const hintSecondsLeft = hintOnCooldown
+    ? Math.max(1, Math.ceil((hintCooldownUntil - hintNow) / 1000))
+    : 0;
+
+  useEffect(() => {
+    if (hintCooldownUntil <= Date.now()) {
+      return undefined;
+    }
+    setHintNow(Date.now());
+    const tick = setInterval(() => setHintNow(Date.now()), 250);
+    const done = setTimeout(() => {
+      setHintCooldownUntil(0);
+      setHintNow(Date.now());
+    }, Math.max(0, hintCooldownUntil - Date.now()) + 20);
+    return () => {
+      clearInterval(tick);
+      clearTimeout(done);
+    };
+  }, [hintCooldownUntil]);
   const allowLeave = useRef(false);
-  const started = useRef(false);
+  const started = useRef(Boolean(initialDraft));
+  const [boardScrollCoach, setBoardScrollCoach] = useState(false);
+
+  useEffect(() => {
+    void shouldShowBoardScrollCoach().then(setBoardScrollCoach);
+  }, []);
+  const { setReadingStock } = wallet;
+  useEffect(() => {
+    setReadingStock(freeHints, freeAutoStages);
+  }, [freeAutoStages, freeHints, setReadingStock]);
+  useEffect(() => () => setReadingStock(0, 0), [setReadingStock]);
   const readingId = useRef(createId()).current;
   const enqueueDraft = useRef(createSerialQueue()).current;
-  const freeHintsRef = useRef(FREE_HINTS_PER_READING);
+  const freeHintsRef = useRef(freeHints);
+  const freeAutoStagesRef = useRef(freeAutoStages);
   const setFreeHintsCount = (count: number) => {
     freeHintsRef.current = count;
     setFreeHints(count);
+  };
+  const setFreeAutoStagesCount = (count: number) => {
+    freeAutoStagesRef.current = count;
+    setFreeAutoStages(count);
+  };
+  const applyWarmthGrants = (warmth: ReadingWarmth) => {
+    setFreeHintsCount(freeHintsForWarmth(warmth));
+    setFreeAutoStagesCount(freeAutoStagesForWarmth(warmth));
   };
   const gameRef = useRef(game);
   gameRef.current = game;
 
   useRedirectNotFoundWhen(navigation, !valid);
-
-  // Pick once per stage so the cloud height stays stable while crossing pairs.
-  const warmLine = useMemo(() => {
-    const list = t('warmPhrases', { returnObjects: true }) as string[];
-    if (!Array.isArray(list) || list.length === 0) {
-      return '';
-    }
-    return list[Math.floor(Math.random() * list.length)];
-  }, [game.stage, t]);
 
   const persistDraft = useCallback(async () => {
     const current = gameRef.current;
@@ -113,11 +225,13 @@ export default function GameScreen({ navigation, route }: Props) {
         stage: snap.stage,
         columns: snap.columns,
         nameWidth: snap.nameWidth,
+        sheetPairsStart: game.sheetPairsStart,
         freeHintsLeft: freeHintsRef.current,
+        freeAutoStagesLeft: freeAutoStagesRef.current,
         updatedAt: new Date().toISOString(),
       }),
     );
-  }, [age, birthDate, enqueueDraft, name]);
+  }, [age, birthDate, enqueueDraft, game.sheetPairsStart, name]);
 
   useEffect(() => {
     if (!valid || started.current) {
@@ -135,46 +249,56 @@ export default function GameScreen({ navigation, route }: Props) {
           stage: draft.stage,
           columns: draft.columns,
           nameWidth: draft.nameWidth,
+          sheetPairsStart: draft.sheetPairsStart,
         });
         setFreeHintsCount(
-          typeof draft.freeHintsLeft === 'number' ? draft.freeHintsLeft : FREE_HINTS_PER_READING,
+          typeof draft.freeHintsLeft === 'number'
+            ? draft.freeHintsLeft
+            : freeHintsForWarmth(readingWarmth),
+        );
+        setFreeAutoStagesCount(
+          typeof draft.freeAutoStagesLeft === 'number'
+            ? draft.freeAutoStagesLeft
+            : freeAutoStagesForWarmth(readingWarmth),
         );
         return;
       }
-      setFreeHintsCount(FREE_HINTS_PER_READING);
+      applyWarmthGrants(readingWarmth);
       game.start({ name, age, birthDate: new Date(birthDate) });
     })();
-  }, [age, birthDate, name, valid]);
+  }, [age, birthDate, name, readingWarmth, valid]);
 
   useEffect(() => {
     if (!valid || game.complete || game.cells.length === 0) {
       return;
     }
-    void persistDraft();
-  }, [game.cells, game.columns, game.complete, game.nameWidth, game.stage, persistDraft, valid]);
+    const timer = setTimeout(() => {
+      void persistDraft();
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [game.cells, game.columns, game.complete, game.nameWidth, game.sheetPairsStart, game.stage, persistDraft, valid]);
 
   useEffect(() => {
     if (!game.complete || !valid) {
       return;
     }
     allowLeave.current = true;
-    let cancelled = false;
-    enqueueDraft(() => clearGameDraft()).finally(() => {
-      if (cancelled) {
-        return;
-      }
-      navigation.replace('Result', {
-        name,
-        age,
-        remainingCount: game.remainingCount,
-        fortuneDate: birthDate,
-        readingId,
-      });
+    navigation.replace('Result', {
+      name,
+      age,
+      remainingCount: game.remainingCount,
+      fortuneDate: birthDate,
+      readingId,
     });
-    return () => {
-      cancelled = true;
-    };
+    void enqueueDraft(() => clearGameDraft());
   }, [age, birthDate, enqueueDraft, game.complete, game.remainingCount, name, navigation, readingId, valid]);
+
+  const requestLeave = useCallback(() => {
+    if (game.busy) {
+      return;
+    }
+    setLeaveOpen(true);
+  }, [game.busy]);
 
   useEffect(() => {
     if (!valid) {
@@ -185,16 +309,30 @@ export default function GameScreen({ navigation, route }: Props) {
         return;
       }
       event.preventDefault();
-      setLeaveOpen(true);
+      requestLeave();
     });
     return unsub;
-  }, [game.complete, navigation, valid]);
+  }, [game.complete, navigation, requestLeave, valid]);
+
+  useEffect(() => {
+    if (!valid) {
+      return undefined;
+    }
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (allowLeave.current || game.complete) {
+        return false;
+      }
+      requestLeave();
+      return true;
+    });
+    return () => sub.remove();
+  }, [game.complete, requestLeave, valid]);
 
   const confirmLeave = async () => {
     await persistDraft();
     allowLeave.current = true;
     setLeaveOpen(false);
-    navigation.goBack();
+    navigation.reset({ index: 0, routes: [{ name: 'Home' }] });
   };
 
   const openMore = () => {
@@ -225,34 +363,48 @@ export default function GameScreen({ navigation, route }: Props) {
     ]);
   };
 
-  const openAuto = () => {
-    if (game.busy || game.noMoves || game.remainingCount === 0) {
-      return;
-    }
-    setAutoOpen(true);
-  };
-
   const runAll = async () => {
-    setAutoOpen(false);
-    const paid = await wallet.spend(COST_ALL);
-    if (!paid) {
-      wallet.openShop();
+    if (autoRunLock.current || game.busy || game.noMoves || game.remainingCount === 0) {
       return;
     }
-    void game.autoFillAll();
+    autoRunLock.current = true;
+    setAutoStarting(true);
+    try {
+      if (freeAutoStagesRef.current > 0) {
+        setFreeAutoStagesCount(freeAutoStagesRef.current - 1);
+        await game.autoFillAll();
+        return;
+      }
+      if (wallet.bonusAutos > 0) {
+        const ok = await wallet.consumeBonusAuto();
+        if (ok) {
+          await game.autoFillAll();
+        }
+        return;
+      }
+      const paid = await wallet.spend(COST_ALL);
+      if (!paid) {
+        setCoinShortfall({ need: COST_ALL, have: wallet.coins });
+        return;
+      }
+      await game.autoFillAll();
+    } finally {
+      autoRunLock.current = false;
+      setAutoStarting(false);
+    }
   };
 
-  const showNextLine = game.noMoves || game.remainingCount === 0;
-  const movesLocked = game.noMoves || game.remainingCount === 0;
+  const showNextLine = game.noMoves || (game.cells.length > 0 && game.remainingCount === 0);
+  const canEarlyNext =
+    !showNextLine &&
+    !game.busy &&
+    game.cells.length > 0 &&
+    game.matchesCount > 0 &&
+    game.matchesCount <= 10;
+  const movesLocked = showNextLine;
 
   useEffect(() => {
     if (!showNextLine) {
-      setHighlightNext(false);
-    }
-  }, [showNextLine]);
-
-  useEffect(() => {
-    if (!highlightNext) {
       nextPulse.setValue(1);
       return;
     }
@@ -274,64 +426,75 @@ export default function GameScreen({ navigation, route }: Props) {
     );
     loop.start();
     return () => loop.stop();
-  }, [highlightNext, nextPulse]);
+  }, [nextPulse, showNextLine]);
 
   const hasSelection = game.cells.some((cell) => cell.selected && !cell.crossed);
+  const hintsInStock = freeHints + wallet.bonusHints;
 
   const onHint = async () => {
-    if (game.busy) {
+    if (game.busy || hintOnCooldown) {
       return;
     }
+    const now = Date.now();
+    if (now - hintLock.current < 220) {
+      return;
+    }
+    hintLock.current = now;
     if (movesLocked) {
-      setNoPartnerHint(false);
-      setHighlightNext(true);
       return;
     }
-    const paid = freeHintsRef.current <= 0;
-    if (paid && !wallet.unlimited && wallet.coins < COST_HINT) {
-      wallet.openShop();
+    const useFree = freeHintsRef.current > 0;
+    const useBonus = !useFree && wallet.bonusHints > 0;
+    const useCoins = !useFree && !useBonus;
+    if (useCoins && !wallet.unlimited && wallet.coins < COST_HINT) {
+      setCoinShortfall({ need: COST_HINT, have: wallet.coins });
       return;
     }
-    setHighlightNext(false);
     const outcome = game.hint();
-    setNoPartnerHint(outcome === 'no-partner');
-    if (outcome === 'no-moves') {
-      setHighlightNext(true);
-    }
     if (outcome !== 'shown') {
       return;
     }
-    if (!paid) {
+    setHintCooldownUntil(Date.now() + 3000);
+    requestAnimationFrame(() => {
+      setHintToken((value) => value + 1);
+    });
+    if (useFree) {
       setFreeHintsCount(freeHintsRef.current - 1);
+      return;
+    }
+    if (useBonus) {
+      await wallet.consumeBonusHint();
       return;
     }
     if (!wallet.unlimited) {
       const spent = await wallet.spend(COST_HINT);
       if (!spent) {
-        wallet.openShop();
+        setCoinShortfall({ need: COST_HINT, have: wallet.coins });
       }
     }
   };
 
-  useEffect(() => {
-    if (!hasSelection) {
-      setNoPartnerHint(false);
-    }
-  }, [hasSelection]);
-
   const onUndo = () => {
-    setNoPartnerHint(false);
     game.undo();
   };
 
-  const onCell = (id: string) => {
-    setNoPartnerHint(false);
-    game.selectCell(id);
-  };
+  const onCell = useCallback(
+    (id: string) => {
+      game.selectCell(id);
+    },
+    [game.selectCell],
+  );
 
   const onNextLine = () => {
-    setHighlightNext(false);
+    setEarlyNextOpen(false);
     game.rewriteRemaining();
+  };
+
+  const onEarlyNextPress = () => {
+    if (!canEarlyNext) {
+      return;
+    }
+    setEarlyNextOpen(true);
   };
 
   const toolbar = (
@@ -351,50 +514,84 @@ export default function GameScreen({ navigation, route }: Props) {
           onPress={game.redo}
           disabled={!game.canRedo || game.busy}
         >
-          <IconForward size={22} color={colors.primaryDark} />
+          <IconRedo size={22} color={colors.primaryDark} />
         </IconButton>
         <View style={styles.hintWrap}>
           <IconButton
             variant="toolbar"
             accessibilityLabel={
-              freeHints > 0
-                ? t('coins.hintFree', { count: freeHints })
+              hintsInStock > 0
+                ? t('coins.hintsStock', { count: hintsInStock })
                 : t('coins.hintCost')
             }
             onPress={() => {
               void onHint();
             }}
-            disabled={game.busy}
+            disabled={game.busy || hintOnCooldown || movesLocked}
           >
-            <IconHint size={22} color={colors.primaryDark} />
+            {hintOnCooldown ? (
+              <Text style={styles.hintCooldownText}>{`0:0${hintSecondsLeft}`}</Text>
+            ) : (
+              <IconHint size={22} color={colors.primaryDark} />
+            )}
           </IconButton>
           <View
             pointerEvents="none"
-            style={[styles.hintBadge, freeHints <= 0 && styles.hintBadgePaid]}
+            style={[
+              styles.hintBadge,
+              hintsInStock > 0 && hintsInStock >= 10 && styles.hintBadgeWide,
+              hintsInStock <= 0 && !wallet.unlimited && styles.hintBadgePaid,
+            ]}
           >
-            {freeHints > 0 ? (
-              <Text style={styles.hintBadgeText}>{freeHints}</Text>
+            {hintsInStock > 0 ? (
+              <Text style={styles.hintBadgeText}>{hintsInStock}</Text>
+            ) : wallet.unlimited ? (
+              <Text style={styles.hintBadgeText}>{t('coins.unlimitedMark')}</Text>
             ) : (
               <IconCoin size={12} />
             )}
           </View>
         </View>
-        <Pressable
-          onPress={() => {
-            playKeyClick();
-            openAuto();
-          }}
-          disabled={game.busy || movesLocked}
-          accessibilityRole="button"
-          accessibilityLabel={t('game.autoMenu')}
-          style={(state: HoverPress) => [
-            styles.autoChip,
-            (game.busy || movesLocked) && styles.iconBtnDisabled,
-            isHovered(state) && !game.busy && !movesLocked && styles.iconBtnHover,
-          ]}
-        >
-          <Text style={styles.autoChipText}>{t('game.autoMenu')}</Text>
-        </Pressable>
+        <View style={[styles.autoWrap, landscape && styles.autoWrapLandscape]}>
+          <Pressable
+            onPress={() => {
+              playKeyClick();
+              void runAll();
+            }}
+            disabled={game.busy || movesLocked || autoStarting}
+            accessibilityRole="button"
+            accessibilityLabel={
+              freeAutoStages > 0
+                ? t('coins.autoFree', { count: freeAutoStages })
+                : wallet.bonusAutos > 0
+                  ? t('coins.autoBonus', { count: wallet.bonusAutos })
+                  : t('game.autoMenu')
+            }
+            style={(state: HoverPress) => [
+              styles.autoChip,
+              (game.busy || movesLocked || autoStarting) && styles.iconBtnDisabled,
+              isHovered(state) && !game.busy && !movesLocked && !autoStarting && styles.iconBtnHover,
+            ]}
+          >
+            <Text style={styles.autoChipText}>{t('game.autoShort')}</Text>
+          </Pressable>
+          {freeAutoStages + wallet.bonusAutos > 0 ? (
+            <View
+              pointerEvents="none"
+              style={styles.hintBadge}
+            >
+              <Text style={styles.hintBadgeText}>{freeAutoStages + wallet.bonusAutos}</Text>
+            </View>
+          ) : wallet.unlimited ? (
+            <View pointerEvents="none" style={styles.hintBadge}>
+              <Text style={styles.hintBadgeText}>{t('coins.unlimitedMark')}</Text>
+            </View>
+          ) : (
+            <View pointerEvents="none" style={[styles.hintBadge, styles.hintBadgePaid]}>
+              <IconCoin size={12} />
+            </View>
+          )}
+        </View>
         <IconButton
           variant="toolbar"
           accessibilityLabel={t('game.more')}
@@ -405,20 +602,29 @@ export default function GameScreen({ navigation, route }: Props) {
         </IconButton>
       </View>
       {showNextLine ? (
-        <Animated.View style={[highlightNext && styles.nextHintWrap, nextPulseStyle]}>
+        <Animated.View style={[styles.nextHintWrap, nextPulseStyle]}>
           <Button
             title={t('game.nextLine')}
             onPress={onNextLine}
             disabled={game.busy}
-            variant={highlightNext ? 'gold' : 'primary'}
-            style={styles.nextBtn}
+            variant="gold"
+            style={[styles.nextBtn, styles.nextBtnInFrame]}
           />
         </Animated.View>
+      ) : canEarlyNext ? (
+        <Button
+          title={t('game.earlyNext')}
+          onPress={onEarlyNextPress}
+          disabled={game.busy}
+          variant="secondary"
+          compact
+          style={styles.nextBtn}
+        />
       ) : null}
     </View>
   );
 
-  if (!valid) {
+  if (!valid || game.complete) {
     return null;
   }
 
@@ -427,68 +633,171 @@ export default function GameScreen({ navigation, route }: Props) {
       <View style={[styles.body, landscape && styles.bodyLandscape]}>
         <View style={[styles.main, landscape && styles.mainLandscape]}>
           <View style={[styles.top, landscape && styles.topLandscape]}>
-            <View style={styles.metaCloud}>
-              <Text style={styles.metaText} numberOfLines={1}>
-                {displayName} · {t('game.stage')} {game.stage}
-              </Text>
-              <CoinBalancePill
-                size="sm"
-                label={wallet.unlimited ? t('coins.unlimitedMark') : String(wallet.coins)}
-                accessibilityLabel={t('coins.chip', {
-                  count: wallet.unlimited ? t('coins.unlimitedMark') : wallet.coins,
-                })}
-                onPress={() => {
-                  playKeyClick();
-                  wallet.openShop();
-                }}
-                style={styles.coinChip}
-              />
+            <View style={styles.metaRow}>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={
-                  privacy.hidePartnerName
-                    ? t('privacy.showPartnerName')
-                    : t('privacy.hidePartnerName')
-                }
-                hitSlop={8}
+                accessibilityLabel={t('game.leave')}
+                hitSlop={6}
                 onPress={() => {
                   playKeyClick();
-                  void privacy.setHidePartnerName(!privacy.hidePartnerName);
+                  requestLeave();
                 }}
-                style={(state: HoverPress) => [
-                  styles.metaEye,
-                  isHovered(state) && styles.metaEyeHover,
-                ]}
+                style={(state: HoverPress) => [styles.metaEye, isHovered(state) && styles.metaEyeHover]}
               >
-                <IconEye
-                  size={18}
-                  color={colors.primaryDark}
-                  off={privacy.hidePartnerName}
-                />
+                <IconBack size={22} color={colors.primaryDark} />
+              </Pressable>
+              <View style={styles.metaCloud}>
+                {privacy.hidePartnerName ? (
+                  <PartnerName
+                    name={name}
+                    hidden
+                    starSize={14}
+                    starColor={colors.primaryDark}
+                    style={styles.metaStars}
+                  />
+                ) : (
+                  <Text style={styles.metaText} numberOfLines={1}>
+                    {displayName}
+                  </Text>
+                )}
+                <View style={styles.metaTrail}>
+                  <CoinBalancePill
+                    size="sm"
+                    label={wallet.unlimited ? t('coins.unlimitedMark') : String(wallet.coins)}
+                    accessibilityLabel={t('coins.chip', {
+                      count: wallet.unlimited ? t('coins.unlimitedMark') : wallet.coins,
+                    })}
+                    onPress={() => {
+                      playKeyClick();
+                      wallet.openShop();
+                    }}
+                    style={styles.coinChip}
+                  />
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={
+                      privacy.hidePartnerName
+                        ? t('privacy.showPartnerName')
+                        : t('privacy.hidePartnerName')
+                    }
+                    hitSlop={8}
+                    onPress={() => {
+                      playKeyClick();
+                      void privacy.setHidePartnerName(!privacy.hidePartnerName);
+                    }}
+                    style={(state: HoverPress) => [
+                      styles.metaEye,
+                      isHovered(state) && styles.metaEyeHover,
+                    ]}
+                  >
+                    <IconEye
+                      size={18}
+                      color={colors.primaryDark}
+                      off={privacy.hidePartnerName}
+                    />
+                  </Pressable>
+                </View>
+              </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t('game.help')}
+                hitSlop={6}
+                onPress={() => {
+                  playKeyClick();
+                  navigation.navigate('HowToPlay');
+                }}
+                style={(state: HoverPress) => [styles.metaEye, isHovered(state) && styles.metaEyeHover]}
+              >
+                <IconHelp size={20} color={colors.primaryDark} />
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t('game.settings')}
+                hitSlop={6}
+                onPress={() => {
+                  playKeyClick();
+                  setSettingsOpen(true);
+                }}
+                style={(state: HoverPress) => [styles.metaEye, isHovered(state) && styles.metaEyeHover]}
+              >
+                <IconSettings size={20} color={colors.primaryDark} />
               </Pressable>
             </View>
-            {!landscape && warmLine ? (
-              <Text style={styles.warm}>{warmLine}</Text>
+            <Text style={styles.readingMeta} accessibilityRole="text">
+              {t('game.readingContext', {
+                age,
+                years: ageYearsWord(age, i18n.language, t('home.years')),
+                date: formatStoredDate(birthDate),
+              })}
+            </Text>
+            {readingWarmth !== 'regular' ? (
+              <View style={styles.warmBanner}>
+                <Text style={styles.warmBannerText}>
+                  {readingWarmth === 'first'
+                    ? t('readingWarmth.bannerFirst')
+                    : t('readingWarmth.bannerEarly')}
+                </Text>
+              </View>
             ) : null}
-            {game.noMoves ? (
-              <Text style={styles.notice}>{t('game.noMoves')}</Text>
-            ) : noPartnerHint ? (
-              <Text style={styles.notice}>{t('game.hintNoPartner')}</Text>
-            ) : (
-              <Text style={styles.rules} numberOfLines={landscape ? 1 : 2}>
-                {t('game.rulesShort')}
-              </Text>
-            )}
+            {game.cells.length > 0 ? (
+              <View style={styles.progressBlock}>
+                <View style={styles.progressTrack}>
+                  <View
+                    style={[
+                      styles.progressFill,
+                      {
+                        width: `${
+                          game.matchesCount === 0
+                            ? 100
+                            : game.sheetPairsStart > 0
+                              ? Math.max(
+                                  0,
+                                  Math.min(
+                                    100,
+                                    Math.round(
+                                      ((game.sheetPairsStart - game.matchesCount) /
+                                        game.sheetPairsStart) *
+                                        100,
+                                    ),
+                                  ),
+                                )
+                              : 0
+                        }%`,
+                      },
+                    ]}
+                  />
+                </View>
+              </View>
+            ) : null}
+            <View style={styles.captionSlot}>
+              {showNextLine ? (
+                <View style={styles.doneBanner}>
+                  <Text style={styles.doneTitle}>{t('game.rowDone')}</Text>
+                </View>
+              ) : (
+                <Text style={styles.muse} numberOfLines={2}>
+                  {museText.replace(/[.。]+$/u, '')}
+                  <Text style={styles.museHeart}> ♥</Text>
+                </Text>
+              )}
+            </View>
           </View>
 
           <View style={styles.boardArea}>
             <DigitBoard
               cells={game.cells}
               columns={game.columns}
-              compact={landscape || game.columns > 20}
-              interactive={!game.busy && !movesLocked}
+              compact={landscape}
+              interactive={!game.busy && !wallet.shopOpen}
+              panZoomEnabled={!game.busy && !wallet.shopOpen}
               columnLetters={game.columnLetters}
               lettersHidden={privacy.hidePartnerName}
+              hintToken={hintToken}
+              coachScroll={boardScrollCoach && game.cells.length > 0}
+              onCoachScrollDone={() => {
+                setBoardScrollCoach(false);
+                void markBoardScrollCoachSeen();
+              }}
               onToggleLettersHidden={
                 game.nameWidth
                   ? () => void privacy.setHidePartnerName(!privacy.hidePartnerName)
@@ -500,7 +809,12 @@ export default function GameScreen({ navigation, route }: Props) {
         </View>
 
         {toolbar}
-        <AutoFillOverlay visible={game.busy} progress={game.busyProgress} />
+        <AutoFillOverlay
+          visible={game.busy}
+          progress={game.busyProgress}
+          pairsDone={game.busyAutoPairsDone}
+          pairsTotal={game.busyAutoPairsTotal}
+        />
       </View>
 
       <AppModal
@@ -519,24 +833,34 @@ export default function GameScreen({ navigation, route }: Props) {
         onCancel={() => setResetOpen(false)}
         onConfirm={() => {
           setResetOpen(false);
-          setNoPartnerHint(false);
           void enqueueDraft(() => clearGameDraft());
-          setFreeHintsCount(FREE_HINTS_PER_READING);
+          applyWarmthGrants(readingWarmth);
           game.start({ name, age, birthDate: new Date(birthDate) });
         }}
       />
-      <AutoFillSheet
-        visible={autoOpen}
-        coins={wallet.coins}
-        unlimited={wallet.unlimited}
-        onAll={() => {
-          void runAll();
-        }}
-        onNeedCoins={() => {
-          setAutoOpen(false);
+      <AppModal
+        visible={earlyNextOpen}
+        compact
+        title={t('game.earlyNextTitle')}
+        message={t('game.earlyNextBody', { count: game.matchesCount })}
+        confirmText={t('game.earlyNextConfirm')}
+        cancelText={t('game.earlyNextStay')}
+        onCancel={() => setEarlyNextOpen(false)}
+        onConfirm={onNextLine}
+      />
+      <GameSettingsSheet
+        visible={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+      />
+      <NotEnoughCoinsModal
+        visible={Boolean(coinShortfall)}
+        need={coinShortfall?.need ?? 0}
+        have={coinShortfall?.have ?? 0}
+        onBuy={() => {
+          setCoinShortfall(null);
           wallet.openShop();
         }}
-        onClose={() => setAutoOpen(false)}
+        onClose={() => setCoinShortfall(null)}
       />
     </SafeAreaView>
   );
@@ -576,8 +900,21 @@ const styles = StyleSheet.create({
     paddingBottom: 4,
     gap: 4,
   },
+  metaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  readingMeta: {
+    fontSize: 13,
+    lineHeight: 18,
+    fontWeight: '600',
+    color: colors.textMuted,
+    textAlign: 'left',
+    paddingHorizontal: spacing.sm,
+  },
   metaCloud: {
-    alignSelf: 'flex-start',
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: colors.primarySoft,
@@ -586,13 +923,25 @@ const styles = StyleSheet.create({
     paddingRight: 6,
     paddingVertical: 6,
     gap: 6,
-    maxWidth: '100%',
+    minWidth: 0,
   },
   metaText: {
     fontSize: 15,
     fontWeight: '700',
     color: colors.primaryDark,
-    flexShrink: 1,
+    flex: 1,
+    minWidth: 0,
+  },
+  metaStars: {
+    flex: 1,
+    minWidth: 0,
+  },
+  metaTrail: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    marginLeft: 'auto',
+    flexShrink: 0,
   },
   coinChip: {
     maxWidth: 96,
@@ -607,26 +956,65 @@ const styles = StyleSheet.create({
   metaEyeHover: {
     backgroundColor: colors.surface,
   },
-  warm: {
-    fontSize: 15,
-    fontWeight: '500',
-    fontStyle: 'italic',
+  warmBanner: {
+    backgroundColor: colors.primarySoft,
+    borderRadius: radii.md,
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    marginHorizontal: 4,
+  },
+  warmBannerText: {
+    fontSize: 13,
+    fontWeight: '600',
     color: colors.primaryDark,
-    lineHeight: 21,
-    opacity: 0.88,
+    lineHeight: 18,
+  },
+  progressBlock: {
     paddingHorizontal: 4,
   },
-  notice: {
-    ...typography.subtitle,
+  captionSlot: {
+    minHeight: 40,
+    justifyContent: 'center',
+  },
+  progressTrack: {
+    height: 6,
+    borderRadius: 999,
+    backgroundColor: colors.surfaceSoft,
+    overflow: 'hidden',
+  },
+  progressFill: {
+    height: '100%',
+    borderRadius: 999,
+    backgroundColor: colors.primary,
+  },
+  muse: {
+    fontSize: 13,
+    lineHeight: 17,
+    fontWeight: '500',
+    fontStyle: 'italic',
+    color: colors.textMuted,
+    textAlign: 'left',
+    paddingHorizontal: 4,
+    paddingVertical: 2,
+  },
+  museHeart: {
+    fontStyle: 'normal',
+    fontSize: 12,
+    fontWeight: '600',
+    color: colors.primary,
+  },
+  doneBanner: {
+    backgroundColor: colors.goldSoft,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    borderColor: colors.gold,
+    paddingVertical: 8,
+    paddingHorizontal: 10,
+  },
+  doneTitle: {
     fontSize: 14,
     fontWeight: '700',
     color: colors.primaryDark,
-    paddingHorizontal: 4,
-  },
-  rules: {
-    ...typography.subtitle,
-    fontSize: 14,
-    paddingHorizontal: 4,
   },
   toolbar: {
     gap: 8,
@@ -658,6 +1046,27 @@ const styles = StyleSheet.create({
   },
   hintWrap: {
     position: 'relative',
+  },
+  hintCooldownText: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: colors.primaryDark,
+    fontVariant: ['tabular-nums'],
+  },
+  autoWrap: {
+    position: 'relative',
+    flexGrow: 1,
+    flexShrink: 1,
+    minWidth: 72,
+    height: 48,
+  },
+  autoWrapLandscape: {
+    flexGrow: 0,
+    width: '100%',
+  },
+  hintBadgeWide: {
+    minWidth: 24,
+    paddingHorizontal: 4,
   },
   hintBadge: {
     position: 'absolute',
@@ -696,24 +1105,31 @@ const styles = StyleSheet.create({
     opacity: 0.4,
   },
   autoChip: {
-    flexGrow: 1,
-    minWidth: 72,
-    minHeight: 48,
-    paddingHorizontal: 12,
+    width: '100%',
+    height: 48,
     borderRadius: radii.md,
     backgroundColor: colors.surface,
     borderWidth: 1.5,
     borderColor: colors.border,
     alignItems: 'center',
     justifyContent: 'center',
+    paddingHorizontal: 10,
   },
   autoChipText: {
-    ...typography.button,
     fontSize: 15,
+    fontWeight: '700',
     color: colors.primaryDark,
   },
   nextBtn: {
     minHeight: 48,
+  },
+  nextBtnInFrame: {
+    alignSelf: 'stretch',
+    width: '100%',
+    // Frame radius 22, border 2, gap 2: inner corners must be 18 or the gold ring looks uneven.
+    borderRadius: radii.lg - 4,
+    shadowOpacity: 0,
+    elevation: 0,
   },
   nextHintWrap: {
     borderRadius: radii.lg,
