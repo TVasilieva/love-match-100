@@ -8,7 +8,7 @@ class LoveMatchExitModule : Module() {
     Name("LoveMatchExit")
 
     Function("exit") {
-      val activity = appContext.currentActivity ?: return@Function
+      val activity = appContext.currentActivity ?: return@Function null
       activity.runOnUiThread {
         activity.finishAndRemoveTask()
       }
