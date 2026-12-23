@@ -5,7 +5,8 @@
     "chooseLanguage": "言語を選ぶ",
     "cancel": "キャンセル",
     "close": "閉じる",
-    "back": "戻る"
+    "back": "戻る",
+    "edit": "編集"
   },
   "app": {
     "exitTitle": "アプリを終了しますか？",
@@ -50,6 +51,7 @@
     "title": "お名前は？",
     "message": "アプリで表示する名前を教えてください。",
     "label": "あなたの名前",
+    "inputPlaceholder": "呼び方",
     "placeholder": "…",
     "save": "保存"
   },
@@ -102,7 +104,11 @@
   },
   "profile": {
     "title": "プロフィール",
-    "displayName": "アプリでの名前",
+    "displayName": "あなたの名前",
+    "editNameTitle": "あなたの名前",
+    "editNameModalTitle": "名前を変更",
+    "editNameHint": "ホーム画面に表示されます。",
+    "editNameA11y": "名前を編集",
     "saved": "保存済み",
     "save": "保存",
     "gallery": "UI Gallery",

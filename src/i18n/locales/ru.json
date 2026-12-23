@@ -5,7 +5,8 @@
     "chooseLanguage": "Выберите язык",
     "cancel": "Отмена",
     "close": "Закрыть",
-    "back": "Назад"
+    "back": "Назад",
+    "edit": "Изменить"
   },
   "app": {
     "exitTitle": "Выйти из приложения?",
@@ -50,6 +51,7 @@
     "title": "Как вас зовут?",
     "message": "Напишите имя, как показывать вас в приложении.",
     "label": "Ваше имя",
+    "inputPlaceholder": "Как к вам обращаться",
     "placeholder": "…",
     "save": "Сохранить"
   },
@@ -102,7 +104,11 @@
   },
   "profile": {
     "title": "Профиль",
-    "displayName": "Как вас показывать в приложении",
+    "displayName": "Ваше имя",
+    "editNameTitle": "Ваше имя",
+    "editNameModalTitle": "Изменить имя",
+    "editNameHint": "Так вас увидят на главной.",
+    "editNameA11y": "Изменить имя",
     "saved": "Сохранено",
     "save": "Сохранить",
     "gallery": "Галерея UI",

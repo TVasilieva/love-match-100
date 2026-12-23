@@ -395,10 +395,13 @@ export default function GameScreen({ navigation, route }: Props) {
   };
 
   const showNextLine = game.noMoves || (game.cells.length > 0 && game.remainingCount === 0);
+  const pairsCrossedOnSheet =
+    game.sheetPairsStart > 0 && game.sheetPairsStart > game.matchesCount;
   const canEarlyNext =
     !showNextLine &&
     !game.busy &&
     game.cells.length > 0 &&
+    pairsCrossedOnSheet &&
     game.matchesCount > 0 &&
     game.matchesCount <= 10;
   const movesLocked = showNextLine;

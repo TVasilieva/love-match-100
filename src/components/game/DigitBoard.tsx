@@ -32,6 +32,26 @@ const MIN_OPEN_CELL_PX = 40;
 /** Bounded pinch-zoom range: user-triggered only (never on scroll/tap). */
 const MIN_ZOOM_SCALE = 0.6;
 const MAX_ZOOM_SCALE = 1.45;
+
+/** Smallest scale that still shows the full board inside the viewport (no empty zoom-out). */
+function minZoomScaleForViewport(
+  viewportW: number,
+  viewportH: number,
+  contentW: number,
+  contentH: number,
+  startScale: number,
+) {
+  if (!viewportW || !viewportH || !contentW || !contentH) {
+    return Math.min(startScale, MIN_ZOOM_SCALE);
+  }
+  const fit = Math.min(1, viewportW / contentW, viewportH / contentH);
+  return Math.min(startScale, fit);
+}
+
+function axisOverflow(viewSize: number, scaledContentSize: number) {
+  'worklet';
+  return scaledContentSize - viewSize;
+}
 const SCROLL_TRACK_INSET = 12;
 const EMPTY_IDS: string[] = [];
 
@@ -92,6 +112,23 @@ function translateForPoint(
   return focal - centerInset(size, scale) - point * scale;
 }
 
+function clampAxis(
+  visualPos: number,
+  viewSize: number,
+  scaledContentSize: number,
+  fitMode: 'top' | 'center',
+) {
+  'worklet';
+  if (axisOverflow(viewSize, scaledContentSize) <= 0.5) {
+    if (fitMode === 'top') {
+      return BOARD_PAD;
+    }
+    const centered = (viewSize - scaledContentSize) / 2;
+    return Math.max(BOARD_PAD, Math.min(centered, viewSize - scaledContentSize - BOARD_PAD));
+  }
+  return Math.min(BOARD_PAD, Math.max(viewSize - scaledContentSize - BOARD_PAD, visualPos));
+}
+
 function clampBoard(
   nx: number,
   ny: number,
@@ -108,16 +145,8 @@ function clampBoard(
   const sh = contentH * scale;
   let visualX = nx + ox;
   let visualY = ny + oy;
-  if (sw <= viewW + 2) {
-    visualX = BOARD_PAD;
-  } else {
-    visualX = Math.min(BOARD_PAD, Math.max(viewW - sw - BOARD_PAD, visualX));
-  }
-  if (sh <= viewH + 2) {
-    visualY = BOARD_PAD;
-  } else {
-    visualY = Math.min(BOARD_PAD, Math.max(viewH - sh - BOARD_PAD, visualY));
-  }
+  visualX = clampAxis(visualX, viewW, sw, 'center');
+  visualY = clampAxis(visualY, viewH, sh, 'top');
   return { x: visualX - ox, y: visualY - oy };
 }
 
@@ -350,6 +379,14 @@ export function DigitBoard({
       return;
     }
     if (prev.w > 0 && !contentChanged && viewportJumped) {
+      const minScale = minZoomScaleForViewport(
+        viewport.w,
+        viewport.h,
+        contentW,
+        contentH,
+        startScale,
+      );
+      minScaleSv.value = minScale;
       const placed = clampBoard(
         tx.value,
         ty.value,
@@ -373,8 +410,18 @@ export function DigitBoard({
       armCoach();
       return;
     }
-    const minScale = Math.min(startScale, MIN_ZOOM_SCALE);
+    const minScale = minZoomScaleForViewport(
+      viewport.w,
+      viewport.h,
+      contentW,
+      contentH,
+      startScale,
+    );
     minScaleSv.value = minScale;
+    if (scale.value < minScale) {
+      scale.value = minScale;
+      savedScale.value = minScale;
+    }
     maxScaleSv.value = MAX_ZOOM_SCALE;
     scale.value = startScale;
     savedScale.value = startScale;
@@ -653,9 +700,20 @@ export function DigitBoard({
         ty.value = placed.y;
       })
       .onEnd(() => {
+        const placed = clampBoard(
+          tx.value,
+          ty.value,
+          scale.value,
+          contentWSv.value,
+          contentHSv.value,
+          viewWSv.value,
+          viewHSv.value,
+        );
+        tx.value = placed.x;
+        ty.value = placed.y;
         savedScale.value = scale.value;
-        savedTx.value = tx.value;
-        savedTy.value = ty.value;
+        savedTx.value = placed.x;
+        savedTy.value = placed.y;
       });
     const pan = Gesture.Pan()
       .enabled(canPanZoom)
@@ -674,14 +732,20 @@ export function DigitBoard({
         if (event.numberOfPointers > 1) {
           return;
         }
+        const sw = contentWSv.value * scale.value;
+        const sh = contentHSv.value * scale.value;
+        const vw = viewWSv.value;
+        const vh = viewHSv.value;
+        const dragX = axisOverflow(vw, sw) > 1 ? event.translationX : 0;
+        const dragY = axisOverflow(vh, sh) > 1 ? event.translationY : 0;
         const placed = clampBoard(
-          savedTx.value + event.translationX,
-          savedTy.value + event.translationY,
+          savedTx.value + dragX,
+          savedTy.value + dragY,
           scale.value,
           contentWSv.value,
           contentHSv.value,
-          viewWSv.value,
-          viewHSv.value,
+          vw,
+          vh,
         );
         tx.value = placed.x;
         ty.value = placed.y;
@@ -725,14 +789,14 @@ export function DigitBoard({
 
   const hBarTrackStyle = useAnimatedStyle(() => {
     const sw = contentWSv.value * scale.value;
-    const show = viewWSv.value > 0 && sw > viewWSv.value + 6;
+    const show = viewWSv.value > 0 && axisOverflow(viewWSv.value, sw) > 1;
     return { opacity: show ? 1 : 0 };
   });
 
   const hBarThumbStyle = useAnimatedStyle(() => {
     const vw = viewWSv.value;
     const sw = contentWSv.value * scale.value;
-    if (vw <= 0 || sw <= vw + 6) {
+    if (vw <= 0 || axisOverflow(vw, sw) <= 1) {
       return { width: 0, transform: [{ translateX: 0 }] };
     }
     const trackW = Math.max(40, vw - SCROLL_TRACK_INSET * 2);
@@ -748,14 +812,14 @@ export function DigitBoard({
 
   const vBarTrackStyle = useAnimatedStyle(() => {
     const sh = contentHSv.value * scale.value;
-    const show = viewHSv.value > 0 && sh > viewHSv.value + 6;
+    const show = viewHSv.value > 0 && axisOverflow(viewHSv.value, sh) > 1;
     return { opacity: show ? 1 : 0 };
   });
 
   const vBarThumbStyle = useAnimatedStyle(() => {
     const vh = viewHSv.value;
     const sh = contentHSv.value * scale.value;
-    if (vh <= 0 || sh <= vh + 6) {
+    if (vh <= 0 || axisOverflow(vh, sh) <= 1) {
       return { height: 0, transform: [{ translateY: 0 }] };
     }
     const trackH = Math.max(40, vh - SCROLL_TRACK_INSET * 2 - 10);
@@ -772,7 +836,7 @@ export function DigitBoard({
   const rightFadeStyle = useAnimatedStyle(() => {
     const vw = viewWSv.value;
     const sw = contentWSv.value * scale.value;
-    if (vw <= 0 || sw <= vw + 6) {
+    if (vw <= 0 || axisOverflow(vw, sw) <= 1) {
       return { opacity: 0 };
     }
     const visualX = tx.value + centerInset(contentWSv.value, scale.value);

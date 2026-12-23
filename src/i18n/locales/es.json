@@ -5,7 +5,8 @@
     "chooseLanguage": "Elegir idioma",
     "cancel": "Cancelar",
     "close": "Cerrar",
-    "back": "Atrás"
+    "back": "Atrás",
+    "edit": "Editar"
   },
   "app": {
     "exitTitle": "¿Salir de la app?",
@@ -50,6 +51,7 @@
     "title": "¿Cómo te llamas?",
     "message": "Dinos cómo mostrarte en la app.",
     "label": "Tu nombre",
+    "inputPlaceholder": "Cómo llamarte",
     "placeholder": "…",
     "save": "Guardar"
   },
@@ -102,7 +104,11 @@
   },
   "profile": {
     "title": "Perfil",
-    "displayName": "Nombre en la app",
+    "displayName": "Tu nombre",
+    "editNameTitle": "Tu nombre",
+    "editNameModalTitle": "Cambiar nombre",
+    "editNameHint": "Así apareces en la pantalla principal.",
+    "editNameA11y": "Editar nombre",
     "saved": "Guardado",
     "save": "Guardar",
     "gallery": "UI Gallery",

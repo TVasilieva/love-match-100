@@ -5,7 +5,8 @@
     "chooseLanguage": "选择语言",
     "cancel": "取消",
     "close": "关闭",
-    "back": "返回"
+    "back": "返回",
+    "edit": "编辑"
   },
   "app": {
     "exitTitle": "退出应用？",
@@ -50,6 +51,7 @@
     "title": "怎么称呼您？",
     "message": "请填写在应用中显示的名字。",
     "label": "您的名字",
+    "inputPlaceholder": "怎么称呼您",
     "placeholder": "…",
     "save": "保存"
   },
@@ -102,7 +104,11 @@
   },
   "profile": {
     "title": "个人资料",
-    "displayName": "应用内显示名",
+    "displayName": "你的名字",
+    "editNameTitle": "你的名字",
+    "editNameModalTitle": "修改名字",
+    "editNameHint": "将在主界面显示。",
+    "editNameA11y": "编辑名字",
     "saved": "已保存",
     "save": "保存",
     "gallery": "UI Gallery",
