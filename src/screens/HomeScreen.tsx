@@ -1,5 +1,5 @@
 import React, { useCallback, useRef, useState } from 'react';
-import { Alert, BackHandler, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, BackHandler, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useFocusEffect } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -122,7 +122,13 @@ export default function HomeScreen({ navigation }: Props) {
         <View style={styles.header}>
           <View style={styles.headerText}>
             <Text style={styles.hello}>{t('home.hello')}</Text>
-            <Text style={styles.userName} numberOfLines={1}>
+            <Text
+              style={[styles.homeName, askName ? styles.homeNamePlaceholder : null]}
+              numberOfLines={1}
+              selectable={false}
+              suppressHighlighting
+              {...(Platform.OS === 'ios' ? { dataDetectorType: 'none' as const } : {})}
+            >
               {askName ? t('askName.placeholder') : displayName}
             </Text>
           </View>
@@ -131,6 +137,7 @@ export default function HomeScreen({ navigation }: Props) {
             coinLabel={wallet.unlimited ? t('coins.unlimitedMark') : String(wallet.coins)}
             onOpenProfile={() => navigation.navigate('Profile')}
             onOpenMusic={() => navigation.navigate('MusicSettings')}
+            onOpenPrivacy={() => navigation.navigate('PrivacyPolicy')}
             onOpenHowTo={() => navigation.navigate('HowToPlay')}
             onOpenShop={wallet.openShop}
           />
@@ -335,6 +342,7 @@ export default function HomeScreen({ navigation }: Props) {
         onClose={() => setSelected(null)}
       />
       <AskDisplayNameModal
+        variant="welcome"
         visible={askName}
         initialName=""
         onSave={async (nextName) => {
@@ -375,10 +383,15 @@ const styles = StyleSheet.create({
   hello: {
     ...typography.label,
   },
-  userName: {
+  homeName: {
     ...typography.title,
     fontSize: 22,
     lineHeight: 28,
+    textDecorationLine: 'none',
+  },
+  homeNamePlaceholder: {
+    color: colors.textMuted,
+    fontWeight: '500',
   },
   heroText: {
     ...typography.subtitle,

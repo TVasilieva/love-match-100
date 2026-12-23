@@ -5,7 +5,8 @@
     "chooseLanguage": "언어 선택",
     "cancel": "취소",
     "close": "닫기",
-    "back": "뒤로"
+    "back": "뒤로",
+    "edit": "수정"
   },
   "app": {
     "exitTitle": "앱을 종료할까요?",
@@ -50,6 +51,7 @@
     "title": "이름이 뭐예요?",
     "message": "앱에서 어떻게 불러드릴지 알려주세요.",
     "label": "이름",
+    "inputPlaceholder": "불러 줄 이름",
     "placeholder": "…",
     "save": "저장"
   },
@@ -102,7 +104,11 @@
   },
   "profile": {
     "title": "프로필",
-    "displayName": "앱에서 보이는 이름",
+    "displayName": "이름",
+    "editNameTitle": "이름",
+    "editNameModalTitle": "이름 변경",
+    "editNameHint": "홈 화면에 이렇게 표시됩니다.",
+    "editNameA11y": "이름 수정",
     "saved": "저장됨",
     "save": "저장",
     "gallery": "UI Gallery",

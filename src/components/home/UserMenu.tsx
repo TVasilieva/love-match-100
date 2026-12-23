@@ -7,7 +7,6 @@ import {
   Platform,
   Pressable,
   StyleSheet,
-  Switch,
   Text,
   View,
 } from 'react-native';
@@ -27,19 +26,19 @@ type Props = {
   coinLabel: string;
   onOpenProfile: () => void;
   onOpenMusic: () => void;
+  onOpenPrivacy: () => void;
   onOpenHowTo: () => void;
   onOpenShop: () => void;
 };
 
 const DRAWER_WIDTH = Math.min(320, Dimensions.get('window').width * 0.86);
 
-const OFF_TRACK = '#D4C8D0';
-
 export function UserMenu({
   userInitial,
   coinLabel,
   onOpenProfile,
   onOpenMusic,
+  onOpenPrivacy,
   onOpenHowTo,
   onOpenShop,
 }: Props) {
@@ -138,29 +137,6 @@ export function UserMenu({
               <LanguagePicker variant="row" />
             </View>
 
-            <View style={styles.privacyBlock}>
-              <View style={styles.privacyRow}>
-                <IconEye
-                  size={20}
-                  color={colors.primaryDark}
-                  off={privacy.hidePartnerName}
-                />
-                <Text style={styles.privacyLabel}>{t('privacy.hidePartnerName')}</Text>
-                <Switch
-                  // Default off (show names); remembered after the first toggle.
-                  value={privacy.ready ? privacy.hidePartnerName : false}
-                  onValueChange={(value) => {
-                    music.playKeyClick();
-                    void privacy.setHidePartnerName(value);
-                  }}
-                  trackColor={{ false: OFF_TRACK, true: colors.primary }}
-                  thumbColor="#FFFFFF"
-                  ios_backgroundColor={OFF_TRACK}
-                />
-              </View>
-              <Text style={styles.privacyHint}>{t('privacy.hidePartnerNameHint')}</Text>
-            </View>
-
             <Pressable
               style={(state: HoverPress) => [styles.item, isHovered(state) && styles.itemHover]}
               onPress={async () => {
@@ -177,6 +153,39 @@ export function UserMenu({
                 size={20}
                 color={colors.primaryDark}
                 muted={!music.enabled && !music.needsUnlock}
+              />
+            </Pressable>
+
+            <Pressable
+              style={(state: HoverPress) => [styles.item, isHovered(state) && styles.itemHover]}
+              onPress={() => {
+                music.playKeyClick();
+                close();
+                onOpenPrivacy();
+              }}
+            >
+              <Text style={styles.itemText}>{t('profile.privacy')}</Text>
+              <Text style={styles.chevron}>›</Text>
+            </Pressable>
+
+            <Pressable
+              style={(state: HoverPress) => [styles.item, isHovered(state) && styles.itemHover]}
+              onPress={() => {
+                music.playKeyClick();
+                const next = privacy.ready ? !privacy.hidePartnerName : true;
+                void privacy.setHidePartnerName(next);
+              }}
+              accessibilityRole="switch"
+              accessibilityState={{
+                checked: privacy.ready ? privacy.hidePartnerName : false,
+              }}
+              accessibilityLabel={t('privacy.hidePartnerName')}
+            >
+              <Text style={styles.itemText}>{t('privacy.hidePartnerName')}</Text>
+              <IconEye
+                size={22}
+                color={colors.primaryDark}
+                off={privacy.ready ? privacy.hidePartnerName : false}
               />
             </Pressable>
 
@@ -284,29 +293,6 @@ const styles = StyleSheet.create({
     fontSize: 22,
     color: colors.primaryDark,
     fontWeight: '700',
-  },
-  privacyBlock: {
-    paddingVertical: 10,
-    paddingHorizontal: 10,
-    borderRadius: radii.md,
-    gap: 6,
-  },
-  privacyRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  privacyLabel: {
-    ...typography.body,
-    fontWeight: '600',
-    flex: 1,
-    minWidth: 0,
-  },
-  privacyHint: {
-    ...typography.subtitle,
-    fontSize: 13,
-    lineHeight: 18,
-    paddingLeft: 30,
   },
   exitDivider: {
     marginTop: spacing.md,

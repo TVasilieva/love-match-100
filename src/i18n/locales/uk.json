@@ -5,7 +5,8 @@
     "chooseLanguage": "Оберіть мову",
     "cancel": "Скасувати",
     "close": "Закрити",
-    "back": "Назад"
+    "back": "Назад",
+    "edit": "Змінити"
   },
   "app": {
     "exitTitle": "Вийти з застосунку?",
@@ -50,6 +51,7 @@
     "title": "Як вас звати?",
     "message": "Напишіть ім’я, як показувати вас у застосунку.",
     "label": "Ваше ім’я",
+    "inputPlaceholder": "Як до вас звертатися",
     "placeholder": "…",
     "save": "Зберегти"
   },
@@ -102,7 +104,11 @@
   },
   "profile": {
     "title": "Профіль",
-    "displayName": "Ім’я в застосунку",
+    "displayName": "Ваше ім’я",
+    "editNameTitle": "Ваше ім’я",
+    "editNameModalTitle": "Змінити ім’я",
+    "editNameHint": "Так вас побачать на головній.",
+    "editNameA11y": "Змінити ім’я",
     "saved": "Збережено",
     "save": "Зберегти",
     "gallery": "Галерея UI",

@@ -5,7 +5,8 @@
     "chooseLanguage": "Choose language",
     "cancel": "Cancel",
     "close": "Close",
-    "back": "Back"
+    "back": "Back",
+    "edit": "Edit"
   },
   "app": {
     "exitTitle": "Leave the app?",
@@ -50,6 +51,7 @@
     "title": "What’s your name?",
     "message": "Tell us how to show you in the app.",
     "label": "Your name",
+    "inputPlaceholder": "How to greet you",
     "placeholder": "…",
     "save": "Save"
   },
@@ -102,7 +104,11 @@
   },
   "profile": {
     "title": "Profile",
-    "displayName": "Name shown in the app",
+    "displayName": "Your name",
+    "editNameTitle": "Your name",
+    "editNameModalTitle": "Change name",
+    "editNameHint": "This is how you appear on the home screen.",
+    "editNameA11y": "Edit name",
     "saved": "Saved",
     "save": "Save",
     "gallery": "UI Gallery",
