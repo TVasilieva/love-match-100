@@ -6,8 +6,8 @@ Love Match 100, русская карточка по умолчанию: `docs/s
 | --- | --- | --- |
 | Release name | ~50 practical | `1.0.0 (build N)` style |
 | Release notes (internal) | **500** | Bullets + footer build line |
-| Short description | **80** | Promo line in ru.md |
-| Full description | **4000** | Description section |
+| Short description | **80** | Promo in ru.md; **не** в пакете release-aab (только справка) |
+| Full description | **4000** | Description in ru.md; **не** в пакете release-aab |
 | App name | **30** | Love Match 100 |
 
 Package: `app.lovematch100` from `app.json`.
