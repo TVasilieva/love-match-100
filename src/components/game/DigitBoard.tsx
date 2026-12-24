@@ -33,6 +33,22 @@ const MIN_OPEN_CELL_PX = 40;
 const MIN_ZOOM_SCALE = 0.6;
 const MAX_ZOOM_SCALE = 1.45;
 
+/** Scale so the scaled board plus BOARD_PAD fits inside the viewport (worklet-safe twin below). */
+function viewportFitScale(
+  viewportW: number,
+  viewportH: number,
+  contentW: number,
+  contentH: number,
+) {
+  if (!viewportW || !viewportH || !contentW || !contentH) {
+    return 1;
+  }
+  const inset = BOARD_PAD * 2;
+  const fitW = (viewportW - inset) / contentW;
+  const fitH = (viewportH - inset) / contentH;
+  return Math.min(1, fitW, fitH);
+}
+
 /** Smallest scale that still shows the full board inside the viewport (no empty zoom-out). */
 function minZoomScaleForViewport(
   viewportW: number,
@@ -44,13 +60,18 @@ function minZoomScaleForViewport(
   if (!viewportW || !viewportH || !contentW || !contentH) {
     return Math.min(startScale, MIN_ZOOM_SCALE);
   }
-  const fit = Math.min(1, viewportW / contentW, viewportH / contentH);
+  const fit = viewportFitScale(viewportW, viewportH, contentW, contentH);
   return Math.min(startScale, fit);
 }
 
 function axisOverflow(viewSize: number, scaledContentSize: number) {
   'worklet';
   return scaledContentSize - viewSize;
+}
+
+function axisFits(viewSize: number, scaledContentSize: number) {
+  'worklet';
+  return axisOverflow(viewSize, scaledContentSize) <= 0;
 }
 const SCROLL_TRACK_INSET = 12;
 const EMPTY_IDS: string[] = [];
@@ -119,7 +140,7 @@ function clampAxis(
   fitMode: 'top' | 'center',
 ) {
   'worklet';
-  if (axisOverflow(viewSize, scaledContentSize) <= 0.5) {
+  if (axisFits(viewSize, scaledContentSize)) {
     if (fitMode === 'top') {
       return BOARD_PAD;
     }
@@ -349,9 +370,7 @@ export function DigitBoard({
       prev.contentW !== contentW || prev.contentH !== contentH || prev.cellSize !== cellSize;
     const viewportJumped =
       Math.abs(prev.w - viewport.w) > 2 || Math.abs(prev.h - viewport.h) > 2;
-    const fitW = viewport.w / contentW;
-    const fitH = viewport.h / contentH;
-    const fit = Math.min(1, fitW, fitH);
+    const fit = viewportFitScale(viewport.w, viewport.h, contentW, contentH);
     // Keep digit buttons at least MIN_OPEN_CELL_PX when the board opens.
     // If the board is wider than that, open at readable scale and let the user scroll.
     const minOpenScale = Math.min(1, MIN_OPEN_CELL_PX / cellSize);
@@ -736,8 +755,8 @@ export function DigitBoard({
         const sh = contentHSv.value * scale.value;
         const vw = viewWSv.value;
         const vh = viewHSv.value;
-        const dragX = axisOverflow(vw, sw) > 1 ? event.translationX : 0;
-        const dragY = axisOverflow(vh, sh) > 1 ? event.translationY : 0;
+        const dragX = axisOverflow(vw, sw) > 0 ? event.translationX : 0;
+        const dragY = axisOverflow(vh, sh) > 0 ? event.translationY : 0;
         const placed = clampBoard(
           savedTx.value + dragX,
           savedTy.value + dragY,
@@ -789,14 +808,14 @@ export function DigitBoard({
 
   const hBarTrackStyle = useAnimatedStyle(() => {
     const sw = contentWSv.value * scale.value;
-    const show = viewWSv.value > 0 && axisOverflow(viewWSv.value, sw) > 1;
+    const show = viewWSv.value > 0 && axisOverflow(viewWSv.value, sw) > 0;
     return { opacity: show ? 1 : 0 };
   });
 
   const hBarThumbStyle = useAnimatedStyle(() => {
     const vw = viewWSv.value;
     const sw = contentWSv.value * scale.value;
-    if (vw <= 0 || axisOverflow(vw, sw) <= 1) {
+    if (vw <= 0 || axisOverflow(vw, sw) <= 0) {
       return { width: 0, transform: [{ translateX: 0 }] };
     }
     const trackW = Math.max(40, vw - SCROLL_TRACK_INSET * 2);
@@ -812,14 +831,14 @@ export function DigitBoard({
 
   const vBarTrackStyle = useAnimatedStyle(() => {
     const sh = contentHSv.value * scale.value;
-    const show = viewHSv.value > 0 && axisOverflow(viewHSv.value, sh) > 1;
+    const show = viewHSv.value > 0 && axisOverflow(viewHSv.value, sh) > 0;
     return { opacity: show ? 1 : 0 };
   });
 
   const vBarThumbStyle = useAnimatedStyle(() => {
     const vh = viewHSv.value;
     const sh = contentHSv.value * scale.value;
-    if (vh <= 0 || axisOverflow(vh, sh) <= 1) {
+    if (vh <= 0 || axisOverflow(vh, sh) <= 0) {
       return { height: 0, transform: [{ translateY: 0 }] };
     }
     const trackH = Math.max(40, vh - SCROLL_TRACK_INSET * 2 - 10);
@@ -836,7 +855,7 @@ export function DigitBoard({
   const rightFadeStyle = useAnimatedStyle(() => {
     const vw = viewWSv.value;
     const sw = contentWSv.value * scale.value;
-    if (vw <= 0 || axisOverflow(vw, sw) <= 1) {
+    if (vw <= 0 || axisOverflow(vw, sw) <= 0) {
       return { opacity: 0 };
     }
     const visualX = tx.value + centerInset(contentWSv.value, scale.value);

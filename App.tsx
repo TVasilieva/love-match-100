@@ -31,7 +31,7 @@ import WelcomeScreen from './src/screens/WelcomeScreen';
 import { ErrorBoundary } from './src/components/ui/ErrorBoundary';
 import { HeaderBack } from './src/components/ui/HeaderBack';
 import { clearFortuneReminders } from './src/notifications/fortuneReminders';
-import { colors } from './src/theme';
+import { colors, useAppFonts } from './src/theme';
 
 const AuthStack = createNativeStackNavigator<AuthStackParamList>();
 const AppStack = createNativeStackNavigator<AppStackParamList>();
@@ -124,10 +124,16 @@ function SplashGate({
 }) {
   const { ready } = useEntry();
   const wallet = useWallet();
+  const fontsReady = useAppFonts();
   const [gone, setGone] = useState(false);
 
   if (!gone) {
-    return <InitialSplash ready={i18nReady && ready && wallet.ready} onFinished={() => setGone(true)} />;
+    return (
+      <InitialSplash
+        ready={i18nReady && ready && wallet.ready && fontsReady}
+        onFinished={() => setGone(true)}
+      />
+    );
   }
 
   return <>{children}</>;

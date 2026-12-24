@@ -52,7 +52,7 @@ import { AppStackParamList } from '../navigation/types';
 import { useRedirectNotFoundWhen } from '../navigation/useRedirectNotFound';
 import { clearGameDraft, loadGameDraft, peekGameDraft, saveGameDraft } from '../storage/gameDraft';
 import { createId } from '../storage/store';
-import { colors, radii, spacing } from '../theme';
+import { colors, fontFamilies, museUsesRomanceFont, radii, spacing } from '../theme';
 import { HoverPress, isHovered } from '../theme/press';
 import { markBoardScrollCoachSeen, shouldShowBoardScrollCoach } from '../storage/tutorial';
 import { createSerialQueue } from '../utils/serialQueue';
@@ -90,6 +90,7 @@ export default function GameScreen({ navigation, route }: Props) {
     [completedFortunes],
   );
   const { t, i18n } = useTranslation();
+  const romanceMuseFont = museUsesRomanceFont(i18n.language);
   const museLines = useMemo(
     () =>
       asStringLines(i18n.t('game.muse', { returnObjects: true }), [
@@ -778,9 +779,15 @@ export default function GameScreen({ navigation, route }: Props) {
                   <Text style={styles.doneTitle}>{t('game.rowDone')}</Text>
                 </View>
               ) : (
-                <Text style={styles.muse} numberOfLines={2}>
+                <Text
+                  style={[styles.muse, romanceMuseFont && styles.museRomance]}
+                  numberOfLines={2}
+                >
                   {museText.replace(/[.。]+$/u, '')}
-                  <Text style={styles.museHeart}> ♥</Text>
+                  <Text style={[styles.museHeart, romanceMuseFont && styles.museHeartRomance]}>
+                    {' '}
+                    ♥
+                  </Text>
                 </Text>
               )}
             </View>
@@ -976,7 +983,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
   },
   captionSlot: {
-    minHeight: 40,
+    minHeight: 46,
     justifyContent: 'center',
   },
   progressTrack: {
@@ -995,15 +1002,30 @@ const styles = StyleSheet.create({
     lineHeight: 17,
     fontWeight: '500',
     fontStyle: 'italic',
-    color: colors.textMuted,
+    color: colors.lilacDeep,
     textAlign: 'left',
     paddingHorizontal: 4,
     paddingVertical: 2,
+  },
+  museRomance: {
+    fontFamily: fontFamilies.muse,
+    fontSize: 16,
+    lineHeight: 22,
+    fontWeight: '400',
+    fontStyle: 'normal',
+    color: '#6B4F6A',
+    letterSpacing: 0.25,
   },
   museHeart: {
     fontStyle: 'normal',
     fontSize: 12,
     fontWeight: '600',
+    color: colors.primary,
+  },
+  museHeartRomance: {
+    fontFamily: fontFamilies.muse,
+    fontSize: 15,
+    fontWeight: '400',
     color: colors.primary,
   },
   doneBanner: {
