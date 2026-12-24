@@ -55,15 +55,15 @@ if (lanUrl) {
 writeFileSync(join('.expo', 'expo-go-url.txt'), `${lines.join('\n')}\n`, 'utf8');
 
 const { default: QRCode } = await import('qrcode');
-await QRCode.toFile(join('.expo', 'expo-go-qr.png'), expoGoUrl, { margin: 2, width: 480 });
-await QRCode.toFile(join('.expo', 'expo-go-qr-tunnel.png'), expUrl, { margin: 2, width: 480 });
+await QRCode.toFile(join('.expo', 'expo-go-qr.png'), expUrl, { margin: 2, width: 480 });
+await QRCode.toFile(join('.expo', 'expo-go-qr-expo-dev.png'), expoGoUrl, { margin: 2, width: 480 });
 if (lanUrl) {
   await QRCode.toFile(join('.expo', 'expo-go-qr-lan.png'), lanUrl, { margin: 2, width: 480 });
 }
 
 console.log(lines.join('\n'));
-console.log('\nQR (recommended): .expo/expo-go-qr.png → expo.dev/go');
-console.log('QR tunnel: .expo/expo-go-qr-tunnel.png');
+console.log('\nQR (scan in Expo Go): .expo/expo-go-qr.png → exp:// project URL');
+console.log('QR fallback (browser): .expo/expo-go-qr-expo-dev.png');
 if (lanUrl) {
   console.log('QR LAN: .expo/expo-go-qr-lan.png');
 }

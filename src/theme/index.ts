@@ -62,6 +62,8 @@ export const shadow = {
   },
 };
 
+export { fontFamilies, museUsesRomanceFont, useAppFonts } from './fonts';
+
 export const typography = {
   title: { fontSize: 28, fontWeight: '700' as const, letterSpacing: 0.2, color: colors.text },
   subtitle: { fontSize: 16, fontWeight: '500' as const, color: colors.textMuted, lineHeight: 22 },
