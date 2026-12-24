@@ -4,6 +4,8 @@
     "language": "언어",
     "chooseLanguage": "언어 선택",
     "cancel": "취소",
+    "yes": "예",
+    "no": "아니오",
     "close": "닫기",
     "back": "뒤로",
     "edit": "수정"
@@ -212,7 +214,8 @@
     "earlyNextConfirm": "다음 단계",
     "earlyNextStay": "여기서 찾기",
     "pairsLeft": "남은 쌍: {{count}}",
-    "earlyNextBody_other": "{{count}}쌍이 남았어요. 이 판에서 더 찾거나 남은 숫자를 다음 단계로 넘길 수 있어요."
+    "earlyNextBody_other": "{{count}}쌍이 남았어요. 이 판에서 더 찾거나 남은 숫자를 다음 단계로 넘길 수 있어요.",
+    "earlyNextBody_one": "{{count}} pair left. You can keep looking on this board or fold what remains into the next stage."
   },
   "coins": {
     "menu": "코인",
@@ -327,7 +330,10 @@
     "skip": "건너뛰기",
     "tapPair": "빛나는 두 칸을 누르세요",
     "demoNote": "연습용 작은 판이며, 본 점이 아닙니다",
-    "wrapRows": "한 줄 끝과 다음 줄 시작도 이웃입니다. 3행 끝과 4행 시작의 5를 탭하세요"
+    "wrapRows": "한 줄 끝과 다음 줄 시작도 이웃입니다. 3행 끝과 4행 시작의 5를 탭하세요",
+    "drillStep": "Rule {{current}} of {{total}}",
+    "nextRowCoach": "No pairs left? Tap Next row at the bottom. The leftovers rewrite onto a new sheet, like this wide matrix.",
+    "nextRowHint": "Tap Next when this makes sense."
   },
   "validation": {
     "name": "이름은 글자로 입력하세요",
@@ -375,18 +381,35 @@
     "initial": "인트로 Initial",
     "lead": "Live catalog of shared app components.",
     "buttons": "Buttons",
-    "primary": "Primary  –  main action",
-    "secondary": "Secondary  –  like Add partner / Edit",
-    "ghost": "Ghost  –  secondary / cancel",
-    "gold": "Gold  –  in-game hint",
-    "danger": "Danger  –  destructive action",
-    "disabled": "Disabled",
     "field": "Text field",
     "fieldPlaceholder": "Type something",
     "switch": "Switch",
     "cells": "Digit cells",
     "showModal": "Show modal",
     "modalTitle": "Modal",
-    "modalBody": "Same dialog used in the game."
+    "modalBody": "Same dialog used in the game.",
+    "icons": "Icons",
+    "iconButtons": "IconButton",
+    "iconButtonsHeader": "Header variant",
+    "iconButtonsToolbar": "Toolbar variant (game)",
+    "gameToolbarIcons": "Game toolbar buttons by state",
+    "cellStates": "Cell states",
+    "variant": {
+      "primary": "Primary",
+      "secondary": "Secondary",
+      "ghost": "Ghost",
+      "gold": "Gold",
+      "danger": "Danger"
+    },
+    "state": {
+      "default": "default",
+      "hover": "hover",
+      "pressed": "clicked",
+      "disabled": "disabled",
+      "loading": "loading",
+      "selected": "selected",
+      "hinted": "hinted",
+      "crossed": "crossed"
+    }
   }
 }

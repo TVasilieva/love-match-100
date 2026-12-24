@@ -4,6 +4,8 @@
     "language": "Idioma",
     "chooseLanguage": "Elegir idioma",
     "cancel": "Cancelar",
+    "yes": "Sí",
+    "no": "No",
     "close": "Cerrar",
     "back": "Atrás",
     "edit": "Editar"
@@ -328,7 +330,10 @@
     "skip": "Omitir",
     "tapPair": "Toca las dos celdas resaltadas",
     "demoNote": "Un tablero de práctica, no la lectura completa",
-    "wrapRows": "El final de una fila y el inicio de la siguiente también cuentan. Toca los dos 5: último de la fila 3 y primero de la 4"
+    "wrapRows": "El final de una fila y el inicio de la siguiente también cuentan. Toca los dos 5: último de la fila 3 y primero de la 4",
+    "drillStep": "Rule {{current}} of {{total}}",
+    "nextRowCoach": "No pairs left? Tap Next row at the bottom. The leftovers rewrite onto a new sheet, like this wide matrix.",
+    "nextRowHint": "Tap Next when this makes sense."
   },
   "validation": {
     "name": "Escribe el nombre con letras",
@@ -376,18 +381,35 @@
     "initial": "Pantalla Initial",
     "lead": "Live catalog of shared app components.",
     "buttons": "Buttons",
-    "primary": "Primary  –  main action",
-    "secondary": "Secondary  –  like Add partner / Edit",
-    "ghost": "Ghost  –  secondary / cancel",
-    "gold": "Gold  –  in-game hint",
-    "danger": "Danger  –  destructive action",
-    "disabled": "Disabled",
     "field": "Text field",
     "fieldPlaceholder": "Type something",
     "switch": "Switch",
     "cells": "Digit cells",
     "showModal": "Show modal",
     "modalTitle": "Modal",
-    "modalBody": "Same dialog used in the game."
+    "modalBody": "Same dialog used in the game.",
+    "icons": "Icons",
+    "iconButtons": "IconButton",
+    "iconButtonsHeader": "Header variant",
+    "iconButtonsToolbar": "Toolbar variant (game)",
+    "gameToolbarIcons": "Game toolbar buttons by state",
+    "cellStates": "Cell states",
+    "variant": {
+      "primary": "Primary",
+      "secondary": "Secondary",
+      "ghost": "Ghost",
+      "gold": "Gold",
+      "danger": "Danger"
+    },
+    "state": {
+      "default": "default",
+      "hover": "hover",
+      "pressed": "clicked",
+      "disabled": "disabled",
+      "loading": "loading",
+      "selected": "selected",
+      "hinted": "hinted",
+      "crossed": "crossed"
+    }
   }
 }

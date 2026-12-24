@@ -1,4 +1,5 @@
 import React, { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors, radii, spacing, typography } from '../../theme';
 import { Button } from './Button';
@@ -21,12 +22,15 @@ export function AppModal({
   title,
   titleContent,
   message,
-  confirmText = 'Да',
-  cancelText = 'Нет',
+  confirmText,
+  cancelText,
   compact = false,
   onConfirm,
   onCancel,
 }: Props) {
+  const { t } = useTranslation();
+  const yesLabel = confirmText ?? t('common.yes');
+  const noLabel = cancelText ?? t('common.no');
   const dismiss = onCancel ?? onConfirm;
 
   return (
@@ -39,14 +43,14 @@ export function AppModal({
           <View style={styles.row}>
             {onCancel ? (
               <Button
-                title={cancelText}
+                title={noLabel}
                 variant="secondary"
                 onPress={onCancel}
                 style={styles.flex}
                 compact={compact}
               />
             ) : null}
-            <Button title={confirmText} onPress={onConfirm} style={styles.flex} compact={compact} />
+            <Button title={yesLabel} onPress={onConfirm} style={styles.flex} compact={compact} />
           </View>
         </View>
       </View>

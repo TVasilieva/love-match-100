@@ -4,6 +4,8 @@
     "language": "语言",
     "chooseLanguage": "选择语言",
     "cancel": "取消",
+    "yes": "是",
+    "no": "否",
     "close": "关闭",
     "back": "返回",
     "edit": "编辑"
@@ -212,6 +214,7 @@
     "earlyNextConfirm": "下一阶段",
     "earlyNextStay": "继续寻找",
     "pairsLeft": "剩余配对：{{count}}",
+    "earlyNextBody_one": "还剩 {{count}} 对。可以继续在此寻找，或把剩下的数字进入下一阶段。",
     "earlyNextBody_other": "还剩 {{count}} 对。可以继续在此寻找，或把剩下的数字进入下一阶段。"
   },
   "coins": {
@@ -302,6 +305,10 @@
     "ctrlPairs": "划掉本阶段的全部配对",
     "ctrlMore": "占卜的其他功能",
     "zoomMatrix": "双指捏合可以放大或缩小棋盘，方便看全局或放大数字",
+    "wrapRows": "上一行末尾和下一行开头也算相邻。点两个 5：第3行末和第4行首",
+    "drillStep": "规则 {{current}} / {{total}}",
+    "nextRowCoach": "没有可消的对了？点底部的「下一行」。剩余数字会抄到新一页，就像这张宽矩阵。",
+    "nextRowHint": "看懂后点「下一步」。",
     "coachColumns": "列数：每行有几个数字（先按年龄，再按姓名字符）。",
     "coachPairs": "点两个符合条件的数字：相同或相加为 10。",
     "coachRows": "没有可消的对时，点「下一行」把剩余数字抄到新一页。",
@@ -326,8 +333,7 @@
     "next": "下一步",
     "skip": "跳过",
     "tapPair": "点两格高亮的格子",
-    "demoNote": "这是练习用的小格子，不是完整占卜",
-    "wrapRows": "上一行末尾和下一行开头也算相邻。点两个 5：第3行末和第4行首"
+    "demoNote": "这是练习用的小格子，不是完整占卜"
   },
   "validation": {
     "name": "请用文字填写名字",
@@ -371,22 +377,39 @@
     "lead": "数字汇成了答案"
   },
   "gallery": {
-    "title": "UI Gallery",
-    "initial": "开场 Initial",
-    "lead": "Live catalog of shared app components.",
-    "buttons": "Buttons",
-    "primary": "Primary  –  main action",
-    "secondary": "Secondary  –  like Add partner / Edit",
-    "ghost": "Ghost  –  secondary / cancel",
-    "gold": "Gold  –  in-game hint",
-    "danger": "Danger  –  destructive action",
-    "disabled": "Disabled",
-    "field": "Text field",
-    "fieldPlaceholder": "Type something",
-    "switch": "Switch",
-    "cells": "Digit cells",
-    "showModal": "Show modal",
-    "modalTitle": "Modal",
-    "modalBody": "Same dialog used in the game."
+    "title": "UI 组件库",
+    "initial": "开屏 Initial",
+    "lead": "应用共用组件的实时目录（仅开发）。",
+    "icons": "图标",
+    "iconButtons": "IconButton",
+    "iconButtonsHeader": "顶部样式",
+    "iconButtonsToolbar": "工具栏样式（游戏）",
+    "gameToolbarIcons": "游戏工具栏按钮各状态",
+    "buttons": "按钮",
+    "cellStates": "格子状态",
+    "field": "输入框",
+    "fieldPlaceholder": "输入文字",
+    "switch": "开关",
+    "cells": "数字格",
+    "showModal": "打开对话框",
+    "modalTitle": "对话框",
+    "modalBody": "与游戏中相同的对话框。",
+    "variant": {
+      "primary": "Primary",
+      "secondary": "Secondary",
+      "ghost": "Ghost",
+      "gold": "Gold",
+      "danger": "Danger"
+    },
+    "state": {
+      "default": "default",
+      "hover": "hover",
+      "pressed": "clicked",
+      "disabled": "disabled",
+      "loading": "loading",
+      "selected": "selected",
+      "hinted": "hinted",
+      "crossed": "crossed"
+    }
   }
 }

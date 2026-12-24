@@ -4,6 +4,8 @@
     "language": "言語",
     "chooseLanguage": "言語を選ぶ",
     "cancel": "キャンセル",
+    "yes": "はい",
+    "no": "いいえ",
     "close": "閉じる",
     "back": "戻る",
     "edit": "編集"
@@ -212,7 +214,8 @@
     "earlyNextConfirm": "次の段階",
     "earlyNextStay": "ここで探す",
     "pairsLeft": "残りのペア: {{count}}",
-    "earlyNextBody_other": "残り{{count}}組。この盤で探し続けるか、残りを次の段階へ進めます。"
+    "earlyNextBody_other": "残り{{count}}組。この盤で探し続けるか、残りを次の段階へ進めます。",
+    "earlyNextBody_one": "{{count}} pair left. You can keep looking on this board or fold what remains into the next stage."
   },
   "coins": {
     "menu": "コイン",
@@ -327,7 +330,10 @@
     "skip": "スキップ",
     "tapPair": "光っている2マスをタップ",
     "demoNote": "練習用の小さな盤で、本占いではありません",
-    "wrapRows": "行末と次の行頭も隣です。3行目の最後と4行目の最初の5をタップ"
+    "wrapRows": "行末と次の行頭も隣です。3行目の最後と4行目の最初の5をタップ",
+    "drillStep": "Rule {{current}} of {{total}}",
+    "nextRowCoach": "No pairs left? Tap Next row at the bottom. The leftovers rewrite onto a new sheet, like this wide matrix.",
+    "nextRowHint": "Tap Next when this makes sense."
   },
   "validation": {
     "name": "名前は文字で入力してください",
@@ -375,18 +381,35 @@
     "initial": "初期画面 Initial",
     "lead": "Live catalog of shared app components.",
     "buttons": "Buttons",
-    "primary": "Primary  –  main action",
-    "secondary": "Secondary  –  like Add partner / Edit",
-    "ghost": "Ghost  –  secondary / cancel",
-    "gold": "Gold  –  in-game hint",
-    "danger": "Danger  –  destructive action",
-    "disabled": "Disabled",
     "field": "Text field",
     "fieldPlaceholder": "Type something",
     "switch": "Switch",
     "cells": "Digit cells",
     "showModal": "Show modal",
     "modalTitle": "Modal",
-    "modalBody": "Same dialog used in the game."
+    "modalBody": "Same dialog used in the game.",
+    "icons": "Icons",
+    "iconButtons": "IconButton",
+    "iconButtonsHeader": "Header variant",
+    "iconButtonsToolbar": "Toolbar variant (game)",
+    "gameToolbarIcons": "Game toolbar buttons by state",
+    "cellStates": "Cell states",
+    "variant": {
+      "primary": "Primary",
+      "secondary": "Secondary",
+      "ghost": "Ghost",
+      "gold": "Gold",
+      "danger": "Danger"
+    },
+    "state": {
+      "default": "default",
+      "hover": "hover",
+      "pressed": "clicked",
+      "disabled": "disabled",
+      "loading": "loading",
+      "selected": "selected",
+      "hinted": "hinted",
+      "crossed": "crossed"
+    }
   }
 }

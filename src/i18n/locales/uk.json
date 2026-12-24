@@ -4,6 +4,8 @@
     "language": "Мова",
     "chooseLanguage": "Оберіть мову",
     "cancel": "Скасувати",
+    "yes": "Так",
+    "no": "Ні",
     "close": "Закрити",
     "back": "Назад",
     "edit": "Змінити"
@@ -330,7 +332,10 @@
     "skip": "Пропустити",
     "tapPair": "Натисніть дві підсвічені клітинки",
     "demoNote": "Навчальне міні-поле, не повне ворожіння",
-    "wrapRows": "Кінець одного рядка і початок наступного теж вважаються поруч. Натисніть дві п'ятірки: останню в 3-му ряду і першу в 4-му"
+    "wrapRows": "Кінець одного рядка і початок наступного теж вважаються поруч. Натисніть дві п'ятірки: останню в 3-му ряду і першу в 4-му",
+    "drillStep": "Rule {{current}} of {{total}}",
+    "nextRowCoach": "No pairs left? Tap Next row at the bottom. The leftovers rewrite onto a new sheet, like this wide matrix.",
+    "nextRowHint": "Tap Next when this makes sense."
   },
   "validation": {
     "name": "Введіть ім'я літерами",
@@ -378,18 +383,35 @@
     "initial": "Заставка Initial",
     "lead": "Живий каталог спільних компонентів застосунку.",
     "buttons": "Кнопки",
-    "primary": "Primary  –  основна дія",
-    "secondary": "Secondary  –  як «Додати партнера» / «Змінити»",
-    "ghost": "Ghost  –  другорядне / скасування",
-    "gold": "Gold  –  підказка в грі",
-    "danger": "Danger  –  небезпечна дія",
-    "disabled": "Disabled",
     "field": "Поле введення",
     "fieldPlaceholder": "Напиши щось",
     "switch": "Перемикач",
     "cells": "Комірки цифр",
     "showModal": "Показати модалку",
     "modalTitle": "Модалка",
-    "modalBody": "Той самий діалог, що в грі."
+    "modalBody": "Той самий діалог, що в грі.",
+    "icons": "Icons",
+    "iconButtons": "IconButton",
+    "iconButtonsHeader": "Header variant",
+    "iconButtonsToolbar": "Toolbar variant (game)",
+    "gameToolbarIcons": "Game toolbar buttons by state",
+    "cellStates": "Cell states",
+    "variant": {
+      "primary": "Primary",
+      "secondary": "Secondary",
+      "ghost": "Ghost",
+      "gold": "Gold",
+      "danger": "Danger"
+    },
+    "state": {
+      "default": "default",
+      "hover": "hover",
+      "pressed": "clicked",
+      "disabled": "disabled",
+      "loading": "loading",
+      "selected": "selected",
+      "hinted": "hinted",
+      "crossed": "crossed"
+    }
   }
 }
