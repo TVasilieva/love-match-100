@@ -42,8 +42,9 @@ description: >-
 
 Профиль: `eas.json` → `internal` (AAB, `EXPO_PUBLIC_TESTER_TOOLS=1`).
 
-1. Cloud: `npx eas-cli build -p android --profile internal --non-interactive`
-2. Если квота/ошибка плана, локально (WSL):
+**По умолчанию только локально (WSL).** Не вызывать EAS cloud: на Free квота на Android ограничена, upload занимает минуты, ссылка часто бесполезна. Cloud только если пользователь явно просит.
+
+Локальная сборка (~15–25 мин на этой машине, Gradle + native deps; повторные быстрее):
 
 ```bash
 export JAVA_HOME=/home/tonya-linux/tools/jdk-17.0.21.1+2
@@ -56,12 +57,14 @@ npx eas-cli build -p android --profile internal --local --non-interactive \
   --output "dist-aab/love-match-100-1.0.0-${N}.aab"
 ```
 
-3. Скопировать для пользователя:
+EAS cloud (только по запросу): `npx eas-cli build -p android --profile internal --non-interactive`. Обычно дольше end-to-end (очередь + upload архива ~200+ MB), пока квота не кончилась.
+
+Скопировать для пользователя:
 
 - `C:\Users\tonya\Downloads\love-match-100-1.0.0-{N}.aab`
 - `\\wsl.localhost\Ubuntu\home\tonya-linux\workspace\love-match-100\dist-aab\...`
 
-Облачной ссылки Expo часто нет при исчерпанной квоте: писать явно «файл локальный», не выдумывать URL.
+В ответе писать «файл локальный», облачный URL не выдумывать.
 
 `dist-aab/` не коммитить.
 

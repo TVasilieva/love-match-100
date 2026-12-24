@@ -1,4 +1,3 @@
-import { CormorantGaramond_500Medium_Italic } from '@expo-google-fonts/cormorant-garamond';
 import { useFonts } from 'expo-font';
 
 /** Serif italic for in-game muse lines (Latin/Cyrillic). */
@@ -6,9 +5,11 @@ export const fontFamilies = {
   muse: 'LoveMatchMuse',
 } as const;
 
+const museFontAsset = require('../../assets/fonts/CormorantGaramond_500Medium_Italic.ttf');
+
 export function useAppFonts(): boolean {
   const [loaded] = useFonts({
-    [fontFamilies.muse]: CormorantGaramond_500Medium_Italic,
+    [fontFamilies.muse]: museFontAsset,
   });
   return loaded;
 }
