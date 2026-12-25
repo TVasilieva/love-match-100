@@ -76,7 +76,10 @@
     "emptyHistoryTitle": "Поки немає відповідей",
     "emptyHistory": "Завершіть ворожіння, і тут з’явиться результат",
     "historyForDate": "На дату {{date}}",
-    "historyCompletedAt": "Завершено {{date}}"
+    "historyCompletedAt": "Завершено {{date}}",
+    "historyShowMore": "Показати ще",
+    "historyShowLess": "Згорнути",
+    "historyStorageCap": "Після {{limit}} збережених найстаріші зникають з пристрою"
   },
   "fortuneSetup": {
     "title": "На кого ворожимо?",

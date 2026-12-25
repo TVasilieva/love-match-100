@@ -53,6 +53,7 @@
     "@babel/core": "^7.20.0",
     "@expo/ngrok": "^4.1.0",
     "@types/react": "~18.3.12",
+    "qrcode": "^1.5.4",
     "typescript": "^5.3.3",
     "vite": "^8.4.4",
     "vitest": "^5.1.2"

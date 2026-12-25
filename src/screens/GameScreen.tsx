@@ -1,7 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ActionSheetIOS,
-  Alert,
   Animated,
   BackHandler,
   Easing,
@@ -20,6 +18,7 @@ import { NotEnoughCoinsModal } from '../components/shop/NotEnoughCoinsModal';
 import { IconCoin } from '../components/shop/CoinArt';
 import { CoinBalancePill } from '../components/shop/CoinBalancePill';
 import { DigitBoard } from '../components/game/DigitBoard';
+import { AppChoiceSheet } from '../components/ui/AppChoiceSheet';
 import { AppModal } from '../components/ui/AppModal';
 import { Button } from '../components/ui/Button';
 import { IconButton } from '../components/ui/IconButton';
@@ -133,6 +132,7 @@ export default function GameScreen({ navigation, route }: Props) {
   const landscape = useLandscape();
   const [leaveOpen, setLeaveOpen] = useState(false);
   const [resetOpen, setResetOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [autoStarting, setAutoStarting] = useState(false);
   const autoRunLock = useRef(false);
@@ -340,28 +340,7 @@ export default function GameScreen({ navigation, route }: Props) {
     if (game.busy) {
       return;
     }
-    const options = [t('game.clear'), t('game.restart'), t('game.leave'), t('common.cancel')];
-    const cancel = options.length - 1;
-    const leave = 2;
-    const handlers = [game.clearBoard, () => setResetOpen(true), () => setLeaveOpen(true)];
-
-    if (Platform.OS === 'ios') {
-      ActionSheetIOS.showActionSheetWithOptions(
-        { options, cancelButtonIndex: cancel, destructiveButtonIndex: leave },
-        (index) => {
-          if (index >= 0 && index < handlers.length) {
-            handlers[index]();
-          }
-        },
-      );
-      return;
-    }
-    Alert.alert(t('game.more'), undefined, [
-      { text: t('game.clear'), onPress: game.clearBoard },
-      { text: t('game.restart'), onPress: () => setResetOpen(true) },
-      { text: t('common.cancel'), style: 'cancel' },
-      { text: t('game.leave'), style: 'destructive', onPress: () => setLeaveOpen(true) },
-    ]);
+    setMoreOpen(true);
   };
 
   const runAll = async () => {
@@ -827,6 +806,16 @@ export default function GameScreen({ navigation, route }: Props) {
         />
       </View>
 
+      <AppChoiceSheet
+        visible={moreOpen}
+        title={t('game.more')}
+        choices={[
+          { id: 'clear', label: t('game.clear'), onPress: () => game.clearBoard() },
+          { id: 'restart', label: t('game.restart'), onPress: () => setResetOpen(true) },
+          { id: 'leave', label: t('game.leave'), onPress: () => setLeaveOpen(true), destructive: true },
+        ]}
+        onClose={() => setMoreOpen(false)}
+      />
       <AppModal
         visible={leaveOpen}
         title={t('game.leaveTitle')}

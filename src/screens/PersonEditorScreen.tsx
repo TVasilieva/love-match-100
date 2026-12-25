@@ -1,7 +1,8 @@
 import React, { useLayoutEffect, useState } from 'react';
-import { Alert, StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
+import { AppModal } from '../components/ui/AppModal';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { Screen } from '../components/ui/Screen';
@@ -22,6 +23,7 @@ export default function PersonEditorScreen({ navigation, route }: Props) {
   const form = usePersonFormSeed(ready, personId, person);
   const { t } = useTranslation();
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [deleteOpen, setDeleteOpen] = useState(false);
 
   useRedirectNotFoundWhen(navigation, missing);
 
@@ -55,17 +57,16 @@ export default function PersonEditorScreen({ navigation, route }: Props) {
     if (!person) {
       return;
     }
-    Alert.alert(t('personEditor.deleteConfirmTitle'), t('personEditor.deleteConfirmBody'), [
-      { text: t('common.cancel'), style: 'cancel' },
-      {
-        text: t('personEditor.delete'),
-        style: 'destructive',
-        onPress: async () => {
-          await deletePerson(person.id);
-          navigation.goBack();
-        },
-      },
-    ]);
+    setDeleteOpen(true);
+  };
+
+  const confirmDelete = async () => {
+    if (!person) {
+      return;
+    }
+    setDeleteOpen(false);
+    await deletePerson(person.id);
+    navigation.goBack();
   };
 
   if (!ready || missing || !form.seeded) {
@@ -106,6 +107,16 @@ export default function PersonEditorScreen({ navigation, route }: Props) {
           />
         ) : null}
       </Card>
+      <AppModal
+        visible={deleteOpen}
+        title={t('personEditor.deleteConfirmTitle')}
+        message={t('personEditor.deleteConfirmBody')}
+        confirmText={t('personEditor.delete')}
+        onCancel={() => setDeleteOpen(false)}
+        onConfirm={() => {
+          void confirmDelete();
+        }}
+      />
     </Screen>
   );
 }

@@ -75,6 +75,9 @@
     "emptyHistory": "Termina una lectura y el resultado aparecerá aquí",
     "historyForDate": "Para {{date}}",
     "historyCompletedAt": "Finalizado {{date}}",
+    "historyShowMore": "Ver más",
+    "historyShowLess": "Ver menos",
+    "historyStorageCap": "Tras {{limit}} lecturas guardadas, las más antiguas se quitan del teléfono",
     "menu": "Menú",
     "blurb": "Elige a una persona y una fecha. Descubre qué hay entre ustedes."
   },

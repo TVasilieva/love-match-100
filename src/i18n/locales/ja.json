@@ -75,6 +75,9 @@
     "emptyHistory": "占いを終えると、ここに結果が表示されます",
     "historyForDate": "日付 {{date}}",
     "historyCompletedAt": "完了 {{date}}",
+    "historyShowMore": "もっと見る",
+    "historyShowLess": "折りたたむ",
+    "historyStorageCap": "端末には最大 {{limit}} 件まで。それより古い結果は消えます",
     "menu": "メニュー",
     "blurb": "相手と日付を選んで、ふたりの間にあるものを見てみよう。"
   },

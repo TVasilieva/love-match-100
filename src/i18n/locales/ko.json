@@ -75,6 +75,9 @@
     "emptyHistory": "점을 마치면 여기에 결과가 표시돼요",
     "historyForDate": "날짜 {{date}}",
     "historyCompletedAt": "완료 {{date}}",
+    "historyShowMore": "더 보기",
+    "historyShowLess": "접기",
+    "historyStorageCap": "기기에는 최대 {{limit}}개까지, 그보다 오래된 기록은 삭제됩니다",
     "menu": "메뉴",
     "blurb": "사람과 날짜를 골라 보세요. 두 사람 사이에 무엇이 있는지 알아봐요."
   },

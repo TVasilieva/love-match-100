@@ -131,6 +131,21 @@ export async function deletePerson(personId: string) {
   );
 }
 
+/** Max completed readings kept on device (oldest dropped). */
+export const HISTORY_STORAGE_LIMIT = 200;
+/** Recent results shown on Home before "Show more". */
+export const HISTORY_HOME_INITIAL = 5;
+export const HISTORY_HOME_LOAD_MORE = 10;
+
+/** QA: see «Show more» with 2+ readings. Set `EXPO_PUBLIC_PREVIEW_HISTORY_PAGINATION=1`. */
+export function historyHomeInitialVisible(): number {
+  return process.env.EXPO_PUBLIC_PREVIEW_HISTORY_PAGINATION === '1' ? 1 : HISTORY_HOME_INITIAL;
+}
+
+export function historyHomeLoadMoreStep(): number {
+  return process.env.EXPO_PUBLIC_PREVIEW_HISTORY_PAGINATION === '1' ? 1 : HISTORY_HOME_LOAD_MORE;
+}
+
 export async function listHistory() {
   const history = await readJson<FortuneRecord[]>(KEYS.history, []);
   return history.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
@@ -172,7 +187,7 @@ export async function saveHistory(
     id: record.id ?? createId(),
     createdAt: new Date().toISOString(),
   };
-  await writeJson(KEYS.history, [next, ...history].slice(0, 50));
+  await writeJson(KEYS.history, [next, ...history].slice(0, HISTORY_STORAGE_LIMIT));
   await rememberNameSelected(personName);
   return next;
 }

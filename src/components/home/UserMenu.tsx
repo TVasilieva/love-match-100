@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Alert,
   Animated,
   Dimensions,
   Modal,
@@ -13,6 +12,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { LanguagePicker } from '../i18n/LanguagePicker';
 import { CoinBalancePill } from '../shop/CoinBalancePill';
+import { AppModal } from '../ui/AppModal';
 import { HeaderIconButton } from '../ui/HeaderIconButton';
 import { IconClose, IconEye, IconSpeaker } from '../ui/Icons';
 import { useMusic } from '../../context/MusicContext';
@@ -46,6 +46,7 @@ export function UserMenu({
   const music = useMusic();
   const privacy = usePrivacy();
   const [open, setOpen] = useState(false);
+  const [exitOpen, setExitOpen] = useState(false);
   const slide = useRef(new Animated.Value(DRAWER_WIDTH)).current;
   const drawerMotion = useMemo(
     () => ({ transform: [{ translateX: slide }] }),
@@ -197,16 +198,7 @@ export function UserMenu({
                   onPress={() => {
                     music.playKeyClick();
                     close();
-                    Alert.alert(t('app.exitTitle'), t('app.exitBody'), [
-                      { text: t('common.cancel'), style: 'cancel' },
-                      {
-                        text: t('app.exitYes'),
-                        style: 'destructive',
-                        onPress: () => {
-                          void leaveAppCompletely(music.shutdownForExit);
-                        },
-                      },
-                    ]);
+                    setExitOpen(true);
                   }}
                 >
                   <Text style={styles.exitText}>{t('app.exitMenu')}</Text>
@@ -216,6 +208,17 @@ export function UserMenu({
           </Animated.View>
         </View>
       </Modal>
+      <AppModal
+        visible={exitOpen}
+        title={t('app.exitTitle')}
+        message={t('app.exitBody')}
+        confirmText={t('app.exitYes')}
+        onCancel={() => setExitOpen(false)}
+        onConfirm={() => {
+          setExitOpen(false);
+          void leaveAppCompletely(music.shutdownForExit);
+        }}
+      />
     </>
   );
 }

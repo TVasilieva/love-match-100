@@ -75,6 +75,9 @@
     "emptyHistory": "完成一次占卜后，结果会显示在这里",
     "historyForDate": "占卜日 {{date}}",
     "historyCompletedAt": "完成于 {{date}}",
+    "historyShowMore": "显示更多",
+    "historyShowLess": "收起",
+    "historyStorageCap": "本机最多保留 {{limit}} 条，更早的会被移除",
     "menu": "菜单",
     "blurb": "选一个人和一个日期，看看你们之间有什么。"
   },

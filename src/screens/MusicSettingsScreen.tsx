@@ -1,8 +1,9 @@
 import React, { useLayoutEffect, useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import * as DocumentPicker from 'expo-document-picker';
 import { useTranslation } from 'react-i18next';
+import { AppModal } from '../components/ui/AppModal';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { Screen } from '../components/ui/Screen';
@@ -28,6 +29,7 @@ export default function MusicSettingsScreen({ navigation }: Props) {
   const music = useMusic();
   const [picked, setPicked] = useState<PickedFile | null>(null);
   const [addError, setAddError] = useState<string | undefined>();
+  const [removeTrackId, setRemoveTrackId] = useState<string | null>(null);
 
   useLayoutEffect(() => {
     navigation.setOptions({ title: t('music.title') });
@@ -181,21 +183,29 @@ export default function MusicSettingsScreen({ navigation }: Props) {
             <Button
               title="×"
               variant="ghost"
-              onPress={() => {
-                Alert.alert(t('music.removeTrackTitle'), track.title, [
-                  { text: t('common.cancel'), style: 'cancel' },
-                  {
-                    text: t('music.remove'),
-                    style: 'destructive',
-                    onPress: () => music.removeCustomTrack(track.id),
-                  },
-                ]);
-              }}
+              onPress={() => setRemoveTrackId(track.id)}
               style={styles.removeBtn}
             />
           </View>
         ))}
       </Card>
+      {removeTrackId ? (
+        <AppModal
+          visible
+          title={t('music.removeTrackTitle')}
+          message={
+            music.customTracks.find((tr) => tr.id === removeTrackId)?.title ?? ''
+          }
+          confirmText={t('music.remove')}
+          onCancel={() => setRemoveTrackId(null)}
+          onConfirm={() => {
+            if (removeTrackId) {
+              music.removeCustomTrack(removeTrackId);
+            }
+            setRemoveTrackId(null);
+          }}
+        />
+      ) : null}
     </Screen>
   );
 }

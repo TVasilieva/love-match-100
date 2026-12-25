@@ -76,7 +76,10 @@
     "emptyHistoryTitle": "No answers yet",
     "emptyHistory": "Finish a reading and the result will show up here",
     "historyForDate": "For {{date}}",
-    "historyCompletedAt": "Finished {{date}}"
+    "historyCompletedAt": "Finished {{date}}",
+    "historyShowMore": "Show more",
+    "historyShowLess": "Show less",
+    "historyStorageCap": "Oldest readings drop off after {{limit}} saved on this phone"
   },
   "fortuneSetup": {
     "title": "Who are you reading for?",

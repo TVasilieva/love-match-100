@@ -1,5 +1,5 @@
-import React, { useCallback, useRef, useState } from 'react';
-import { Alert, BackHandler, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { BackHandler, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useFocusEffect } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -20,7 +20,14 @@ import { useLandscape } from '../hooks/useLandscape';
 import { AppStackParamList } from '../navigation/types';
 import { getDisplayName, setDisplayName } from '../storage/displayName';
 import { loadGameDraft, GameDraft } from '../storage/gameDraft';
-import { listHistory, listPeople } from '../storage/store';
+import { AppModal } from '../components/ui/AppModal';
+import {
+  HISTORY_STORAGE_LIMIT,
+  historyHomeInitialVisible,
+  historyHomeLoadMoreStep,
+  listHistory,
+  listPeople,
+} from '../storage/store';
 import { leaveAppCompletely } from '../utils/exitApp';
 import { shouldShowHowToPlay } from '../storage/tutorial';
 import { FortuneRecord, SavedPerson } from '../storage/types';
@@ -45,6 +52,10 @@ export default function HomeScreen({ navigation }: Props) {
   const [history, setHistory] = useState<FortuneRecord[]>([]);
   const [draft, setDraft] = useState<GameDraft | null>(null);
   const [selected, setSelected] = useState<FortuneRecord | null>(null);
+  const [exitOpen, setExitOpen] = useState(false);
+  const historyInitial = historyHomeInitialVisible();
+  const historyLoadStep = historyHomeLoadMoreStep();
+  const [historyVisibleCount, setHistoryVisibleCount] = useState(historyInitial);
   const [displayName, setDisplayNameState] = useState('');
   const [nameReady, setNameReady] = useState(false);
   const askName = nameReady && needsDisplayName(displayName);
@@ -65,15 +76,7 @@ export default function HomeScreen({ navigation }: Props) {
   useFocusEffect(
     useCallback(() => {
       const onBack = () => {
-        Alert.alert(t('app.exitTitle'), t('app.exitBody'), [
-          { text: t('common.cancel'), style: 'cancel' },
-          {
-            text: t('app.exitYes'),
-            onPress: () => {
-              void leaveAppCompletely(shutdownForExit);
-            },
-          },
-        ]);
+        setExitOpen(true);
         return true;
       };
       const sub = BackHandler.addEventListener('hardwareBackPress', onBack);
@@ -114,7 +117,16 @@ export default function HomeScreen({ navigation }: Props) {
   const previewEmpty = previewEmptyHomeSections();
   const shownPeople = previewEmpty ? [] : people;
   const shownHistory = previewEmpty ? [] : history;
-  const recentHistory = shownHistory.slice(0, 8);
+  useEffect(() => {
+    setHistoryVisibleCount((count) =>
+      Math.min(Math.max(count, historyInitial), shownHistory.length || historyInitial),
+    );
+  }, [shownHistory.length, historyInitial]);
+
+  const visibleHistory = shownHistory.slice(0, historyVisibleCount);
+  const hasMoreHistory = shownHistory.length > visibleHistory.length;
+  const canCollapseHistory = historyVisibleCount > historyInitial;
+  const historyAtStorageCap = shownHistory.length >= HISTORY_STORAGE_LIMIT;
 
   return (
     <Screen>
@@ -259,7 +271,7 @@ export default function HomeScreen({ navigation }: Props) {
               body={t('home.emptyHistory')}
             />
           ) : (
-            recentHistory.map((item) => {
+            visibleHistory.map((item) => {
               const resultLabel =
                 typeof item.remainingCount === 'number'
                   ? fortuneMeaning(i18n.language, item.remainingCount).label
@@ -331,11 +343,57 @@ export default function HomeScreen({ navigation }: Props) {
               );
             })
           )}
+          {hasMoreHistory || canCollapseHistory || historyAtStorageCap ? (
+            <View style={styles.historyFooter}>
+              {hasMoreHistory ? (
+                <Button
+                  title={t('home.historyShowMore')}
+                  variant="secondary"
+                  compact
+                  onPress={() => {
+                    playKeyClick();
+                    setHistoryVisibleCount((n) =>
+                      Math.min(shownHistory.length, n + historyLoadStep),
+                    );
+                  }}
+                  style={styles.historyMoreBtn}
+                />
+              ) : null}
+              {canCollapseHistory ? (
+                <Button
+                  title={t('home.historyShowLess')}
+                  variant="ghost"
+                  compact
+                  onPress={() => {
+                    playKeyClick();
+                    setHistoryVisibleCount(historyInitial);
+                  }}
+                  style={styles.historyMoreBtn}
+                />
+              ) : null}
+              {historyAtStorageCap ? (
+                <Text style={styles.historyCapHint}>
+                  {t('home.historyStorageCap', { limit: HISTORY_STORAGE_LIMIT })}
+                </Text>
+              ) : null}
+            </View>
+          ) : null}
         </View>
       </View>
 
       <Text style={styles.versionFoot}>{appVersionFooter()}</Text>
 
+      <AppModal
+        visible={exitOpen}
+        title={t('app.exitTitle')}
+        message={t('app.exitBody')}
+        confirmText={t('app.exitYes')}
+        onCancel={() => setExitOpen(false)}
+        onConfirm={() => {
+          setExitOpen(false);
+          void leaveAppCompletely(shutdownForExit);
+        }}
+      />
       <HistoryDetailModal
         record={selected}
         hideNames={hideNames}
@@ -564,6 +622,19 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     fontWeight: '600',
     color: colors.primaryDark,
+  },
+  historyFooter: {
+    marginTop: spacing.sm,
+    gap: 8,
+    alignItems: 'flex-start',
+  },
+  historyMoreBtn: {
+    alignSelf: 'stretch',
+  },
+  historyCapHint: {
+    fontSize: 12,
+    lineHeight: 17,
+    color: colors.textMuted,
   },
   historyMeta: {
     fontSize: 13,
