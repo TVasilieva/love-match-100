@@ -105,7 +105,7 @@
   "privacy": {
     "hidePartnerName": "相手の名前を隠す",
     "showPartnerName": "相手の名前を表示",
-    "hidePartnerNameHint": "盤面と一覧では名前が星になります。結果画面では本名が表示されます。"
+    "hidePartnerNameHint": "盤面・一覧・結果画面では名前が星で表示されます。"
   },
   "profile": {
     "title": "プロフィール",
@@ -132,7 +132,7 @@
     "localData": "相手、下書き、履歴はこの端末にだけ保存されます。",
     "noServer": "サーバー保存はありません。クラウドプロフィール、占いリマインダー、遠隔バックアップはありません。アプリを削除するとこの端末のローカルデータも消えます。",
     "contact": "問い合わせ: tonya1997vasilieva@gmail.com",
-    "openWeb": "全文を開く（URL）"
+    "openWeb": "ブラウザで全文を開く"
   },
   "music": {
     "title": "サウンド",

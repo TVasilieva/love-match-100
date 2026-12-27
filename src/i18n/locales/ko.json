@@ -105,7 +105,7 @@
   "privacy": {
     "hidePartnerName": "상대 이름 숨기기",
     "showPartnerName": "상대 이름 보이기",
-    "hidePartnerNameHint": "보드와 목록에서는 이름이 별표로 가려집니다. 결과 화면에서는 실제 이름이 보입니다."
+    "hidePartnerNameHint": "보드, 목록, 결과 화면에서 이름이 별표로 가려집니다."
   },
   "profile": {
     "title": "프로필",
@@ -132,7 +132,7 @@
     "localData": "상대, 임시 저장, 기록은 이 기기에만 보관됩니다.",
     "noServer": "서버 저장이 없습니다. 클라우드 프로필, 점술 알림, 원격 백업이 없습니다. 앱을 삭제하면 이 휴대폰의 로컬 데이터도 사라집니다.",
     "contact": "문의: tonya1997vasilieva@gmail.com",
-    "openWeb": "전체 정책 열기 (URL)"
+    "openWeb": "브라우저에서 전체 정책 열기"
   },
   "music": {
     "title": "사운드",

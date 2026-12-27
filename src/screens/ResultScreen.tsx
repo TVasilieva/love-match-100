@@ -11,8 +11,10 @@ import { useLandscape } from '../hooks/useLandscape';
 import { readResultParams } from '../navigation/routeParams';
 import { AppStackParamList } from '../navigation/types';
 import { useRedirectNotFoundWhen } from '../navigation/useRedirectNotFound';
+import { usePrivacy } from '../context/PrivacyContext';
 import { saveHistory } from '../storage/store';
 import { colors, radii, spacing, typography } from '../theme';
+import { displayPartnerName } from '../utils/maskName';
 
 type Props = NativeStackScreenProps<AppStackParamList, 'Result'>;
 
@@ -21,7 +23,9 @@ export default function ResultScreen({ navigation, route }: Props) {
     route.params,
   );
   const { t, i18n } = useTranslation();
+  const privacy = usePrivacy();
   const landscape = useLandscape();
+  const shownName = displayPartnerName(name, privacy.hidePartnerName);
   const count = valid ? reduceMeaningCount(remainingCount) : 0;
   const meaning = fortuneMeaning(i18n.language, count);
 
@@ -54,7 +58,7 @@ export default function ResultScreen({ navigation, route }: Props) {
     <Screen withHeader>
       <View style={styles.heroCloud}>
         <Text style={styles.hearts}>♥ · ♥ · ♥</Text>
-        <Text style={styles.forName}>{t('result.forName', { name })}</Text>
+        <Text style={styles.forName}>{t('result.forName', { name: shownName })}</Text>
         <Text style={styles.lead}>{t('result.lead')}</Text>
       </View>
 

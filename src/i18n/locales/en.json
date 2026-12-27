@@ -105,7 +105,7 @@
   "privacy": {
     "hidePartnerName": "Hide partner name",
     "showPartnerName": "Show partner name",
-    "hidePartnerNameHint": "On the board and in lists the name becomes stars. The result screen still shows the real name."
+    "hidePartnerNameHint": "The name becomes stars on the board, in lists, and on the result screen."
   },
   "profile": {
     "title": "Profile",
@@ -128,11 +128,11 @@
   "legal": {
     "privacyTitle": "Privacy",
     "updated": "Updated: December 2026",
-    "summary": "Love Match 100 is entertainment. We do not sell your data.",
+    "summary": "Love Match 100 – entertainment fortune app. We do not sell your data.",
     "localData": "Partners, drafts, and reading history stay only on this device.",
     "noServer": "There is no server-side storage: no cloud profile, no fortune reminders, and no remote backup. Uninstalling the app removes local data on this phone.",
     "contact": "Questions: tonya1997vasilieva@gmail.com",
-    "openWeb": "Open full policy (URL)"
+    "openWeb": "Open full policy in browser"
   },
   "music": {
     "title": "Sound",

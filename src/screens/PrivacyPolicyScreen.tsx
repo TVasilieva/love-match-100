@@ -2,7 +2,7 @@ import React from 'react';
 import { Linking, ScrollView, StyleSheet, Text } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
-import { PRIVACY_POLICY_URL } from '../constants/legal';
+import { getPrivacyPolicyUrl } from '../constants/legal';
 import { Button } from '../components/ui/Button';
 import { Screen } from '../components/ui/Screen';
 import { AppStackParamList } from '../navigation/types';
@@ -11,7 +11,7 @@ import { spacing, typography } from '../theme';
 type Props = NativeStackScreenProps<AppStackParamList, 'PrivacyPolicy'>;
 
 export default function PrivacyPolicyScreen(_props: Props) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
 
   return (
     <Screen withHeader>
@@ -25,7 +25,9 @@ export default function PrivacyPolicyScreen(_props: Props) {
         <Button
           title={t('legal.openWeb')}
           variant="secondary"
-          onPress={() => Linking.openURL(PRIVACY_POLICY_URL).catch(() => undefined)}
+          onPress={() =>
+            Linking.openURL(getPrivacyPolicyUrl(i18n.language)).catch(() => undefined)
+          }
           style={styles.openWebBtn}
         />
       </ScrollView>

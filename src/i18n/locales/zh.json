@@ -105,7 +105,7 @@
   "privacy": {
     "hidePartnerName": "隐藏伴侣姓名",
     "showPartnerName": "显示伴侣姓名",
-    "hidePartnerNameHint": "在棋盘和列表中姓名会显示为星号。结果页仍显示真实姓名。"
+    "hidePartnerNameHint": "在棋盘、列表和结果页姓名都会显示为星号。"
   },
   "profile": {
     "title": "个人资料",
@@ -132,7 +132,7 @@
     "localData": "伙伴、草稿与占卜记录仅保存在本设备。",
     "noServer": "没有服务器存储：无云端资料、无占卜提醒、无远程备份。卸载应用会清除本机本地数据。",
     "contact": "联系：tonya1997vasilieva@gmail.com",
-    "openWeb": "打开完整政策（URL）"
+    "openWeb": "在浏览器中打开完整政策"
   },
   "music": {
     "title": "声音",

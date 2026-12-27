@@ -105,7 +105,7 @@
   "privacy": {
     "hidePartnerName": "Ocultar nombre de la pareja",
     "showPartnerName": "Mostrar nombre de la pareja",
-    "hidePartnerNameHint": "En el tablero y las listas el nombre se muestra con estrellas. En el resultado se ve el nombre real."
+    "hidePartnerNameHint": "El nombre se muestra con estrellas en el tablero, las listas y la pantalla de resultado."
   },
   "profile": {
     "title": "Perfil",
@@ -132,7 +132,7 @@
     "localData": "Parejas, borradores e historial se quedan solo en este dispositivo.",
     "noServer": "No hay almacenamiento en servidor: sin perfil en la nube, sin recordatorios de lectura y sin copia remota. Desinstalar la app borra los datos locales de este teléfono.",
     "contact": "Preguntas: tonya1997vasilieva@gmail.com",
-    "openWeb": "Abrir política completa (URL)"
+    "openWeb": "Abrir política completa en el navegador"
   },
   "music": {
     "title": "Sonido",

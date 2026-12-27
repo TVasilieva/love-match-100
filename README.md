@@ -19,7 +19,7 @@
 - Сохранённые партнёры (имя и возраст), история ответов, черновик незавершённой игры
 - Языки: ru, uk, en, zh, ja, ko, es — по языку устройства, смена в профиле
 - Музыка: два встроенных трека (`assets/audio/`) и свои файлы с устройства. На вебе первый звук только после жеста
-- Политика конфиденциальности: экран в приложении и страница `public/privacy/index.html`
+- Политика конфиденциальности: экран в приложении и `docs/privacy/` на GitHub Pages
 - Ориентация не залочена (`orientation: default`)
 - Галерея UI только в dev-сборке (`__DEV__`), в профиле релиза её нет
 
@@ -61,7 +61,7 @@ EXPO_PUBLIC_PRIVACY_URL=https://your-domain.example/privacy
 npx expo export --platform web
 ```
 
-Папку `dist` можно отдать на Netlify (drag-and-drop) или GitHub Pages. Страницу политики кладите так, чтобы открывался путь из `EXPO_PUBLIC_PRIVACY_URL` (исходник — `public/privacy/index.html`).
+Политика: править только `docs/privacy/*.html` (сайт: branch `main`, folder `/docs`). URL в приложении — `EXPO_PUBLIC_PRIVACY_URL` + `{lang}.html`.
 
 ## Стек
 
