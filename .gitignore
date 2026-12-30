@@ -42,3 +42,9 @@ app-example
 # generated native folders
 /ios
 /android
+
+# Local Play AAB (upload from Windows Downloads, not git)
+dist-aab/
+
+# Per-release Notion paste files (texts go in chat / Notion only)
+docs/RELEASE_*_NOTION.md
