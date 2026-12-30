@@ -11,11 +11,7 @@ import { Screen } from '../components/ui/Screen';
 import { SwitchRow } from '../components/ui/SwitchRow';
 import { useWallet } from '../context/WalletContext';
 import { AppStackParamList } from '../navigation/types';
-import {
-  applyHomePreviewSeed,
-  clearHomePreviewSeed,
-  homePreviewSeedEnabled,
-} from '../storage/devHomePreviewSeed';
+import { applyHomePreviewSeed, clearHomePreviewSeed } from '../storage/devHomePreviewSeed';
 import { getDisplayName, setDisplayName } from '../storage/displayName';
 import { colors, spacing, typography } from '../theme';
 import { appVersionFooter } from '../utils/appVersion';
@@ -73,7 +69,7 @@ export default function ProfileScreen({ navigation }: Props) {
         </Card>
       ) : null}
 
-      {__DEV__ && homePreviewSeedEnabled() ? (
+      {__DEV__ ? (
         <Card style={styles.sectionCard}>
           <Text style={styles.galleryDesc}>{t('profile.devSeedHomeDesc')}</Text>
           <Button

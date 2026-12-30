@@ -1,6 +1,10 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import i18n from '../i18n';
-import { applyHomePreviewSeed, homePreviewSeedEnabled } from '../storage/devHomePreviewSeed';
+import {
+  applyHomePreviewSeed,
+  clearHomePreviewSeed,
+  homePreviewSeedEnabled,
+} from '../storage/devHomePreviewSeed';
 import { hasEntered, markEntered } from '../storage/store';
 
 type EntryValue = {
@@ -20,6 +24,9 @@ export function EntryProvider({ children }: { children: React.ReactNode }) {
     (async () => {
       if (homePreviewSeedEnabled()) {
         await applyHomePreviewSeed(i18n.language);
+      } else if (__DEV__) {
+        // One-shot preview seed must not stick around after the flag is turned off.
+        await clearHomePreviewSeed();
       }
       const enteredFlag = await hasEntered();
       if (!cancelled) {
