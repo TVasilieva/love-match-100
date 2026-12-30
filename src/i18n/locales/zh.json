@@ -117,13 +117,13 @@
     "unfinishedStartNew": "开始新的占卜"
   },
   "updates": {
+    "availableTitle": "有可用更新",
+    "availableBody": "Google Play 上有新版本。下载期间仍可继续使用应用。",
+    "updateNow": "更新",
     "installReadyTitle": "更新已就绪",
     "installReadyBody": "已从 Google Play 下载新版本。现在安装吗？",
     "installNow": "安装",
-    "later": "稍后",
-    "whatsNewTitle": "新功能",
-    "whatsNewBody": "现在可以用一根手指缩放棋盘：先点一下，再向下滑放大、向上滑缩小。双指捏合仍然可用。",
-    "whatsNewOk": "知道了"
+    "later": "稍后"
   },
   "personEditor": {
     "new": "新对象",

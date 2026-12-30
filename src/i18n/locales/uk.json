@@ -117,13 +117,13 @@
     "unfinishedStartNew": "Почати нове ворожіння"
   },
   "updates": {
+    "availableTitle": "Доступне оновлення",
+    "availableBody": "У Google Play є нова версія. Можна користуватися застосунком, поки вона завантажується.",
+    "updateNow": "Оновити",
     "installReadyTitle": "Оновлення готово",
     "installReadyBody": "Нова версія завантажена з Google Play. Встановити зараз?",
     "installNow": "Встановити",
-    "later": "Пізніше",
-    "whatsNewTitle": "Що нового",
-    "whatsNewBody": "Поле можна наближати одним пальцем: тап, потім свайп вниз ближче або вгору далі. Щипок двома пальцями теж працює.",
-    "whatsNewOk": "Зрозуміло"
+    "later": "Пізніше"
   },
   "personEditor": {
     "new": "Новий партнер",

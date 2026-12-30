@@ -1,20 +1,28 @@
 ---
-description: Git — ветка вместо main; без Co-authored-by; skill git-commit-merge
+description: Git: no edits on main; branch first; skill git-commit-merge
 alwaysApply: true
 ---
 
-# Git: main только через ветку
+# Git: на `main` ничего не менять
+
+**Любые** правки файлов (код, локали, правила, docs, конфиг) только на feature-ветке. На `main` не редактировать, даже без коммита.
+
+Перед первой правкой в задаче:
+
+1. `git fetch origin`
+2. Если текущая ветка `main`: `git checkout -b fix/…` / `feat/…` / `chore/…` от актуального `main`. Несохранённые правки, начатые на `main`, сразу унести на эту ветку (`git checkout -b …` с рабочей копией).
+3. Только после этого менять файлы.
 
 Триггеры пользователя: **закоммить**, **commit**, **merge в main / мейн**, **закоммить и смержи** → skill **`.cursor/skills/git-commit-merge/SKILL.md`** (обязательно прочитать и выполнить).
 
 - **Запрещено** коммитить, пушить и мержить **напрямую в `main`**.
 - **Рабочий цикл:**
-  1. `git fetch`; ветка от актуального `main` (`fix/…`, `chore/…`, `feat/…`).
+  1. `git fetch`; ветка от актуального `main`.
   2. Коммиты **только в ветке**.
   3. `git push -u origin <branch>`.
   4. Merge в `main` через **PR** (`gh pr create` + `gh pr merge`), не `git commit` на main.
   5. После merge: `git pull` на `main`, удалить feature-ветку локально и на `origin`.
-- Исключение: пользователь **явно** разрешил commit/push в `main` для этого шага.
+- Исключение: пользователь **явно** разрешил правки или commit/push в `main` для этого шага.
 
 # Коммиты: без соавтора агента
 

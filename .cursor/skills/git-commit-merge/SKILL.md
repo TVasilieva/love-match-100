@@ -14,9 +14,10 @@ User says (RU/EN): **закоммить**, **commit**, **закоммить и �
 
 ## Hard rules
 
-1. **Never** `git commit` on `main`. Never push commits directly onto `main` without a branch + merge.
-2. **Never** `Co-authored-by` / `--trailer` / bot or IDE as co-author. Author is only the repo human.
-3. **Commits** only via `scripts/git-commit.sh` (bypasses IDE trailer injection). **Do not** use bare `git commit` from the agent shell.
+1. **Never edit files on `main`.** First `git fetch origin`; if on `main`, `git checkout -b fix/…` or `feat/…` or `chore/…` from updated `main`, then change files. Uncommitted work started on `main` is moved onto that branch immediately. Do not keep editing on `main`.
+2. **Never** `git commit` on `main`. Never push commits directly onto `main` without a branch + merge.
+3. **Never** `Co-authored-by` / `--trailer` / bot or IDE as co-author. Author is only the repo human.
+4. **Commits** only via `scripts/git-commit.sh` (bypasses IDE trailer injection). **Do not** use bare `git commit` from the agent shell.
 
 ## «Закоммить» (commit only)
 

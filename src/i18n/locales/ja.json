@@ -117,13 +117,13 @@
     "unfinishedStartNew": "新しく始める"
   },
   "updates": {
+    "availableTitle": "更新があります",
+    "availableBody": "Google Play に新しいバージョンがあります。ダウンロード中もアプリを使えます。",
+    "updateNow": "更新",
     "installReadyTitle": "更新の準備完了",
     "installReadyBody": "Google Play から新しいバージョンをダウンロードしました。今すぐインストールしますか？",
     "installNow": "インストール",
-    "later": "あとで",
-    "whatsNewTitle": "新機能",
-    "whatsNewBody": "盤面は1本指でも拡大できます。タップしたあと下にスワイプすると拡大、上にスワイプすると縮小します。2本指のピンチも使えます。",
-    "whatsNewOk": "OK"
+    "later": "あとで"
   },
   "personEditor": {
     "new": "新しい相手",

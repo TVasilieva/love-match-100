@@ -1,90 +1,94 @@
-import React, { useEffect, useState } from 'react';
-import { AppState } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { AppState, Linking } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { AppModal } from '../ui/AppModal';
-import { getLastSeenVersionCode, setLastSeenVersionCode } from '../../storage/whatsNewPrefs';
 import { loadPlayInAppUpdates, playInAppUpdatesSupported } from '../../updates/playInAppUpdates';
-import { currentAndroidVersionCode } from '../../updates/versionCode';
+
+const PLAY_STORE_APP = 'market://details?id=app.lovematch100';
+const PLAY_STORE_WEB = 'https://play.google.com/store/apps/details?id=app.lovematch100';
 
 /**
- * Android Play builds: in-app update check on launch / resume.
- * Whats new: once per versionCode after the user updates the installed build.
- * Expo Go: whats-new only; no native Play module.
+ * Android Play builds: on open, offer a flexible in-app update (Play sheet).
+ * Play's own sheet already has What's new from Console release notes.
+ * Expo Go: no native Play module.
  */
 export function PlayUpdateCoordinator() {
   const { t } = useTranslation();
   const [installReady, setInstallReady] = useState(false);
-  const [whatsNewVisible, setWhatsNewVisible] = useState(false);
+  const [updateAvailableVisible, setUpdateAvailableVisible] = useState(false);
+  const offeredThisSession = useRef(false);
 
   useEffect(() => {
-    const versionCode = currentAndroidVersionCode();
-    void getLastSeenVersionCode().then((seen) => {
-      if (versionCode > 0 && seen > 0 && versionCode > seen) {
-        setWhatsNewVisible(true);
-      }
-      if (seen === 0 && versionCode > 0) {
-        void setLastSeenVersionCode(versionCode);
-      }
-    });
-
     if (!playInAppUpdatesSupported()) {
       return undefined;
     }
 
+    let cancelled = false;
     let updatesMod: Awaited<ReturnType<typeof loadPlayInAppUpdates>> = null;
     let removeDownloaded: (() => void) | undefined;
 
-    const runPlayUpdateCheck = async () => {
-      if (__DEV__) {
+    const runPlayUpdateCheck = async (offerIfAvailable: boolean) => {
+      if (__DEV__ || cancelled) {
         return;
       }
       const mod = updatesMod ?? (await loadPlayInAppUpdates());
       updatesMod = mod;
-      if (!mod) {
+      if (!mod || cancelled) {
         return;
       }
       try {
         const info = await mod.checkForUpdate();
+        if (cancelled) {
+          return;
+        }
         if (info.readyToInstall) {
+          setUpdateAvailableVisible(false);
           setInstallReady(true);
           return;
         }
-        if (info.updateAvailable) {
-          await mod.startUpdate(false, { autoComplete: false });
+        if (!offerIfAvailable || offeredThisSession.current || !info.updateAvailable) {
+          return;
+        }
+        offeredThisSession.current = true;
+        const started = await mod.startUpdate(false, { autoComplete: false });
+        if (!cancelled && !started) {
+          setUpdateAvailableVisible(true);
         }
       } catch {
         // Sideload builds and Play propagation gaps: ignore.
       }
     };
 
-    void loadPlayInAppUpdates().then((mod) => {
-      updatesMod = mod;
-      if (!mod || typeof mod.addUpdateListener !== 'function') {
+    const boot = async () => {
+      const mod = await loadPlayInAppUpdates();
+      if (cancelled) {
         return;
       }
-      const off = mod.addUpdateListener('updateDownloaded', () => {
-        setInstallReady(true);
-      });
-      removeDownloaded = typeof off === 'function' ? off : undefined;
-      void runPlayUpdateCheck();
-    });
+      updatesMod = mod;
+      if (mod && typeof mod.addUpdateListener === 'function') {
+        const off = mod.addUpdateListener('updateDownloaded', () => {
+          setUpdateAvailableVisible(false);
+          setInstallReady(true);
+        });
+        removeDownloaded = typeof off === 'function' ? off : undefined;
+      }
+      void runPlayUpdateCheck(true);
+    };
+
+    void boot();
 
     const appState = AppState.addEventListener('change', (state) => {
       if (state === 'active') {
-        void runPlayUpdateCheck();
+        void runPlayUpdateCheck(false);
       }
     });
 
     return () => {
+      cancelled = true;
       appState.remove();
       removeDownloaded?.();
     };
   }, []);
-
-  const dismissWhatsNew = () => {
-    setWhatsNewVisible(false);
-    void setLastSeenVersionCode(currentAndroidVersionCode());
-  };
 
   const applyDownloadedUpdate = () => {
     setInstallReady(false);
@@ -94,6 +98,31 @@ export function PlayUpdateCoordinator() {
     void loadPlayInAppUpdates().then((mod) => {
       if (mod && typeof mod.completeUpdate === 'function') {
         void mod.completeUpdate().catch(() => undefined);
+      }
+    });
+  };
+
+  const startOfferedUpdate = () => {
+    setUpdateAvailableVisible(false);
+    if (!playInAppUpdatesSupported()) {
+      return;
+    }
+    void loadPlayInAppUpdates().then(async (mod) => {
+      if (!mod) {
+        return;
+      }
+      try {
+        const started = await mod.startUpdate(false, { autoComplete: false });
+        if (started) {
+          return;
+        }
+      } catch {
+        // Fall through to the store listing.
+      }
+      try {
+        await Linking.openURL(PLAY_STORE_APP);
+      } catch {
+        await Linking.openURL(PLAY_STORE_WEB).catch(() => undefined);
       }
     });
   };
@@ -110,11 +139,13 @@ export function PlayUpdateCoordinator() {
         onCancel={() => setInstallReady(false)}
       />
       <AppModal
-        visible={whatsNewVisible}
-        title={t('updates.whatsNewTitle')}
-        message={t('updates.whatsNewBody')}
-        confirmText={t('updates.whatsNewOk')}
-        onConfirm={dismissWhatsNew}
+        visible={updateAvailableVisible && !installReady}
+        title={t('updates.availableTitle')}
+        message={t('updates.availableBody')}
+        confirmText={t('updates.updateNow')}
+        cancelText={t('updates.later')}
+        onConfirm={startOfferedUpdate}
+        onCancel={() => setUpdateAvailableVisible(false)}
       />
     </>
   );

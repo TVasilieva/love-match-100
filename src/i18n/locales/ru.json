@@ -117,13 +117,13 @@
     "unfinishedStartNew": "Начать новое гадание"
   },
   "updates": {
+    "availableTitle": "Доступно обновление",
+    "availableBody": "В Google Play есть новая версия. Можно пользоваться приложением, пока она скачивается.",
+    "updateNow": "Обновить",
     "installReadyTitle": "Обновление готово",
     "installReadyBody": "Новая версия загружена из Google Play. Установить сейчас?",
     "installNow": "Установить",
-    "later": "Позже",
-    "whatsNewTitle": "Что нового",
-    "whatsNewBody": "Поле можно приближать одним пальцем: тап, затем свайп вниз ближе или вверх дальше. Щипок двумя пальцами тоже работает.",
-    "whatsNewOk": "Понятно"
+    "later": "Позже"
   },
   "personEditor": {
     "new": "Новый партнёр",
