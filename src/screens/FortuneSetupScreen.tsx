@@ -2,6 +2,7 @@ import React, { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { Keyboard, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
+import { AppChoiceSheet } from '../components/ui/AppChoiceSheet';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { Screen } from '../components/ui/Screen';
@@ -9,11 +10,12 @@ import { SwitchRow } from '../components/ui/SwitchRow';
 import { BaseCalendarField } from '../components/ui/BaseCalendarField';
 import { TextField } from '../components/ui/TextField';
 import { useMusicActions } from '../context/MusicContext';
+import { usePrivacy } from '../context/PrivacyContext';
 import { AppStackParamList } from '../navigation/types';
 import { usePersonFormSeed } from '../navigation/usePersonFormSeed';
 import { usePersonRoute } from '../navigation/usePersonRoute';
 import { useRedirectNotFoundWhen } from '../navigation/useRedirectNotFound';
-import { clearGameDraft } from '../storage/gameDraft';
+import { clearGameDraft, loadGameDraft } from '../storage/gameDraft';
 import {
   listHistory,
   listNameSuggestions,
@@ -25,6 +27,7 @@ import { SavedPerson } from '../storage/types';
 import { colors, radii, spacing, typography } from '../theme';
 import { HoverPress, isHovered } from '../theme/press';
 import { formatDateInput } from '../utils/dateInput';
+import { formatStoredDate } from '../utils/deviceDateTime';
 import { validateFortuneDate, validatePerson } from '../utils/validation';
 
 type Props = NativeStackScreenProps<AppStackParamList, 'FortuneSetup'>;
@@ -40,6 +43,7 @@ export default function FortuneSetupScreen({ navigation, route }: Props) {
   const { person, ready, missing } = usePersonRoute(personId);
   const form = usePersonFormSeed(ready, personId, person, preset);
   const { playKeyClick } = useMusicActions();
+  const privacy = usePrivacy();
   const { t } = useTranslation();
   // Fortune date is per reading only — never taken from a saved partner card.
   const [birthDate, setBirthDate] = useState('');
@@ -48,6 +52,13 @@ export default function FortuneSetupScreen({ navigation, route }: Props) {
   const [people, setPeople] = useState<SavedPerson[]>([]);
   const [nameFocused, setNameFocused] = useState(false);
   const [keyboardPad, setKeyboardPad] = useState(0);
+  const [pendingStart, setPendingStart] = useState<{
+    name: string;
+    age: number;
+    birthDate: string;
+    saveToo: boolean;
+    completedFortunes: number;
+  } | null>(null);
 
   useEffect(() => {
     if (Platform.OS === 'ios') {
@@ -159,24 +170,53 @@ export default function FortuneSetupScreen({ navigation, route }: Props) {
     ]);
   };
 
+  const openGame = async (input: {
+    name: string;
+    age: number;
+    birthDate: string;
+    saveToo: boolean;
+    completedFortunes: number;
+    restart: boolean;
+  }) => {
+    await rememberNameSelected(input.name);
+    if (input.saveToo && !person) {
+      await savePerson({ name: input.name, age: input.age });
+    }
+    if (input.restart) {
+      await clearGameDraft(input);
+    }
+    navigation.navigate('Game', {
+      name: input.name,
+      age: input.age,
+      birthDate: input.birthDate,
+      completedFortunes: input.completedFortunes,
+    });
+  };
+
   const start = async () => {
     const result = validatePerson({ name: form.name, age: form.age, birthDate });
     setErrors(result.errors);
     if (Object.keys(result.errors).length || !result.date) {
       return;
     }
-    await rememberNameSelected(result.name);
-    if (form.saveToo && !person) {
-      await savePerson({ name: result.name, age: result.age });
-    }
-    await clearGameDraft();
-    const history = await listHistory();
-    navigation.navigate('Game', {
+    const next = {
       name: result.name,
       age: result.age,
       birthDate: result.date.toISOString(),
-      completedFortunes: history.length,
-    });
+      saveToo: form.saveToo,
+      completedFortunes: (await listHistory()).length,
+    };
+    const existing = await loadGameDraft(next);
+    if (existing) {
+      setPendingStart({
+        ...next,
+        name: existing.name,
+        age: existing.age,
+        birthDate: existing.birthDate,
+      });
+      return;
+    }
+    await openGame({ ...next, restart: false });
   };
 
   if (!ready || missing || !form.seeded) {
@@ -253,6 +293,47 @@ export default function FortuneSetupScreen({ navigation, route }: Props) {
         <Button title={t('fortuneSetup.start')} onPress={start} style={styles.startBtn} />
       </Card>
       {keyboardPad > 0 ? <View style={{ height: keyboardPad }} /> : null}
+      <AppChoiceSheet
+        visible={Boolean(pendingStart)}
+        title={t('fortuneSetup.unfinishedTitle')}
+        message={
+          pendingStart
+            ? privacy.hidePartnerName
+              ? t('fortuneSetup.unfinishedBodyHidden', {
+                  date: formatStoredDate(pendingStart.birthDate),
+                })
+              : t('fortuneSetup.unfinishedBody', {
+                  name: pendingStart.name,
+                  date: formatStoredDate(pendingStart.birthDate),
+                })
+            : undefined
+        }
+        choices={
+          pendingStart
+            ? [
+                {
+                  id: 'continue',
+                  label: t('fortuneSetup.unfinishedContinue'),
+                  onPress: () => {
+                    const next = pendingStart;
+                    setPendingStart(null);
+                    void openGame({ ...next, restart: false });
+                  },
+                },
+                {
+                  id: 'restart',
+                  label: t('fortuneSetup.unfinishedStartNew'),
+                  onPress: () => {
+                    const next = pendingStart;
+                    setPendingStart(null);
+                    void openGame({ ...next, restart: true });
+                  },
+                },
+              ]
+            : []
+        }
+        onClose={() => setPendingStart(null)}
+      />
     </Screen>
   );
 }

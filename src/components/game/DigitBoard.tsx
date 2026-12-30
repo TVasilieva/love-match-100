@@ -25,6 +25,7 @@ import { colors, radii, spacing } from '../../theme';
 import { HoverPress, isHovered } from '../../theme/press';
 import { IconEye, IconStar } from '../ui/Icons';
 import { DigitCell } from './DigitCell';
+import { frameHintPair } from './hintFrame';
 
 const GRID_PAD = 8;
 const BOARD_PAD = 8;
@@ -104,15 +105,35 @@ const EMPTY_IDS: string[] = [];
 
 type WheelNode = {
   addEventListener: (
-    type: 'wheel',
-    listener: (event: { preventDefault: () => void; deltaY: number }) => void,
+    type: 'wheel' | 'scroll',
+    listener:
+      | ((event: { preventDefault: () => void; deltaY: number }) => void)
+      | (() => void),
     options?: { passive?: boolean },
   ) => void;
   removeEventListener: (
-    type: 'wheel',
-    listener: (event: { preventDefault: () => void; deltaY: number }) => void,
+    type: 'wheel' | 'scroll',
+    listener:
+      | ((event: { preventDefault: () => void; deltaY: number }) => void)
+      | (() => void),
   ) => void;
+  scrollLeft: number;
+  scrollTop: number;
 };
+
+/** Web overflow:hidden can still scroll when a hinted cell is focused or brought into view. */
+function resetViewportScroll(node: unknown) {
+  if (Platform.OS !== 'web' || !node) {
+    return;
+  }
+  const target = node as WheelNode;
+  if (target.scrollLeft) {
+    target.scrollLeft = 0;
+  }
+  if (target.scrollTop) {
+    target.scrollTop = 0;
+  }
+}
 
 type Props = {
   cells: DigitCellModel[];
@@ -126,7 +147,7 @@ type Props = {
   columnLetters?: string[];
   lettersHidden?: boolean;
   onToggleLettersHidden?: () => void;
-  /** Bumps when a hint should move the board onto the highlighted pair. */
+  /** Bumps when a hint should frame the highlighted pair on screen. */
   hintToken?: number;
   /** First game board: nudge scroll + zoom coach when the row is wider than the screen. */
   coachScroll?: boolean;
@@ -338,6 +359,7 @@ export function DigitBoard({
   const coachArmed = useRef(false);
   const coachTimers = useRef<Array<ReturnType<typeof setTimeout>>>([]);
   const fittedLayout = useRef({ w: 0, h: 0, contentW: 0, contentH: 0, cellSize: 0 });
+  const viewportNode = useRef<WheelNode | null>(null);
   const cellSize = compact ? 38 : windowWidth < 400 ? 40 : 44;
   const cellMargin = Math.max(2, Math.round(cellSize * 0.06));
   const step = cellSize + cellMargin * 2;
@@ -680,42 +702,66 @@ export function DigitBoard({
     let maxCol = 0;
     let minRow = rows.length;
     let maxRow = 0;
+    hideCoach();
     hinted.forEach((cell) => {
-      const index = cellsRef.current.findIndex((item) => item.id === cell.id);
-      if (index < 0) {
-        return;
-      }
-      const col = index % columns;
-      const row = Math.floor(index / columns);
-      minCol = Math.min(minCol, col);
-      maxCol = Math.max(maxCol, col);
-      minRow = Math.min(minRow, row);
-      maxRow = Math.max(maxRow, row);
+      minCol = Math.min(minCol, cell.col);
+      maxCol = Math.max(maxCol, cell.col);
+      minRow = Math.min(minRow, cell.row);
+      maxRow = Math.max(maxRow, cell.row);
     });
     const letterOffset = showLetters ? letterRowHeight + 4 : 0;
-    const px = GRID_PAD + ((minCol + maxCol) / 2) * step + step / 2;
-    const py = GRID_PAD + letterOffset + ((minRow + maxRow) / 2) * step + step / 2;
-    const nextScale = scale.value;
-    let nextTx = translateForPoint(viewport.w / 2, px, nextScale, contentW);
-    let nextTy = translateForPoint(viewport.h / 2, py, nextScale, contentH);
+    const framed = frameHintPair({
+      minCol,
+      maxCol,
+      minRow,
+      maxRow,
+      step,
+      gridPad: GRID_PAD,
+      letterOffset,
+      viewportW: viewport.w,
+      viewportH: viewport.h,
+      minScale: minScaleSv.value || MIN_ZOOM_SCALE,
+      maxScale: maxScaleSv.value || MAX_ZOOM_SCALE,
+      viewInset: BOARD_PAD,
+    });
+    const nextScale = framed.scale;
+    let nextTx = translateForPoint(viewport.w / 2, framed.centerX, nextScale, contentW);
+    let nextTy = translateForPoint(viewport.h / 2, framed.centerY, nextScale, contentH);
     const placed = clampBoard(nextTx, nextTy, nextScale, contentW, contentH, viewport.w, viewport.h);
     nextTx = placed.x;
     nextTy = placed.y;
-    const timing = { duration: 240 };
+    const timing = { duration: 280 };
+    scale.value = withTiming(nextScale, timing);
     tx.value = withTiming(nextTx, timing);
     ty.value = withTiming(nextTy, timing, (finished) => {
       if (finished) {
+        savedScale.value = nextScale;
         savedTx.value = nextTx;
         savedTy.value = nextTy;
       }
     });
+    resetViewportScroll(viewportNode.current);
+    const frame = requestAnimationFrame(() => {
+      resetViewportScroll(viewportNode.current);
+    });
+    const settle = setTimeout(() => {
+      resetViewportScroll(viewportNode.current);
+    }, 320);
+    return () => {
+      cancelAnimationFrame(frame);
+      clearTimeout(settle);
+    };
   }, [
     columns,
     contentH,
     contentW,
+    hideCoach,
     hintToken,
     letterRowHeight,
+    maxScaleSv,
+    minScaleSv,
     rows.length,
+    savedScale,
     scale,
     showLetters,
     step,
@@ -1117,6 +1163,8 @@ export function DigitBoard({
     (node: unknown) => {
       wheelCleanup.current?.();
       wheelCleanup.current = null;
+      viewportNode.current = (node as WheelNode) || null;
+      resetViewportScroll(node);
       if (Platform.OS !== 'web' || !node) {
         return;
       }
@@ -1131,8 +1179,15 @@ export function DigitBoard({
         const next = Math.min(maxScaleSv.value, Math.max(minScaleSv.value, savedScale.value * factor));
         applyZoom(next, viewWSv.value / 2, viewHSv.value / 2);
       };
+      const onScroll = () => {
+        resetViewportScroll(target);
+      };
       target.addEventListener('wheel', onWheel, { passive: false });
-      wheelCleanup.current = () => target.removeEventListener('wheel', onWheel);
+      target.addEventListener('scroll', onScroll);
+      wheelCleanup.current = () => {
+        target.removeEventListener('wheel', onWheel);
+        target.removeEventListener('scroll', onScroll);
+      };
     },
     [applyZoom, hideCoach, maxScaleSv, minScaleSv, savedScale, viewHSv, viewWSv],
   );
@@ -1250,6 +1305,7 @@ export function DigitBoard({
       collapsable={false}
       onLayout={(event) => {
         const { width, height } = event.nativeEvent.layout;
+        resetViewportScroll(viewportNode.current);
         setViewport((prev) => (prev.w === width && prev.h === height ? prev : { w: width, h: height }));
       }}
     >

@@ -1,7 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { StyleSheet, Text, TextStyle, View, ViewStyle } from 'react-native';
 import { colors } from '../../theme';
-import { maskedNameLength } from '../../utils/maskName';
+import { MASKED_STAR_GAP, maskedNameLength, starsThatFit } from '../../utils/maskName';
 import { IconStar } from './Icons';
 
 type MaskedNameProps = {
@@ -20,18 +20,25 @@ export function MaskedName({
   style,
   maxVisible,
 }: MaskedNameProps) {
+  const [boxW, setBoxW] = useState(0);
   const full = maskedNameLength(name);
-  const count =
-    maxVisible != null && maxVisible > 0 ? Math.min(full, maxVisible) : full;
+  const hardCap = maxVisible != null && maxVisible > 0 ? Math.min(full, maxVisible) : full;
+  const count = boxW > 0 ? Math.min(hardCap, starsThatFit(boxW, size)) : 0;
   return (
     <View
-      style={[styles.row, style]}
+      style={[styles.slot, { minHeight: size }, style]}
+      onLayout={(event) => {
+        const next = event.nativeEvent.layout.width;
+        setBoxW((prev) => (Math.abs(prev - next) < 0.5 ? prev : next));
+      }}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
-      {Array.from({ length: count }, (_, index) => (
-        <IconStar key={index} size={size} color={color} />
-      ))}
+      <View style={styles.row}>
+        {Array.from({ length: count }, (_, index) => (
+          <IconStar key={index} size={size} color={color} />
+        ))}
+      </View>
     </View>
   );
 }
@@ -83,12 +90,18 @@ export function PartnerName({
 }
 
 const styles = StyleSheet.create({
+  slot: {
+    alignSelf: 'stretch',
+    width: '100%',
+    minWidth: 0,
+    flexShrink: 1,
+    overflow: 'hidden',
+    justifyContent: 'center',
+    maxWidth: '100%',
+  },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    flexShrink: 1,
-    gap: 1,
-    overflow: 'hidden',
-    maxWidth: '100%',
+    gap: MASKED_STAR_GAP,
   },
 });

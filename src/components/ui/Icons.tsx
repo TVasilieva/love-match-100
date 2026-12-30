@@ -344,10 +344,10 @@ export function IconStar({
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <Path
         d="M12 3.6l2.2 4.6 5.1.7-3.7 3.6.9 5.1L12 15.6 7.5 17.6l.9-5.1L4.7 8.9l5.1-.7L12 3.6z"
+        fill={color}
         stroke={color}
-        strokeWidth={strokeWidth}
+        strokeWidth={Math.min(strokeWidth, 1.2)}
         strokeLinejoin="round"
-        fill={`${color}33`}
       />
     </Svg>
   );

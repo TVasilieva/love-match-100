@@ -14,11 +14,12 @@ export type AppChoice = {
 type Props = {
   visible: boolean;
   title?: string;
+  message?: string;
   choices: AppChoice[];
   onClose: () => void;
 };
 
-export function AppChoiceSheet({ visible, title, choices, onClose }: Props) {
+export function AppChoiceSheet({ visible, title, message, choices, onClose }: Props) {
   const { t } = useTranslation();
 
   return (
@@ -27,6 +28,7 @@ export function AppChoiceSheet({ visible, title, choices, onClose }: Props) {
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityRole="button" />
         <View style={styles.card}>
           {title ? <Text style={styles.title}>{title}</Text> : null}
+          {message ? <Text style={styles.message}>{message}</Text> : null}
           <View style={styles.list}>
             {choices.map((choice) => (
               <Button
@@ -67,6 +69,10 @@ const styles = StyleSheet.create({
   title: {
     ...typography.title,
     fontSize: 20,
+    textAlign: 'center',
+  },
+  message: {
+    ...typography.subtitle,
     textAlign: 'center',
   },
   list: {

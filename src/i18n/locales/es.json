@@ -12,7 +12,7 @@
   },
   "app": {
     "exitTitle": "¿Salir de la app?",
-    "exitBody": "Una lectura sin terminar queda en borrador.",
+    "exitBody": "Las lecturas sin terminar quedan guardadas como borradores.",
     "exitYes": "Salir",
     "exitMenu": "Salir de la app"
   },
@@ -69,6 +69,13 @@
     "addPartner": "Añadir pareja",
     "continueFortune": "Continuar lectura: {{name}}",
     "continueFortuneLead": "Continuar lectura",
+    "activeFortunes": "Lecturas sin terminar",
+    "activeFortunesShowMore": "Mostrar más sin terminar",
+    "activeFortunesShowLess": "Mostrar menos",
+    "activeFortunesVisibleCount": "{{shown}} de {{total}} mostradas",
+    "discardFortune": "Descartar lectura",
+    "discardFortuneTitle": "¿Descartar esta lectura?",
+    "discardFortuneBody": "Se borrará el progreso de esta lectura sin terminar.",
     "startForPerson": "Empezar lectura",
     "repeatFortune": "Repetir lectura para esta persona",
     "emptyHistoryTitle": "Aún no hay respuestas",
@@ -102,7 +109,12 @@
     "fortuneDateHint": "Formato DD.MM.AAAA o el icono de calendario a la derecha. Hoy o un día futuro, hasta 50 años.",
     "savePartner": "Guardar datos de la pareja",
     "savePartnerHint": "Para las siguientes lecturas",
-    "start": "Empezar"
+    "start": "Empezar",
+    "unfinishedTitle": "Lectura sin terminar",
+    "unfinishedBody": "Ya tienes una lectura sin terminar para {{name}} el {{date}}. ¿Continuarla o empezar una nueva?",
+    "unfinishedBodyHidden": "Ya tienes una lectura sin terminar para el {{date}}. ¿Continuarla o empezar una nueva?",
+    "unfinishedContinue": "Continuar lectura",
+    "unfinishedStartNew": "Empezar una lectura nueva"
   },
   "updates": {
     "installReadyTitle": "Actualización lista",
@@ -110,7 +122,7 @@
     "installNow": "Instalar",
     "later": "Más tarde",
     "whatsNewTitle": "Novedades",
-    "whatsNewBody": "Calendario para la fecha de la lectura y comprobación de actualizaciones de Play dentro de la app.",
+    "whatsNewBody": "Puedes acercar el tablero con un dedo: toca y luego desliza abajo para acercar o arriba para alejar. El pellizco sigue funcionando.",
     "whatsNewOk": "Entendido"
   },
   "personEditor": {
