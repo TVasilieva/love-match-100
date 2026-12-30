@@ -145,14 +145,22 @@ mkdir -p dist-aab
 cd /home/tonya-linux/workspace/love-match-100
 npx eas-cli build -p android --profile internal --local --non-interactive \
   --output "dist-aab/love-match-100-1.0.0-${N}.aab"
+chmod +x scripts/copy-aab-to-downloads.sh
+./scripts/copy-aab-to-downloads.sh "dist-aab/love-match-100-1.0.0-${N}.aab"
 ```
 
 EAS cloud (только по запросу): `npx eas-cli build -p android --profile internal --non-interactive`.
 
-Скопировать для пользователя:
+**Обязательно после успешной local-сборки** скопировать AAB в Downloads (иначе файл только в WSL):
+
+- WSL: `./scripts/copy-aab-to-downloads.sh dist-aab/love-match-100-1.0.0-{N}.aab`
+- или Windows: `Copy-Item` из `\\wsl.localhost\Ubuntu\...\dist-aab\...` в `C:\Users\tonya\Downloads\`
+
+В ответе пользователю **первым** путём указывать:
 
 - `C:\Users\tonya\Downloads\love-match-100-1.0.0-{N}.aab`
-- `\\wsl.localhost\Ubuntu\home\tonya-linux\workspace\love-match-100\dist-aab\...`
+
+Дубль: `\\wsl.localhost\Ubuntu\home\tonya-linux\workspace\love-match-100\dist-aab\...`
 
 В ответе писать «файл локальный», облачный URL не выдумывать.
 
