@@ -79,7 +79,18 @@
     "historyCompletedAt": "Завершено {{date}}",
     "historyShowMore": "Показать ещё",
     "historyShowLess": "Свернуть",
-    "historyStorageCap": "Старше {{limit}} сохранённых гаданий с устройства удаляются"
+    "historyStorageCap": "Старше {{limit}} сохранённых гаданий с устройства удаляются",
+    "partnersShowMore": "Показать ещё партнёров",
+    "partnersShowLess": "Свернуть список",
+    "partnersVisibleCount": "Показано {{shown}} из {{total}}",
+    "historyVisibleCount": "Показано {{shown}} из {{total}}"
+  },
+  "baseCalendar": {
+    "open": "Открыть календарь",
+    "title": "Выберите дату",
+    "prevMonth": "Предыдущий месяц",
+    "nextMonth": "Следующий месяц",
+    "weekdays": ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"]
   },
   "fortuneSetup": {
     "title": "На кого гадаем?",
@@ -88,10 +99,19 @@
     "age": "Возраст",
     "fortuneDate": "Дата гадания",
     "fortuneDatePlaceholder": "03.09.2027",
-    "fortuneDateHint": "Формат ДД.ММ.ГГГГ. Можно сегодня или день в будущем, не дальше 50 лет.",
+    "fortuneDateHint": "Формат ДД.ММ.ГГГГ или значок календаря справа. Сегодня или будущий день, не дальше 50 лет.",
     "savePartner": "Сохранить данные партнёра",
     "savePartnerHint": "Для следующих гаданий без повторного ввода",
     "start": "Начать гадание"
+  },
+  "updates": {
+    "installReadyTitle": "Обновление готово",
+    "installReadyBody": "Новая версия загружена из Google Play. Установить сейчас?",
+    "installNow": "Установить",
+    "later": "Позже",
+    "whatsNewTitle": "Что нового",
+    "whatsNewBody": "Календарь для даты гадания и проверка обновлений Google Play прямо из приложения.",
+    "whatsNewOk": "Понятно"
   },
   "personEditor": {
     "new": "Новый партнёр",
@@ -119,6 +139,9 @@
     "gallery": "Галерея UI",
     "galleryDesc": "Каталог общих компонентов: все варианты кнопок и элементов.",
     "openGallery": "Открыть галерею",
+    "devSeedHomeDesc": "Dev: 30 партнёров и 30 гаданий на главной для проверки списков.",
+    "devSeedHomeButton": "Загрузить демо (30 + 30)",
+    "devSeedHomeClear": "Убрать демо-списки",
     "logout": "Выйти",
     "hint": "Партнёры и история остаются на этом устройстве.",
     "language": "Язык",

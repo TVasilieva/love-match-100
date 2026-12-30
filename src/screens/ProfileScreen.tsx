@@ -11,6 +11,11 @@ import { Screen } from '../components/ui/Screen';
 import { SwitchRow } from '../components/ui/SwitchRow';
 import { useWallet } from '../context/WalletContext';
 import { AppStackParamList } from '../navigation/types';
+import {
+  applyHomePreviewSeed,
+  clearHomePreviewSeed,
+  homePreviewSeedEnabled,
+} from '../storage/devHomePreviewSeed';
 import { getDisplayName, setDisplayName } from '../storage/displayName';
 import { colors, spacing, typography } from '../theme';
 import { appVersionFooter } from '../utils/appVersion';
@@ -18,7 +23,7 @@ import { appVersionFooter } from '../utils/appVersion';
 type Props = NativeStackScreenProps<AppStackParamList, 'Profile'>;
 
 export default function ProfileScreen({ navigation }: Props) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const wallet = useWallet();
   const [name, setName] = useState('');
   const [editOpen, setEditOpen] = useState(false);
@@ -68,6 +73,27 @@ export default function ProfileScreen({ navigation }: Props) {
         </Card>
       ) : null}
 
+      {__DEV__ && homePreviewSeedEnabled() ? (
+        <Card style={styles.sectionCard}>
+          <Text style={styles.galleryDesc}>{t('profile.devSeedHomeDesc')}</Text>
+          <Button
+            title={t('profile.devSeedHomeButton')}
+            variant="secondary"
+            onPress={() => {
+              void applyHomePreviewSeed(i18n.language);
+            }}
+          />
+          <Button
+            title={t('profile.devSeedHomeClear')}
+            variant="secondary"
+            style={styles.devSeedClear}
+            onPress={() => {
+              void clearHomePreviewSeed();
+            }}
+          />
+        </Card>
+      ) : null}
+
       <Text style={styles.versionFoot}>{appVersionFooter()}</Text>
 
       <AskDisplayNameModal
@@ -104,6 +130,9 @@ const styles = StyleSheet.create({
   galleryDesc: {
     ...typography.body,
     marginBottom: 12,
+  },
+  devSeedClear: {
+    marginTop: spacing.sm,
   },
   versionFoot: {
     marginTop: 'auto',

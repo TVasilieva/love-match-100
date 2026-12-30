@@ -79,7 +79,18 @@
     "historyCompletedAt": "Завершено {{date}}",
     "historyShowMore": "Показати ще",
     "historyShowLess": "Згорнути",
-    "historyStorageCap": "Після {{limit}} збережених найстаріші зникають з пристрою"
+    "historyStorageCap": "Після {{limit}} збережених найстаріші зникають з пристрою",
+    "partnersShowMore": "Показати ще партнерів",
+    "partnersShowLess": "Згорнути список",
+    "partnersVisibleCount": "Показано {{shown}} з {{total}}",
+    "historyVisibleCount": "Показано {{shown}} з {{total}}"
+  },
+  "baseCalendar": {
+    "open": "Відкрити календар",
+    "title": "Оберіть дату",
+    "prevMonth": "Попередній місяць",
+    "nextMonth": "Наступний місяць",
+    "weekdays": ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Нд"]
   },
   "fortuneSetup": {
     "title": "На кого ворожимо?",
@@ -88,10 +99,19 @@
     "age": "Вік",
     "fortuneDate": "Дата ворожіння",
     "fortuneDatePlaceholder": "03.09.2027",
-    "fortuneDateHint": "Формат ДД.ММ.РРРР. Сьогодні або день у майбутньому, не далі 50 років.",
+    "fortuneDateHint": "Формат ДД.ММ.РРРР або значок календаря праворуч. Сьогодні або майбутній день, не далі 50 років.",
     "savePartner": "Зберегти дані партнера",
     "savePartnerHint": "Для наступних ворожінь",
     "start": "Почати"
+  },
+  "updates": {
+    "installReadyTitle": "Оновлення готово",
+    "installReadyBody": "Нова версія завантажена з Google Play. Встановити зараз?",
+    "installNow": "Встановити",
+    "later": "Пізніше",
+    "whatsNewTitle": "Що нового",
+    "whatsNewBody": "Календар для дати ворожіння та перевірка оновлень Google Play у самому додатку.",
+    "whatsNewOk": "Зрозуміло"
   },
   "personEditor": {
     "new": "Новий партнер",
@@ -119,6 +139,9 @@
     "gallery": "Галерея UI",
     "galleryDesc": "Каталог спільних компонентів: усі варіанти кнопок і елементів.",
     "openGallery": "Відкрити галерею",
+    "devSeedHomeDesc": "Dev: 30 партнерів і 30 ворожінь на головній для перевірки списків.",
+    "devSeedHomeButton": "Завантажити демо (30 + 30)",
+    "devSeedHomeClear": "Прибрати демо-списки",
     "logout": "Вийти",
     "hint": "Партнери й історія лишаються на цьому пристрої.",
     "language": "Мова",

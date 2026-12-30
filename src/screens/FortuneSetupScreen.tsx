@@ -6,6 +6,7 @@ import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { Screen } from '../components/ui/Screen';
 import { SwitchRow } from '../components/ui/SwitchRow';
+import { BaseCalendarField } from '../components/ui/BaseCalendarField';
 import { TextField } from '../components/ui/TextField';
 import { useMusicActions } from '../context/MusicContext';
 import { AppStackParamList } from '../navigation/types';
@@ -24,7 +25,7 @@ import { SavedPerson } from '../storage/types';
 import { colors, radii, spacing, typography } from '../theme';
 import { HoverPress, isHovered } from '../theme/press';
 import { formatDateInput } from '../utils/dateInput';
-import { formatBirthDate, validateFortuneDate, validatePerson } from '../utils/validation';
+import { validateFortuneDate, validatePerson } from '../utils/validation';
 
 type Props = NativeStackScreenProps<AppStackParamList, 'FortuneSetup'>;
 
@@ -234,12 +235,10 @@ export default function FortuneSetupScreen({ navigation, route }: Props) {
           }}
           error={mapError(errors.age)}
         />
-        <TextField
+        <BaseCalendarField
           label={t('fortuneSetup.fortuneDate')}
-          placeholder={formatBirthDate(new Date())}
           value={birthDate}
           onChangeText={onChangeDate}
-          keyboardType="number-pad"
           error={mapError(errors.birthDate)}
         />
         <Text style={styles.dateHint}>{t('fortuneSetup.fortuneDateHint')}</Text>

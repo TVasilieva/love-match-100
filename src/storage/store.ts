@@ -136,6 +136,9 @@ export const HISTORY_STORAGE_LIMIT = 200;
 /** Recent results shown on Home before "Show more". */
 export const HISTORY_HOME_INITIAL = 5;
 export const HISTORY_HOME_LOAD_MORE = 10;
+/** Saved partners on Home before "Show more". */
+export const PARTNERS_HOME_INITIAL = 5;
+export const PARTNERS_HOME_LOAD_MORE = 5;
 
 /** QA: see «Show more» with 2+ readings. Set `EXPO_PUBLIC_PREVIEW_HISTORY_PAGINATION=1`. */
 export function historyHomeInitialVisible(): number {
@@ -144,6 +147,14 @@ export function historyHomeInitialVisible(): number {
 
 export function historyHomeLoadMoreStep(): number {
   return process.env.EXPO_PUBLIC_PREVIEW_HISTORY_PAGINATION === '1' ? 1 : HISTORY_HOME_LOAD_MORE;
+}
+
+export function partnersHomeInitialVisible(): number {
+  return PARTNERS_HOME_INITIAL;
+}
+
+export function partnersHomeLoadMoreStep(): number {
+  return PARTNERS_HOME_LOAD_MORE;
 }
 
 export async function listHistory() {
