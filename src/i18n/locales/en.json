@@ -79,7 +79,18 @@
     "historyCompletedAt": "Finished {{date}}",
     "historyShowMore": "Show more",
     "historyShowLess": "Show less",
-    "historyStorageCap": "Oldest readings drop off after {{limit}} saved on this phone"
+    "historyStorageCap": "Oldest readings drop off after {{limit}} saved on this phone",
+    "partnersShowMore": "Show more partners",
+    "partnersShowLess": "Show fewer",
+    "partnersVisibleCount": "Showing {{shown}} of {{total}}",
+    "historyVisibleCount": "Showing {{shown}} of {{total}}"
+  },
+  "baseCalendar": {
+    "open": "Open calendar",
+    "title": "Pick a date",
+    "prevMonth": "Previous month",
+    "nextMonth": "Next month",
+    "weekdays": ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"]
   },
   "fortuneSetup": {
     "title": "Who are you reading for?",
@@ -88,10 +99,19 @@
     "age": "Age",
     "fortuneDate": "Reading date",
     "fortuneDatePlaceholder": "03.09.2027",
-    "fortuneDateHint": "DD.MM.YYYY format. Today or a future day, up to 50 years ahead.",
+    "fortuneDateHint": "DD.MM.YYYY or the calendar icon on the right. Today or a future day, up to 50 years ahead.",
     "savePartner": "Save partner details",
     "savePartnerHint": "For the next readings without retyping",
     "start": "Start reading"
+  },
+  "updates": {
+    "installReadyTitle": "Update ready",
+    "installReadyBody": "A new version downloaded from Google Play. Install now?",
+    "installNow": "Install",
+    "later": "Later",
+    "whatsNewTitle": "What's new",
+    "whatsNewBody": "Reading date picker with calendar on the board screen and smoother Play Store updates from inside the app.",
+    "whatsNewOk": "Got it"
   },
   "personEditor": {
     "new": "New partner",
@@ -119,6 +139,9 @@
     "gallery": "UI Gallery",
     "galleryDesc": "Shared component catalog: every button style and common UI.",
     "openGallery": "Open gallery",
+    "devSeedHomeDesc": "Dev: fill Home with 30 saved partners and 30 past readings.",
+    "devSeedHomeButton": "Load demo lists (30 + 30)",
+    "devSeedHomeClear": "Remove demo lists",
     "logout": "Sign out",
     "hint": "Partners and history stay on this device.",
     "language": "Language",

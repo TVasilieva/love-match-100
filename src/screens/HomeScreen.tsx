@@ -27,6 +27,8 @@ import {
   historyHomeLoadMoreStep,
   listHistory,
   listPeople,
+  partnersHomeInitialVisible,
+  partnersHomeLoadMoreStep,
 } from '../storage/store';
 import { leaveAppCompletely } from '../utils/exitApp';
 import { shouldShowHowToPlay } from '../storage/tutorial';
@@ -55,7 +57,10 @@ export default function HomeScreen({ navigation }: Props) {
   const [exitOpen, setExitOpen] = useState(false);
   const historyInitial = historyHomeInitialVisible();
   const historyLoadStep = historyHomeLoadMoreStep();
+  const partnersInitial = partnersHomeInitialVisible();
+  const partnersLoadStep = partnersHomeLoadMoreStep();
   const [historyVisibleCount, setHistoryVisibleCount] = useState(historyInitial);
+  const [partnersVisibleCount, setPartnersVisibleCount] = useState(partnersInitial);
   const [displayName, setDisplayNameState] = useState('');
   const [nameReady, setNameReady] = useState(false);
   const askName = nameReady && needsDisplayName(displayName);
@@ -122,6 +127,18 @@ export default function HomeScreen({ navigation }: Props) {
       Math.min(Math.max(count, historyInitial), shownHistory.length || historyInitial),
     );
   }, [shownHistory.length, historyInitial]);
+
+  useEffect(() => {
+    setPartnersVisibleCount((count) =>
+      Math.min(Math.max(count, partnersInitial), shownPeople.length || partnersInitial),
+    );
+  }, [shownPeople.length, partnersInitial]);
+
+  const visiblePeople = shownPeople.slice(0, partnersVisibleCount);
+  const hasMorePeople = shownPeople.length > visiblePeople.length;
+  const canCollapsePeople = partnersVisibleCount > partnersInitial;
+  const showPartnersFooter = shownPeople.length > partnersInitial;
+  const showHistoryListMeta = shownHistory.length > historyInitial;
 
   const visibleHistory = shownHistory.slice(0, historyVisibleCount);
   const hasMoreHistory = shownHistory.length > visibleHistory.length;
@@ -199,7 +216,17 @@ export default function HomeScreen({ navigation }: Props) {
 
       <View style={[styles.columns, landscape && styles.columnsLandscape]}>
         <View style={[styles.column, landscape && styles.columnLandscape]}>
-          <Text style={styles.sectionLabel}>{t('home.savedPartners')}</Text>
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionLabel}>{t('home.savedPartners')}</Text>
+            {showPartnersFooter ? (
+              <Text style={styles.sectionMeta}>
+                {t('home.partnersVisibleCount', {
+                  shown: visiblePeople.length,
+                  total: shownPeople.length,
+                })}
+              </Text>
+            ) : null}
+          </View>
           {shownPeople.length === 0 ? (
             <HomeEmptySection
               icon={<Text style={styles.emptyIconHeart}>♥</Text>}
@@ -209,7 +236,7 @@ export default function HomeScreen({ navigation }: Props) {
               onAction={() => navigation.navigate('PersonEditor')}
             />
           ) : (
-            shownPeople.map((person) => (
+            visiblePeople.map((person) => (
               <View key={person.id} style={styles.person}>
                 <View style={styles.personMain}>
                   <PartnerName
@@ -258,12 +285,52 @@ export default function HomeScreen({ navigation }: Props) {
               </View>
             ))
           )}
+          {showPartnersFooter && (hasMorePeople || canCollapsePeople) ? (
+            <View style={styles.historyFooter}>
+              {hasMorePeople ? (
+                <Button
+                  title={t('home.partnersShowMore')}
+                  variant="secondary"
+                  compact
+                  onPress={() => {
+                    playKeyClick();
+                    setPartnersVisibleCount((n) =>
+                      Math.min(shownPeople.length, n + partnersLoadStep),
+                    );
+                  }}
+                  style={styles.historyMoreBtn}
+                />
+              ) : null}
+              {canCollapsePeople ? (
+                <Button
+                  title={t('home.partnersShowLess')}
+                  variant="ghost"
+                  compact
+                  onPress={() => {
+                    playKeyClick();
+                    setPartnersVisibleCount(partnersInitial);
+                  }}
+                  style={styles.historyMoreBtn}
+                />
+              ) : null}
+            </View>
+          ) : null}
         </View>
 
         <View style={[styles.column, landscape && styles.columnLandscape]}>
-          <Text style={[styles.historyTitle, landscape && styles.historyTitleLandscape]}>
-            {t('home.lastResults')}
-          </Text>
+          <View style={styles.sectionHeader}>
+            <Text style={[styles.historyTitle, landscape && styles.historyTitleLandscape]}>
+              {t('home.lastResults')}
+            </Text>
+            {showHistoryListMeta ? (
+              <Text style={styles.sectionMeta}>
+                {t('home.historyVisibleCount', {
+                  shown: visibleHistory.length,
+                  total: shownHistory.length,
+                })}
+              </Text>
+            ) : null}
+          </View>
           {shownHistory.length === 0 ? (
             <HomeEmptySection
               icon={<Text style={styles.emptyIconSpark}>✦</Text>}
@@ -455,8 +522,20 @@ const styles = StyleSheet.create({
     ...typography.subtitle,
     marginTop: spacing.sm,
   },
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+    flexWrap: 'wrap',
+  },
   sectionLabel: {
     ...typography.label,
+  },
+  sectionMeta: {
+    fontSize: 13,
+    lineHeight: 18,
+    color: colors.textMuted,
   },
   emptyIconHeart: {
     color: colors.primary,

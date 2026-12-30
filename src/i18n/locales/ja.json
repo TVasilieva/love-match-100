@@ -78,8 +78,19 @@
     "historyShowMore": "もっと見る",
     "historyShowLess": "折りたたむ",
     "historyStorageCap": "端末には最大 {{limit}} 件まで。それより古い結果は消えます",
+    "partnersShowMore": "パートナーをもっと表示",
+    "partnersShowLess": "折りたたむ",
+    "partnersVisibleCount": "{{total}} 人中 {{shown}} 人を表示",
+    "historyVisibleCount": "{{total}} 件中 {{shown}} 件を表示",
     "menu": "メニュー",
     "blurb": "相手と日付を選んで、ふたりの間にあるものを見てみよう。"
+  },
+  "baseCalendar": {
+    "open": "カレンダーを開く",
+    "title": "日付を選択",
+    "prevMonth": "前の月",
+    "nextMonth": "次の月",
+    "weekdays": ["月", "火", "水", "木", "金", "土", "日"]
   },
   "fortuneSetup": {
     "title": "誰のための占い？",
@@ -88,10 +99,19 @@
     "age": "年齢",
     "fortuneDate": "占いの日付",
     "fortuneDatePlaceholder": "03.09.2027",
-    "fortuneDateHint": "DD.MM.YYYY 形式。今日か、50年以内のこれからの日。",
+    "fortuneDateHint": "DD.MM.YYYY 形式、または右のカレンダーアイコン。今日か50年以内のこれからの日。",
     "savePartner": "相手の情報を保存",
     "savePartnerHint": "次回から入力不要",
     "start": "占いを始める"
+  },
+  "updates": {
+    "installReadyTitle": "更新の準備完了",
+    "installReadyBody": "Google Play から新しいバージョンをダウンロードしました。今すぐインストールしますか？",
+    "installNow": "インストール",
+    "later": "あとで",
+    "whatsNewTitle": "新機能",
+    "whatsNewBody": "占い日のカレンダー選択と Play ストアの更新チェックをアプリ内に追加しました。",
+    "whatsNewOk": "OK"
   },
   "personEditor": {
     "new": "新しい相手",
@@ -119,6 +139,9 @@
     "gallery": "UI Gallery",
     "galleryDesc": "Shared component catalog: every button style and common UI.",
     "openGallery": "Open gallery",
+    "devSeedHomeDesc": "Dev: Homeにパートナー30件と占い30件を入れてリストを確認。",
+    "devSeedHomeButton": "デモを読み込む (30 + 30)",
+    "devSeedHomeClear": "デモを削除",
     "logout": "ログアウト",
     "hint": "相手と履歴はこの端末に残ります。",
     "language": "言語",

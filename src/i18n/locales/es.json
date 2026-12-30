@@ -78,8 +78,19 @@
     "historyShowMore": "Ver más",
     "historyShowLess": "Ver menos",
     "historyStorageCap": "Tras {{limit}} lecturas guardadas, las más antiguas se quitan del teléfono",
+    "partnersShowMore": "Mostrar más personas",
+    "partnersShowLess": "Mostrar menos",
+    "partnersVisibleCount": "{{shown}} de {{total}} mostradas",
+    "historyVisibleCount": "{{shown}} de {{total}} mostrados",
     "menu": "Menú",
     "blurb": "Elige a una persona y una fecha. Descubre qué hay entre ustedes."
+  },
+  "baseCalendar": {
+    "open": "Abrir calendario",
+    "title": "Elige una fecha",
+    "prevMonth": "Mes anterior",
+    "nextMonth": "Mes siguiente",
+    "weekdays": ["Lu", "Ma", "Mi", "Ju", "Vi", "Sá", "Do"]
   },
   "fortuneSetup": {
     "title": "¿Para quién es la lectura?",
@@ -88,10 +99,19 @@
     "age": "Edad",
     "fortuneDate": "Fecha de la lectura",
     "fortuneDatePlaceholder": "03.09.2027",
-    "fortuneDateHint": "Formato DD.MM.AAAA. Hoy o un día futuro, hasta 50 años.",
+    "fortuneDateHint": "Formato DD.MM.AAAA o el icono de calendario a la derecha. Hoy o un día futuro, hasta 50 años.",
     "savePartner": "Guardar datos de la pareja",
     "savePartnerHint": "Para las siguientes lecturas",
     "start": "Empezar"
+  },
+  "updates": {
+    "installReadyTitle": "Actualización lista",
+    "installReadyBody": "Hay una versión nueva de Google Play. ¿Instalar ahora?",
+    "installNow": "Instalar",
+    "later": "Más tarde",
+    "whatsNewTitle": "Novedades",
+    "whatsNewBody": "Calendario para la fecha de la lectura y comprobación de actualizaciones de Play dentro de la app.",
+    "whatsNewOk": "Entendido"
   },
   "personEditor": {
     "new": "Nueva pareja",
@@ -119,6 +139,9 @@
     "gallery": "UI Gallery",
     "galleryDesc": "Shared component catalog: every button style and common UI.",
     "openGallery": "Open gallery",
+    "devSeedHomeDesc": "Dev: 30 partners and 30 readings on Home to test lists.",
+    "devSeedHomeButton": "Load demo lists (30 + 30)",
+    "devSeedHomeClear": "Remove demo lists",
     "logout": "Salir",
     "hint": "Las parejas y el historial se quedan en este dispositivo.",
     "language": "Idioma",

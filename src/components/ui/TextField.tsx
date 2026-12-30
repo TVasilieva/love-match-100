@@ -1,4 +1,4 @@
-import React, { forwardRef, useState } from 'react';
+import React, { forwardRef, ReactNode, useState } from 'react';
 import {
   Platform,
   StyleSheet,
@@ -14,6 +14,8 @@ export type TextInputHandle = React.ElementRef<typeof TextInput>;
 type Props = TextInputProps & {
   label?: string;
   error?: string;
+  /** Icon or control inside the field on the right (no extra border). */
+  endAdornment?: ReactNode;
   /** Less bottom margin when embedded in modals */
   compact?: boolean;
   /** Names: no spell-check underlines or autofill suggestions */
@@ -24,6 +26,7 @@ export const TextField = forwardRef<TextInputHandle, Props>(function TextField(
   {
     label,
     error,
+    endAdornment,
     compact,
     plainName,
     style,
@@ -53,33 +56,41 @@ export const TextField = forwardRef<TextInputHandle, Props>(function TextField(
   return (
     <View style={[styles.wrap, compact ? styles.wrapCompact : null]}>
       {label ? <Text style={styles.label}>{label}</Text> : null}
-      <TextInput
-        ref={ref}
-        value={value}
-        onChangeText={(text) => {
-          setCollapsedSelection(undefined);
-          onChangeText?.(text);
-        }}
-        onFocus={(event) => {
-          setCollapsedSelection(undefined);
-          onFocus?.(event);
-        }}
-        onBlur={(event) => {
-          clearSelectionMark();
-          onBlur?.(event);
-        }}
-        selection={collapsedSelection}
-        placeholderTextColor={colors.textPlaceholder}
-        style={[styles.input, error ? styles.inputError : null, style]}
-        autoCorrect={plainName ? false : (autoCorrect ?? false)}
-        spellCheck={plainName ? false : (spellCheck ?? false)}
-        autoComplete={plainName ? 'off' : (autoComplete ?? 'off')}
-        textContentType={plainName ? 'none' : (textContentType ?? 'none')}
-        keyboardType={plainName ? 'ascii-capable' : keyboardType}
-        underlineColorAndroid="transparent"
-        importantForAutofill="no"
-        {...rest}
-      />
+      <View style={styles.inputRow}>
+        <TextInput
+          ref={ref}
+          value={value}
+          onChangeText={(text) => {
+            setCollapsedSelection(undefined);
+            onChangeText?.(text);
+          }}
+          onFocus={(event) => {
+            setCollapsedSelection(undefined);
+            onFocus?.(event);
+          }}
+          onBlur={(event) => {
+            clearSelectionMark();
+            onBlur?.(event);
+          }}
+          selection={collapsedSelection}
+          placeholderTextColor={colors.textPlaceholder}
+          style={[
+            styles.input,
+            endAdornment ? styles.inputWithAdornment : null,
+            error ? styles.inputError : null,
+            style,
+          ]}
+          autoCorrect={plainName ? false : (autoCorrect ?? false)}
+          spellCheck={plainName ? false : (spellCheck ?? false)}
+          autoComplete={plainName ? 'off' : (autoComplete ?? 'off')}
+          textContentType={plainName ? 'none' : (textContentType ?? 'none')}
+          keyboardType={plainName ? 'ascii-capable' : keyboardType}
+          underlineColorAndroid="transparent"
+          importantForAutofill="no"
+          {...rest}
+        />
+        {endAdornment ? <View style={styles.endAdornment}>{endAdornment}</View> : null}
+      </View>
       {error ? <Text style={styles.error}>{error}</Text> : null}
     </View>
   );
@@ -95,6 +106,10 @@ const styles = StyleSheet.create({
   },
   label: {
     ...typography.label,
+  },
+  inputRow: {
+    position: 'relative',
+    justifyContent: 'center',
   },
   input: {
     backgroundColor: colors.surface,
@@ -114,6 +129,17 @@ const styles = StyleSheet.create({
       },
       default: {},
     }),
+  },
+  inputWithAdornment: {
+    paddingRight: 46,
+  },
+  endAdornment: {
+    position: 'absolute',
+    right: 10,
+    top: 0,
+    bottom: 0,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   inputError: {
     borderColor: colors.danger,

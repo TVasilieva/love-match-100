@@ -91,6 +91,11 @@ function maxFortuneDate() {
   return date;
 }
 
+/** Valid pick range for fortune date (today … today + horizon). */
+export function fortuneDateBounds(): { min: Date; max: Date } {
+  return { min: startOfToday(), max: maxFortuneDate() };
+}
+
 export function validatePartner(input: { name: string; age: string }) {
   const errors: Record<string, string> = {};
   const name = normalizeName(input.name);

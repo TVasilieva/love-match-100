@@ -9,6 +9,7 @@
     "web": "expo start --web",
     "start:tunnel": "expo start --tunnel --port 8081",
     "expo:qr": "node --experimental-strip-types scripts/print-expo-go-link.mts",
+    "expo:go:verify": "node --experimental-strip-types scripts/expo-go-verify.mts",
     "test": "vitest run"
   },
   "dependencies": {
@@ -24,6 +25,7 @@
     "expo-document-picker": "~58.0.4",
     "expo-font": "~58.0.11",
     "expo-haptics": "~58.0.7",
+    "expo-in-app-updates": "^0.14.0",
     "expo-linear-gradient": "~58.0.3",
     "expo-linking": "~58.0.16",
     "expo-localization": "~58.0.5",

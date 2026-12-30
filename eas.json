@@ -22,13 +22,15 @@
       },
       "env": {
         "EXPO_PUBLIC_TESTER_TOOLS": "1",
-        "EXPO_PUBLIC_UNLIMITED_COINS": "0"
+        "EXPO_PUBLIC_UNLIMITED_COINS": "0",
+        "EXPO_UPDATES_NATIVE": "1"
       }
     },
     "production": {
       "env": {
         "EXPO_PUBLIC_TESTER_TOOLS": "0",
-        "EXPO_PUBLIC_UNLIMITED_COINS": "0"
+        "EXPO_PUBLIC_UNLIMITED_COINS": "0",
+        "EXPO_UPDATES_NATIVE": "1"
       }
     }
   },

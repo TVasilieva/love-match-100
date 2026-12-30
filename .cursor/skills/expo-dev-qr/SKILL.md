@@ -1,53 +1,67 @@
 ---
 name: expo-dev-qr
 description: >-
-  Generate the correct Expo Go QR for Love Match 100 dev testing (exp:// project
-  URL, not expo.dev/go). Use when the user asks for QR, expo go, протестить в expo,
-  локально открыть, tunnel, npm run expo:qr, or is angry about wrong QR / Expo download page.
+  Generate a working Expo Go QR for Love Match 100: start tunnel Metro, verify
+  bundle, emit exp:// QR (not expo.dev/go). Use for QR, expo go, протестить,
+  tunnel, expo:qr, Something went wrong after scan, or wrong download-page QR.
 ---
 
 # Expo Go QR (Love Match 100)
 
-## Что нужно пользователю
+## Цель
 
-QR и ссылки, которые **открывают это приложение** в уже установленном **Expo Go**, а не страницу скачивания Expo.
+Пользователь сканирует QR в **уже установленном Expo Go** и видит приложение, **не** «Something went wrong» и не страницу скачивания Expo.
 
-| Правильно | Неправильно (не давать как основной QR) |
+| Правильно | Неправильно |
 | --- | --- |
-| `exp://…` (tunnel или LAN) | `https://expo.dev/go?url=…` |
-| Файл `.expo/expo-go-qr.png` | `.expo/expo-go-qr-expo-dev.png` |
+| `exp://…on.expo.app` или LAN `exp://192.168.x.x:8081` | `https://expo.dev/go?url=…` в QR |
+| `.expo/expo-go-qr.png` | `.expo/expo-go-qr-expo-dev.png` |
 
-Ссылка `expo.dev/go` нужна только как **запасной текстовый URL**, если пользователь сам просит «через браузер». **Не** встраивать её в QR в ответе.
+## Обязательный чеклист (агент делает сам, не «скинь QR»)
 
-## Алгоритм
+1. **Expo Go ≠ Play-сборка**
+   - `expo-in-app-updates` в Expo Go нет: в dev Metro подменяет пакет на `src/updates/expoInAppUpdates.stub.ts` (`metro.config.js`, без `EXPO_UPDATES_NATIVE=1`).
+   - `newArchEnabled` в `app.json` держать **`false`** для Expo Go (на `main` так и было). Реальный Play-модуль на EAS: `EXPO_UPDATES_NATIVE=1` в `eas.json` для `internal` / `production`.
 
-1. Убедиться, что Metro запущен с tunnel (из WSL, каталог проекта):
+2. **Запуск Metro** (WSL, каталог проекта). После смены `metro.config.js` или зависимостей всегда `-c`:
 
 ```bash
 cd /home/tonya-linux/workspace/love-match-100
+fuser -k 8081/tcp 2>/dev/null; sleep 1
 npx expo start --tunnel --port 8081 -c
 ```
 
-2. В **другом** терминале, когда `Waiting on http://…on.expo.app` появился:
+Дождаться строки `Waiting on http://…on.expo.app`.
+
+3. **Проверка + QR** (отдельный терминал, Metro уже ждёт):
 
 ```bash
 cd /home/tonya-linux/workspace/love-match-100
-npm run expo:qr
+npm run expo:go:verify
 ```
 
-3. В ответе пользователю:
-   - Показать **картинку** `.expo/expo-go-qr.png` (Read tool) или путь для открытия в IDE.
-   - Продублировать **одну строку** `exp://…` из `.expo/expo-go-url.txt`.
-   - Опционально LAN `exp://192.168.x.x:8081`, если тот же Wi‑Fi.
-   - **Не** отправлять QR с `expo.dev/go` первым и не называть его «fallback» без явной просьбы.
+Скрипт: manifest → `hostUri`, проба `AppEntry.bundle` для Android, затем `expo:qr`. Если exit ≠ 0, **не** отдавать QR пользователю, сначала починить Metro/bundle.
 
-4. Если Metro не готов: запустить tunnel в фоне, подождать, затем `npm run expo:qr`. Не выдумывать URL.
+4. **Ответ пользователю**
+   - Картинка `.expo/expo-go-qr.png` (Read) или открыть в IDE.
+   - Одна строка `exp://…` из `.expo/expo-go-url.txt`.
+   - LAN дубль только если тот же Wi‑Fi.
+   - Напомнить: Reload в Expo Go после смены кода.
+
+## Если после скана «Something went wrong»
+
+1. Metro-лог в терминале (красный stack).
+2. Частые причины в этом проекте:
+   - Metro не перезапущен после `metro.config.js` → tunnel + `-c`.
+   - `newArchEnabled: true` в `app.json` → вернуть `false` для Go.
+   - Старый QR (другой tunnel host) → снова `npm run expo:go:verify`.
+3. `expo:go:verify` должен проходить до отправки QR.
 
 ## Зависимости
 
-- `qrcode` в devDependencies (для `npm run expo:qr`).
-- Tunnel требует сеть; без tunnel на телефоне вне LAN используй только tunnel URL.
+- `qrcode` (dev), `npm run expo:qr` / `expo:go:verify`.
+- Tunnel нужен вне LAN телефона.
 
 ## Триггеры
 
-`qr`, `QR code`, `expo go`, `протестить`, `tunnel`, `expo:qr`, «не тот qr», «скачивание expo».
+`qr`, Expo Go, `Something went wrong`, tunnel, `expo:qr`, `expo:go:verify`, протестить локально.

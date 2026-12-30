@@ -78,8 +78,19 @@
     "historyShowMore": "显示更多",
     "historyShowLess": "收起",
     "historyStorageCap": "本机最多保留 {{limit}} 条，更早的会被移除",
+    "partnersShowMore": "显示更多伴侣",
+    "partnersShowLess": "收起列表",
+    "partnersVisibleCount": "已显示 {{shown}} / {{total}}",
+    "historyVisibleCount": "已显示 {{shown}} / {{total}}",
     "menu": "菜单",
     "blurb": "选一个人和一个日期，看看你们之间有什么。"
+  },
+  "baseCalendar": {
+    "open": "打开日历",
+    "title": "选择日期",
+    "prevMonth": "上个月",
+    "nextMonth": "下个月",
+    "weekdays": ["一", "二", "三", "四", "五", "六", "日"]
   },
   "fortuneSetup": {
     "title": "为谁占卜？",
@@ -88,10 +99,19 @@
     "age": "年龄",
     "fortuneDate": "占卜日期",
     "fortuneDatePlaceholder": "03.09.2027",
-    "fortuneDateHint": "格式 DD.MM.YYYY。可以是今天或将来，不超过 50 年。",
+    "fortuneDateHint": "格式 DD.MM.YYYY，或点右侧日历图标。今天或将来，不超过 50 年。",
     "savePartner": "保存对象资料",
     "savePartnerHint": "方便下次占卜",
     "start": "开始占卜"
+  },
+  "updates": {
+    "installReadyTitle": "更新已就绪",
+    "installReadyBody": "已从 Google Play 下载新版本。现在安装吗？",
+    "installNow": "安装",
+    "later": "稍后",
+    "whatsNewTitle": "新功能",
+    "whatsNewBody": "占卜日期可选日历，以及应用内检查 Play 更新。",
+    "whatsNewOk": "知道了"
   },
   "personEditor": {
     "new": "新对象",
@@ -119,6 +139,9 @@
     "gallery": "UI Gallery",
     "galleryDesc": "Shared component catalog: every button style and common UI.",
     "openGallery": "Open gallery",
+    "devSeedHomeDesc": "Dev: 在首页填入 30 个伴侣和 30 条占卜记录以测试列表。",
+    "devSeedHomeButton": "加载演示 (30 + 30)",
+    "devSeedHomeClear": "移除演示数据",
     "logout": "退出",
     "hint": "对象和记录只留在这台设备上。",
     "language": "语言",

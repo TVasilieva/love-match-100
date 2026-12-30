@@ -28,6 +28,7 @@ import PersonEditorScreen from './src/screens/PersonEditorScreen';
 import ProfileScreen from './src/screens/ProfileScreen';
 import ResultScreen from './src/screens/ResultScreen';
 import WelcomeScreen from './src/screens/WelcomeScreen';
+import { PlayUpdateCoordinator } from './src/components/updates/PlayUpdateCoordinator';
 import { ErrorBoundary } from './src/components/ui/ErrorBoundary';
 import { HeaderBack } from './src/components/ui/HeaderBack';
 import { clearFortuneReminders } from './src/notifications/fortuneReminders';
@@ -194,6 +195,7 @@ export default function App() {
                       <ErrorBoundary name="app">
                         <Root />
                         <ShopHost />
+                        <PlayUpdateCoordinator />
                       </ErrorBoundary>
                     </MusicProvider>
                   </PrivacyProvider>

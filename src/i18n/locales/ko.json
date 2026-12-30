@@ -78,8 +78,19 @@
     "historyShowMore": "더 보기",
     "historyShowLess": "접기",
     "historyStorageCap": "기기에는 최대 {{limit}}개까지, 그보다 오래된 기록은 삭제됩니다",
+    "partnersShowMore": "파트너 더 보기",
+    "partnersShowLess": "접기",
+    "partnersVisibleCount": "{{total}}명 중 {{shown}}명",
+    "historyVisibleCount": "{{total}}개 중 {{shown}}개",
     "menu": "메뉴",
     "blurb": "사람과 날짜를 골라 보세요. 두 사람 사이에 무엇이 있는지 알아봐요."
+  },
+  "baseCalendar": {
+    "open": "달력 열기",
+    "title": "날짜 선택",
+    "prevMonth": "이전 달",
+    "nextMonth": "다음 달",
+    "weekdays": ["월", "화", "수", "목", "금", "토", "일"]
   },
   "fortuneSetup": {
     "title": "누구를 위한 점인가요?",
@@ -88,10 +99,19 @@
     "age": "나이",
     "fortuneDate": "점 보는 날",
     "fortuneDatePlaceholder": "03.09.2027",
-    "fortuneDateHint": "DD.MM.YYYY 형식. 오늘 또는 50년 안의 이후 날짜.",
+    "fortuneDateHint": "DD.MM.YYYY 형식 또는 오른쪽 달력 아이콘. 오늘 또는 50년 안의 이후 날짜.",
     "savePartner": "상대 정보 저장",
     "savePartnerHint": "다음 점을 위해",
     "start": "점 시작"
+  },
+  "updates": {
+    "installReadyTitle": "업데이트 준비 완료",
+    "installReadyBody": "Google Play에서 새 버전을 받았습니다. 지금 설치할까요?",
+    "installNow": "설치",
+    "later": "나중에",
+    "whatsNewTitle": "새 소식",
+    "whatsNewBody": "점괘 날짜 달력과 앱 안에서 Play 업데이트 확인을 추가했습니다.",
+    "whatsNewOk": "확인"
   },
   "personEditor": {
     "new": "새 상대",
@@ -119,6 +139,9 @@
     "gallery": "UI Gallery",
     "galleryDesc": "Shared component catalog: every button style and common UI.",
     "openGallery": "Open gallery",
+    "devSeedHomeDesc": "Dev: Home에 파트너 30명과 점 30개를 넣어 목록을 확인합니다.",
+    "devSeedHomeButton": "데모 불러오기 (30 + 30)",
+    "devSeedHomeClear": "데모 삭제",
     "logout": "로그아웃",
     "hint": "상대와 기록은 이 기기에 남습니다.",
     "language": "언어",

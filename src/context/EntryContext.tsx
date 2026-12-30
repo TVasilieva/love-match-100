@@ -1,4 +1,6 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import i18n from '../i18n';
+import { applyHomePreviewSeed, homePreviewSeedEnabled } from '../storage/devHomePreviewSeed';
 import { hasEntered, markEntered } from '../storage/store';
 
 type EntryValue = {
@@ -14,9 +16,24 @@ export function EntryProvider({ children }: { children: React.ReactNode }) {
   const [entered, setEntered] = useState(false);
 
   useEffect(() => {
-    hasEntered()
-      .then(setEntered)
-      .finally(() => setReady(true));
+    let cancelled = false;
+    (async () => {
+      if (homePreviewSeedEnabled()) {
+        await applyHomePreviewSeed(i18n.language);
+      }
+      const enteredFlag = await hasEntered();
+      if (!cancelled) {
+        setEntered(enteredFlag);
+        setReady(true);
+      }
+    })().catch(() => {
+      if (!cancelled) {
+        setReady(true);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const value = useMemo<EntryValue>(

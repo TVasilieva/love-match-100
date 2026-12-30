@@ -1,0 +1,11 @@
+---
+description: Кликабельный UI, звук/хаптика и палитра theme
+alwaysApply: true
+---
+
+# UI: клики и цвета
+
+- **Всё кликабельное как кнопка:** `Pressable` / `Button` с понятной реакцией (pressed/hover через `HoverPress` + `theme/press` где уместно). Звук и лёгкая вибрация через `useMusicActions().playKeyClick()` на каждое намеренное действие (иконки, дни календаря, стрелки месяца, пункты меню). Компонент `Button` уже вызывает `playKeyClick` – не дублировать снаружи.
+- **Новый интерактив:** сначала `Button` или тот же паттерн, что в соседних экранах; не «голый» `Pressable` без фидбека.
+- **Цвета:** только `colors` из `src/theme`. Без новых hex в компонентах и без лишних токенов в теме без явной просьбы. Акценты: `primary` / `primaryDark`; приглушение: `textMuted`, `textPlaceholder`, `borderStrong`, `surfaceSoft`.
+- **Состояния:** disabled визуально отличимы (как в `BaseCalendarModal`: будни vs выходные, in-range vs out-of-range), без случайных заливок, если их не просили.
