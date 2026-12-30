@@ -12,7 +12,7 @@
   },
   "app": {
     "exitTitle": "アプリを終了しますか？",
-    "exitBody": "途中の占いは下書きに残ります。",
+    "exitBody": "途中の占いは下書きとして残ります。",
     "exitYes": "終了",
     "exitMenu": "アプリを終了"
   },
@@ -69,6 +69,13 @@
     "addPartner": "相手を追加",
     "continueFortune": "占いを続ける: {{name}}",
     "continueFortuneLead": "占いを続ける",
+    "activeFortunes": "途中の占い",
+    "activeFortunesShowMore": "途中の占いをもっと見る",
+    "activeFortunesShowLess": "折りたたむ",
+    "activeFortunesVisibleCount": "{{total}} 件中 {{shown}} 件を表示",
+    "discardFortune": "占いを削除",
+    "discardFortuneTitle": "この占いを削除しますか？",
+    "discardFortuneBody": "この途中の占いの進行状況は消えます。",
     "startForPerson": "占いを始める",
     "repeatFortune": "同じ人で占いをもう一度",
     "emptyHistoryTitle": "まだ答えがありません",
@@ -102,7 +109,12 @@
     "fortuneDateHint": "DD.MM.YYYY 形式、または右のカレンダーアイコン。今日か50年以内のこれからの日。",
     "savePartner": "相手の情報を保存",
     "savePartnerHint": "次回から入力不要",
-    "start": "占いを始める"
+    "start": "占いを始める",
+    "unfinishedTitle": "途中の占い",
+    "unfinishedBody": "{{name}}、{{date}} の途中の占いが残っています。続けますか、それとも新しく始めますか？",
+    "unfinishedBodyHidden": "{{date}} の途中の占いが残っています。続けますか、それとも新しく始めますか？",
+    "unfinishedContinue": "占いを続ける",
+    "unfinishedStartNew": "新しく始める"
   },
   "updates": {
     "installReadyTitle": "更新の準備完了",
@@ -110,7 +122,7 @@
     "installNow": "インストール",
     "later": "あとで",
     "whatsNewTitle": "新機能",
-    "whatsNewBody": "占い日のカレンダー選択と Play ストアの更新チェックをアプリ内に追加しました。",
+    "whatsNewBody": "盤面は1本指でも拡大できます。タップしたあと下にスワイプすると拡大、上にスワイプすると縮小します。2本指のピンチも使えます。",
     "whatsNewOk": "OK"
   },
   "personEditor": {

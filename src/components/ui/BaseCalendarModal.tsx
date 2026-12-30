@@ -171,33 +171,33 @@ export function BaseCalendarModal({ visible, selected, onClose, onSelect }: Prop
                 : false;
               const weekend = date.getDay() === 0 || date.getDay() === 6;
               return (
-                <Pressable
-                  key={key}
-                  disabled={!inRange}
-                  onPress={() => pick(date)}
-                  accessibilityState={{ disabled: !inRange }}
-                  style={(state: HoverPress) => [
-                    styles.dayCell,
-                    styles.dayBtn,
-                    selectedDay && styles.daySelected,
-                    !selectedDay && inRange && isHovered(state) && styles.dayBtnHover,
-                    !selectedDay && inRange && state.pressed && styles.dayBtnPressed,
-                    !inRange && styles.dayDisabled,
-                  ]}
-                  accessibilityRole="button"
-                >
-                  <Text
-                    style={[
-                      styles.dayText,
-                      !selectedDay && weekend && inRange ? styles.dayTextWeekend : null,
-                      selectedDay && styles.dayTextSelected,
-                      !inRange && !weekend ? styles.dayTextDisabled : null,
-                      !inRange && weekend ? styles.dayTextWeekendDisabled : null,
+                <View key={key} style={styles.dayCell}>
+                  <Pressable
+                    disabled={!inRange}
+                    onPress={() => pick(date)}
+                    accessibilityState={{ disabled: !inRange }}
+                    style={(state: HoverPress) => [
+                      styles.dayBtn,
+                      selectedDay && styles.daySelected,
+                      !selectedDay && inRange && isHovered(state) && styles.dayBtnHover,
+                      !selectedDay && inRange && state.pressed && styles.dayBtnPressed,
+                      !inRange && styles.dayDisabled,
                     ]}
+                    accessibilityRole="button"
                   >
-                    {date.getDate()}
-                  </Text>
-                </Pressable>
+                    <Text
+                      style={[
+                        styles.dayText,
+                        !selectedDay && weekend && inRange ? styles.dayTextWeekend : null,
+                        selectedDay && styles.dayTextSelected,
+                        !inRange && !weekend ? styles.dayTextDisabled : null,
+                        !inRange && weekend ? styles.dayTextWeekendDisabled : null,
+                      ]}
+                    >
+                      {date.getDate()}
+                    </Text>
+                  </Pressable>
+                </View>
               );
             })}
           </View>
@@ -272,12 +272,16 @@ const styles = StyleSheet.create({
   dayCell: {
     width: `${100 / 7}%`,
     aspectRatio: 1,
-    padding: 2,
-  },
-  dayBtn: {
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: radii.md,
+  },
+  dayBtn: {
+    width: '78%',
+    aspectRatio: 1,
+    borderRadius: radii.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
   },
   daySelected: {
     backgroundColor: colors.primary,
@@ -294,8 +298,12 @@ const styles = StyleSheet.create({
   },
   dayText: {
     fontSize: 15,
+    lineHeight: 18,
     fontWeight: '600',
     color: colors.text,
+    textAlign: 'center',
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   dayTextWeekend: {
     color: colors.primaryDark,

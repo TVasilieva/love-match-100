@@ -12,7 +12,7 @@
   },
   "app": {
     "exitTitle": "Leave the app?",
-    "exitBody": "An unfinished reading stays saved as a draft.",
+    "exitBody": "Unfinished readings stay saved as drafts.",
     "exitYes": "Leave",
     "exitMenu": "Exit app"
   },
@@ -71,6 +71,13 @@
     "addPartner": "Add partner",
     "continueFortune": "Continue reading: {{name}}",
     "continueFortuneLead": "Continue reading",
+    "activeFortunes": "Unfinished readings",
+    "activeFortunesShowMore": "Show more unfinished",
+    "activeFortunesShowLess": "Show fewer",
+    "activeFortunesVisibleCount": "Showing {{shown}} of {{total}}",
+    "discardFortune": "Discard reading",
+    "discardFortuneTitle": "Discard this reading?",
+    "discardFortuneBody": "Progress for this unfinished reading will be deleted.",
     "startForPerson": "Start reading",
     "repeatFortune": "Repeat reading for this person",
     "emptyHistoryTitle": "No answers yet",
@@ -102,7 +109,12 @@
     "fortuneDateHint": "DD.MM.YYYY or the calendar icon on the right. Today or a future day, up to 50 years ahead.",
     "savePartner": "Save partner details",
     "savePartnerHint": "For the next readings without retyping",
-    "start": "Start reading"
+    "start": "Start reading",
+    "unfinishedTitle": "Unfinished reading",
+    "unfinishedBody": "You already have an unfinished reading for {{name}} on {{date}}. Continue it or start a new one?",
+    "unfinishedBodyHidden": "You already have an unfinished reading for {{date}}. Continue it or start a new one?",
+    "unfinishedContinue": "Continue reading",
+    "unfinishedStartNew": "Start a new reading"
   },
   "updates": {
     "installReadyTitle": "Update ready",
@@ -110,7 +122,7 @@
     "installNow": "Install",
     "later": "Later",
     "whatsNewTitle": "What's new",
-    "whatsNewBody": "Reading date picker with calendar on the board screen and smoother Play Store updates from inside the app.",
+    "whatsNewBody": "Zoom the board with one finger: tap, then swipe down to zoom in or up to zoom out. Pinch still works too.",
     "whatsNewOk": "Got it"
   },
   "personEditor": {

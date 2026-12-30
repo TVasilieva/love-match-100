@@ -69,6 +69,13 @@
     "addPartner": "添加对象",
     "continueFortune": "继续占卜：{{name}}",
     "continueFortuneLead": "继续占卜",
+    "activeFortunes": "未完成的占卜",
+    "activeFortunesShowMore": "显示更多未完成",
+    "activeFortunesShowLess": "收起",
+    "activeFortunesVisibleCount": "已显示 {{shown}} / {{total}}",
+    "discardFortune": "删除占卜",
+    "discardFortuneTitle": "删除这次占卜？",
+    "discardFortuneBody": "这次未完成占卜的进度会被清除。",
     "startForPerson": "开始占卜",
     "repeatFortune": "为此人再占一次",
     "emptyHistoryTitle": "还没有答案",
@@ -102,7 +109,12 @@
     "fortuneDateHint": "格式 DD.MM.YYYY，或点右侧日历图标。今天或将来，不超过 50 年。",
     "savePartner": "保存对象资料",
     "savePartnerHint": "方便下次占卜",
-    "start": "开始占卜"
+    "start": "开始占卜",
+    "unfinishedTitle": "未完成的占卜",
+    "unfinishedBody": "你已有一次未完成的占卜：{{name}}，日期 {{date}}。要继续，还是重新开始？",
+    "unfinishedBodyHidden": "你已有一次未完成的占卜，日期 {{date}}。要继续，还是重新开始？",
+    "unfinishedContinue": "继续占卜",
+    "unfinishedStartNew": "开始新的占卜"
   },
   "updates": {
     "installReadyTitle": "更新已就绪",
@@ -110,7 +122,7 @@
     "installNow": "安装",
     "later": "稍后",
     "whatsNewTitle": "新功能",
-    "whatsNewBody": "占卜日期可选日历，以及应用内检查 Play 更新。",
+    "whatsNewBody": "现在可以用一根手指缩放棋盘：先点一下，再向下滑放大、向上滑缩小。双指捏合仍然可用。",
     "whatsNewOk": "知道了"
   },
   "personEditor": {

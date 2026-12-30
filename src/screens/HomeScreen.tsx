@@ -9,8 +9,8 @@ import { HomeEmptySection } from '../components/home/HomeEmptySection';
 import { UserMenu } from '../components/home/UserMenu';
 import { AskDisplayNameModal } from '../components/ui/AskDisplayNameModal';
 import { Button } from '../components/ui/Button';
-import { IconEdit, IconPlay } from '../components/ui/Icons';
-import { MaskedName, PartnerName } from '../components/ui/MaskedName';
+import { IconClose, IconEdit, IconPlay } from '../components/ui/Icons';
+import { PartnerName } from '../components/ui/MaskedName';
 import { Screen } from '../components/ui/Screen';
 import { useMusicActions } from '../context/MusicContext';
 import { previewEmptyHomeSections } from '../monetization/coins';
@@ -19,7 +19,13 @@ import { usePrivacy } from '../context/PrivacyContext';
 import { useLandscape } from '../hooks/useLandscape';
 import { AppStackParamList } from '../navigation/types';
 import { getDisplayName, setDisplayName } from '../storage/displayName';
-import { loadGameDraft, GameDraft } from '../storage/gameDraft';
+import {
+  ACTIVE_FORTUNES_HOME_INITIAL,
+  ACTIVE_FORTUNES_HOME_LOAD_MORE,
+  clearGameDraft,
+  GameDraft,
+  listGameDrafts,
+} from '../storage/gameDraft';
 import { AppModal } from '../components/ui/AppModal';
 import {
   HISTORY_STORAGE_LIMIT,
@@ -52,8 +58,9 @@ export default function HomeScreen({ navigation }: Props) {
   const hideNames = privacy.hidePartnerName;
   const [people, setPeople] = useState<SavedPerson[]>([]);
   const [history, setHistory] = useState<FortuneRecord[]>([]);
-  const [draft, setDraft] = useState<GameDraft | null>(null);
+  const [drafts, setDrafts] = useState<GameDraft[]>([]);
   const [selected, setSelected] = useState<FortuneRecord | null>(null);
+  const [discardDraft, setDiscardDraft] = useState<GameDraft | null>(null);
   const [exitOpen, setExitOpen] = useState(false);
   const historyInitial = historyHomeInitialVisible();
   const historyLoadStep = historyHomeLoadMoreStep();
@@ -61,6 +68,7 @@ export default function HomeScreen({ navigation }: Props) {
   const partnersLoadStep = partnersHomeLoadMoreStep();
   const [historyVisibleCount, setHistoryVisibleCount] = useState(historyInitial);
   const [partnersVisibleCount, setPartnersVisibleCount] = useState(partnersInitial);
+  const [draftsVisibleCount, setDraftsVisibleCount] = useState(ACTIVE_FORTUNES_HOME_INITIAL);
   const [displayName, setDisplayNameState] = useState('');
   const [nameReady, setNameReady] = useState(false);
   const askName = nameReady && needsDisplayName(displayName);
@@ -71,7 +79,7 @@ export default function HomeScreen({ navigation }: Props) {
     useCallback(() => {
       listPeople().then(setPeople);
       listHistory().then(setHistory);
-      loadGameDraft().then(setDraft);
+      listGameDrafts().then(setDrafts);
       getDisplayName()
         .then(setDisplayNameState)
         .finally(() => setNameReady(true));
@@ -122,6 +130,8 @@ export default function HomeScreen({ navigation }: Props) {
   const previewEmpty = previewEmptyHomeSections();
   const shownPeople = previewEmpty ? [] : people;
   const shownHistory = previewEmpty ? [] : history;
+  const shownDrafts = previewEmpty ? [] : drafts;
+  const hasDrafts = shownDrafts.length > 0;
   useEffect(() => {
     setHistoryVisibleCount((count) =>
       Math.min(Math.max(count, historyInitial), shownHistory.length || historyInitial),
@@ -133,6 +143,29 @@ export default function HomeScreen({ navigation }: Props) {
       Math.min(Math.max(count, partnersInitial), shownPeople.length || partnersInitial),
     );
   }, [shownPeople.length, partnersInitial]);
+
+  useEffect(() => {
+    setDraftsVisibleCount((count) =>
+      Math.min(
+        Math.max(count, ACTIVE_FORTUNES_HOME_INITIAL),
+        shownDrafts.length || ACTIVE_FORTUNES_HOME_INITIAL,
+      ),
+    );
+  }, [shownDrafts.length]);
+
+  const visibleDrafts = shownDrafts.slice(0, draftsVisibleCount);
+  const hasMoreDrafts = shownDrafts.length > visibleDrafts.length;
+  const canCollapseDrafts = draftsVisibleCount > ACTIVE_FORTUNES_HOME_INITIAL;
+  const showDraftsFooter = shownDrafts.length > ACTIVE_FORTUNES_HOME_INITIAL;
+
+  const openDraft = (item: GameDraft) => {
+    navigation.navigate('Game', {
+      name: item.name,
+      age: item.age,
+      birthDate: item.birthDate,
+      completedFortunes: history.length,
+    });
+  };
 
   const visiblePeople = shownPeople.slice(0, partnersVisibleCount);
   const hasMorePeople = shownPeople.length > visiblePeople.length;
@@ -175,32 +208,6 @@ export default function HomeScreen({ navigation }: Props) {
       </LinearGradient>
 
       <View style={[styles.actions, landscape && styles.actionsLandscape]}>
-        {draft ? (
-          <Button
-            title={
-              hideNames
-                ? t('home.continueFortuneLead')
-                : t('home.continueFortune', { name: draft.name })
-            }
-            titleContent={
-              hideNames ? (
-                <View style={styles.continueHidden}>
-                  <Text style={styles.continueHiddenText}>{t('home.continueFortuneLead')}</Text>
-                  <MaskedName name={draft.name} size={15} color={colors.textOnPrimary} />
-                </View>
-              ) : undefined
-            }
-            onPress={() => {
-              navigation.navigate('Game', {
-                name: draft.name,
-                age: draft.age,
-                birthDate: draft.birthDate,
-                completedFortunes: history.length,
-              });
-            }}
-            style={landscape ? styles.actionBtn : styles.continueBtn}
-          />
-        ) : null}
         <Button
           title={t('home.newFortune')}
           onPress={() => navigation.navigate('FortuneSetup')}
@@ -213,6 +220,121 @@ export default function HomeScreen({ navigation }: Props) {
           style={landscape ? styles.actionBtn : styles.addPartnerBtn}
         />
       </View>
+
+      {hasDrafts ? (
+        <View style={styles.activeBlock}>
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionLabel}>{t('home.activeFortunes')}</Text>
+            {showDraftsFooter ? (
+              <Text style={styles.sectionMeta}>
+                {t('home.activeFortunesVisibleCount', {
+                  shown: visibleDrafts.length,
+                  total: shownDrafts.length,
+                })}
+              </Text>
+            ) : null}
+          </View>
+          {visibleDrafts.map((item) => (
+            <View key={`${item.name}|${item.age}|${item.birthDate}`} style={styles.historyItem}>
+              <View style={styles.historyCard}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    hideNames
+                      ? t('home.continueFortuneLead')
+                      : t('home.continueFortune', { name: item.name })
+                  }
+                  onPress={() => {
+                    playKeyClick();
+                    openDraft(item);
+                  }}
+                  style={(state: HoverPress) => [
+                    styles.historyCardBody,
+                    isHovered(state) && styles.historyHover,
+                  ]}
+                >
+                  <View style={styles.historyName}>
+                    <PartnerName
+                      name={item.name}
+                      hidden={hideNames}
+                      textStyle={styles.historyPerson}
+                      starSize={16}
+                      starColor={colors.text}
+                      style={styles.historyMasked}
+                    />
+                    {!hideNames ? (
+                      <Text style={styles.historyPersonMeta}>
+                        {item.age} {ageYearsWord(item.age, i18n.language, t('home.years'))}
+                      </Text>
+                    ) : null}
+                  </View>
+                  <Text style={styles.historyMeta}>
+                    {t('home.historyForDate', { date: formatStoredDate(item.birthDate) })}
+                  </Text>
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t('home.discardFortune')}
+                  onPress={() => {
+                    playKeyClick();
+                    setDiscardDraft(item);
+                  }}
+                  style={(state: HoverPress) => [
+                    styles.activeDiscard,
+                    isHovered(state) && styles.iconBtnSecondaryHover,
+                  ]}
+                >
+                  <IconClose size={18} color={colors.primaryDark} />
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t('home.continueFortuneLead')}
+                  onPress={() => {
+                    playKeyClick();
+                    openDraft(item);
+                  }}
+                  style={(state: HoverPress) => [
+                    styles.historyPlayInCard,
+                    isHovered(state) && styles.iconBtnPrimaryHover,
+                  ]}
+                >
+                  <IconPlay size={20} color={colors.textOnPrimary} />
+                </Pressable>
+              </View>
+            </View>
+          ))}
+          {showDraftsFooter && (hasMoreDrafts || canCollapseDrafts) ? (
+            <View style={styles.historyFooter}>
+              {hasMoreDrafts ? (
+                <Button
+                  title={t('home.activeFortunesShowMore')}
+                  variant="secondary"
+                  compact
+                  onPress={() => {
+                    playKeyClick();
+                    setDraftsVisibleCount((n) =>
+                      Math.min(shownDrafts.length, n + ACTIVE_FORTUNES_HOME_LOAD_MORE),
+                    );
+                  }}
+                  style={styles.historyMoreBtn}
+                />
+              ) : null}
+              {canCollapseDrafts ? (
+                <Button
+                  title={t('home.activeFortunesShowLess')}
+                  variant="ghost"
+                  compact
+                  onPress={() => {
+                    playKeyClick();
+                    setDraftsVisibleCount(ACTIVE_FORTUNES_HOME_INITIAL);
+                  }}
+                  style={styles.historyMoreBtn}
+                />
+              ) : null}
+            </View>
+          ) : null}
+        </View>
+      ) : null}
 
       <View style={[styles.columns, landscape && styles.columnsLandscape]}>
         <View style={[styles.column, landscape && styles.columnLandscape]}>
@@ -245,7 +367,7 @@ export default function HomeScreen({ navigation }: Props) {
                     textStyle={styles.personName}
                     starSize={14}
                     starColor={colors.text}
-                    maxVisibleStars={12}
+                    style={styles.personMasked}
                   />
                   <Text style={styles.personAge}>
                     {person.age} {ageYearsWord(person.age, i18n.language, t('home.years'))}
@@ -367,6 +489,7 @@ export default function HomeScreen({ navigation }: Props) {
                         textStyle={styles.historyPerson}
                         starSize={16}
                         starColor={colors.text}
+                        style={styles.historyMasked}
                       />
                       {item.personAge != null && !hideNames ? (
                         <Text style={styles.historyPersonMeta}>
@@ -460,6 +583,21 @@ export default function HomeScreen({ navigation }: Props) {
         onConfirm={() => {
           setExitOpen(false);
           void leaveAppCompletely(shutdownForExit);
+        }}
+      />
+      <AppModal
+        visible={Boolean(discardDraft)}
+        title={t('home.discardFortuneTitle')}
+        message={t('home.discardFortuneBody')}
+        confirmText={t('home.discardFortune')}
+        onCancel={() => setDiscardDraft(null)}
+        onConfirm={() => {
+          const item = discardDraft;
+          setDiscardDraft(null);
+          if (!item) {
+            return;
+          }
+          void clearGameDraft(item).then(() => listGameDrafts().then(setDrafts));
         }}
       />
       <HistoryDetailModal
@@ -567,8 +705,16 @@ const styles = StyleSheet.create({
     marginTop: 0,
     marginBottom: 0,
   },
-  continueBtn: {
-    marginBottom: 10,
+  activeBlock: {
+    marginBottom: spacing.lg,
+  },
+  activeDiscard: {
+    width: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.surface,
+    borderLeftWidth: 1,
+    borderLeftColor: colors.border,
   },
   addPartnerBtn: {
     marginTop: 10,
@@ -615,23 +761,22 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: colors.text,
   },
+  personMasked: {
+    width: '100%',
+  },
   historyName: {
     flexDirection: 'row',
-    alignItems: 'baseline',
+    alignItems: 'center',
     flexWrap: 'wrap',
     gap: 6,
     marginBottom: 2,
+    minWidth: 0,
+    maxWidth: '100%',
   },
-  continueHidden: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    paddingHorizontal: 8,
-  },
-  continueHiddenText: {
-    ...typography.button,
-    color: colors.textOnPrimary,
+  historyMasked: {
+    flex: 1,
+    width: undefined,
+    minWidth: 0,
   },
   personActions: {
     flexDirection: 'row',
@@ -685,7 +830,7 @@ const styles = StyleSheet.create({
     borderLeftColor: colors.primarySoft,
   },
   historyHover: {
-    backgroundColor: colors.goldSoft,
+    backgroundColor: colors.bgWarm,
   },
   historyPerson: {
     fontSize: 16,

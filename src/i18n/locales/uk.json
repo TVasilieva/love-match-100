@@ -12,7 +12,7 @@
   },
   "app": {
     "exitTitle": "Вийти з застосунку?",
-    "exitBody": "Незакінчене ворожіння збережеться в чернетці.",
+    "exitBody": "Незакінчені ворожіння збережуться в чернетках.",
     "exitYes": "Вийти",
     "exitMenu": "Вийти з застосунку"
   },
@@ -71,6 +71,13 @@
     "addPartner": "Додати партнера",
     "continueFortune": "Продовжити ворожіння: {{name}}",
     "continueFortuneLead": "Продовжити ворожіння",
+    "activeFortunes": "Незакінчені ворожіння",
+    "activeFortunesShowMore": "Показати ще незакінчені",
+    "activeFortunesShowLess": "Згорнути",
+    "activeFortunesVisibleCount": "Показано {{shown}} з {{total}}",
+    "discardFortune": "Видалити ворожіння",
+    "discardFortuneTitle": "Видалити це ворожіння?",
+    "discardFortuneBody": "Прогрес цього незакінченого ворожіння буде стерто.",
     "startForPerson": "Почати ворожіння",
     "repeatFortune": "Повторити ворожіння для цієї людини",
     "emptyHistoryTitle": "Поки немає відповідей",
@@ -102,7 +109,12 @@
     "fortuneDateHint": "Формат ДД.ММ.РРРР або значок календаря праворуч. Сьогодні або майбутній день, не далі 50 років.",
     "savePartner": "Зберегти дані партнера",
     "savePartnerHint": "Для наступних ворожінь",
-    "start": "Почати"
+    "start": "Почати",
+    "unfinishedTitle": "Незакінчене ворожіння",
+    "unfinishedBody": "У вас уже є незакінчене ворожіння на {{name}}, дата {{date}}. Продовжити його чи почати нове?",
+    "unfinishedBodyHidden": "У вас уже є незакінчене ворожіння на {{date}}. Продовжити його чи почати нове?",
+    "unfinishedContinue": "Продовжити ворожіння",
+    "unfinishedStartNew": "Почати нове ворожіння"
   },
   "updates": {
     "installReadyTitle": "Оновлення готово",
@@ -110,7 +122,7 @@
     "installNow": "Встановити",
     "later": "Пізніше",
     "whatsNewTitle": "Що нового",
-    "whatsNewBody": "Календар для дати ворожіння та перевірка оновлень Google Play у самому додатку.",
+    "whatsNewBody": "Поле можна наближати одним пальцем: тап, потім свайп вниз ближче або вгору далі. Щипок двома пальцями теж працює.",
     "whatsNewOk": "Зрозуміло"
   },
   "personEditor": {

@@ -49,7 +49,14 @@ import { ageYearsWord } from '../i18n/ageYears';
 import { formatStoredDate } from '../utils/deviceDateTime';
 import { AppStackParamList } from '../navigation/types';
 import { useRedirectNotFoundWhen } from '../navigation/useRedirectNotFound';
-import { clearGameDraft, loadGameDraft, peekGameDraft, saveGameDraft } from '../storage/gameDraft';
+import {
+  clearGameDraft,
+  GameDraft,
+  loadGameDraft,
+  peekGameDrafts,
+  sameGameDraft,
+  saveGameDraft,
+} from '../storage/gameDraft';
 import { createId } from '../storage/store';
 import { colors, fontFamilies, museUsesRomanceFont, radii, spacing } from '../theme';
 import { HoverPress, isHovered } from '../theme/press';
@@ -68,18 +75,12 @@ function asStringLines(value: unknown, fallback: string[]): string[] {
 }
 
 function draftMatches(
-  draft: Awaited<ReturnType<typeof loadGameDraft>>,
+  draft: GameDraft | null | undefined,
   name: string,
   age: number,
   birthDate: string,
 ) {
-  return Boolean(
-    draft &&
-      draft.name === name &&
-      draft.age === age &&
-      draft.birthDate === birthDate &&
-      draft.cells.length > 0,
-  );
+  return Boolean(draft && sameGameDraft(draft, { name, age, birthDate }) && draft.cells.length > 0);
 }
 
 export default function GameScreen({ navigation, route }: Props) {
@@ -104,8 +105,12 @@ export default function GameScreen({ navigation, route }: Props) {
     if (!valid) {
       return null;
     }
-    const cached = peekGameDraft();
-    return cached && draftMatches(cached, name, age, birthDate) ? cached : null;
+    const cached = peekGameDrafts();
+    if (!cached) {
+      return null;
+    }
+    const draft = cached.find((item) => draftMatches(item, name, age, birthDate));
+    return draft ?? null;
   }, [age, birthDate, name, valid]);
   const game = useFortuneGame(
     initialDraft
@@ -240,7 +245,7 @@ export default function GameScreen({ navigation, route }: Props) {
     }
     started.current = true;
     (async () => {
-      const draft = await loadGameDraft();
+      const draft = await loadGameDraft({ name, age, birthDate });
       if (draftMatches(draft, name, age, birthDate) && draft) {
         game.restore({
           name: draft.name,
@@ -291,7 +296,7 @@ export default function GameScreen({ navigation, route }: Props) {
       fortuneDate: birthDate,
       readingId,
     });
-    void enqueueDraft(() => clearGameDraft());
+    void enqueueDraft(() => clearGameDraft({ name, age, birthDate }));
   }, [age, birthDate, enqueueDraft, game.complete, game.remainingCount, name, navigation, readingId, valid]);
 
   const requestLeave = useCallback(() => {
@@ -637,7 +642,7 @@ export default function GameScreen({ navigation, route }: Props) {
                       hidden
                       starSize={12}
                       starColor={colors.primaryDark}
-                      maxVisibleStars={10}
+                      style={styles.metaMasked}
                     />
                   ) : (
                     <Text style={styles.metaText} numberOfLines={1} ellipsizeMode="tail">
@@ -834,7 +839,7 @@ export default function GameScreen({ navigation, route }: Props) {
         onCancel={() => setResetOpen(false)}
         onConfirm={() => {
           setResetOpen(false);
-          void enqueueDraft(() => clearGameDraft());
+          void enqueueDraft(() => clearGameDraft({ name, age, birthDate }));
           applyWarmthGrants(readingWarmth);
           game.start({ name, age, birthDate: new Date(birthDate) });
         }}
@@ -931,6 +936,9 @@ const styles = StyleSheet.create({
     minWidth: 0,
     overflow: 'hidden',
     justifyContent: 'center',
+  },
+  metaMasked: {
+    width: '100%',
   },
   metaText: {
     fontSize: 15,

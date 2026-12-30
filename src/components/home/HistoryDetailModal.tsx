@@ -35,7 +35,12 @@ export function HistoryDetailModal({ record, hideNames, onClose }: Props) {
             <Text style={styles.hearts}>♥ · ♥ · ♥</Text>
             <View style={styles.nameRow}>
               {hideNames ? (
-                <MaskedName name={record.personName} size={22} color={colors.primaryDark} />
+                <MaskedName
+                  name={record.personName}
+                  size={22}
+                  color={colors.primaryDark}
+                  style={styles.maskedName}
+                />
               ) : (
                 <Text style={styles.name}>{record.personName.trim()}</Text>
               )}
@@ -102,6 +107,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     flexWrap: 'wrap',
     gap: 8,
+    width: '100%',
+    maxWidth: '100%',
+  },
+  maskedName: {
+    flex: 1,
+    width: undefined,
+    minWidth: 0,
   },
   name: {
     ...typography.title,
