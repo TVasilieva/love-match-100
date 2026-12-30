@@ -20,6 +20,13 @@ describe('reduceMeaningCount', () => {
   });
 });
 
+describe('canCross linear neighbors', () => {
+  it('does not pair first and last live cells when other live cells sit between', () => {
+    const board = buildBoard([6, 1, 2, 3, 4, 5, 7, 8, 9, 1, 2, 4], 2, 1);
+    expect(canCross(board, board[0], board[board.length - 1])).toBe(false);
+  });
+});
+
 describe('findMatches', () => {
   it('matches exhaustive canCross pairs across row widths and crossed gaps', () => {
     const digits = buildFortuneDigits(new Date(2027, 8, 3));

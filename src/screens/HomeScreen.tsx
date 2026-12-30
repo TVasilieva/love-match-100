@@ -243,8 +243,9 @@ export default function HomeScreen({ navigation }: Props) {
                     name={person.name}
                     hidden={hideNames}
                     textStyle={styles.personName}
-                    starSize={16}
+                    starSize={14}
                     starColor={colors.text}
+                    maxVisibleStars={12}
                   />
                   <Text style={styles.personAge}>
                     {person.age} {ageYearsWord(person.age, i18n.language, t('home.years'))}
@@ -684,7 +685,7 @@ const styles = StyleSheet.create({
     borderLeftColor: colors.primarySoft,
   },
   historyHover: {
-    backgroundColor: colors.surfaceSoft,
+    backgroundColor: colors.goldSoft,
   },
   historyPerson: {
     fontSize: 16,

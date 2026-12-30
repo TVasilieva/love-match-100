@@ -342,26 +342,25 @@ export function useFortuneGame(initial?: InitialRestore) {
     const selected = current.find((cell) => cell.selected && !cell.crossed);
     if (selected) {
       const partnerIds = partnerIdsFor(current, selected.id);
-      if (partnerIds.length === 0) {
+      if (partnerIds.length > 0) {
+        const partnerSet = new Set(partnerIds);
         commitCells(
-          current.map((cell) => (cell.hinted ? { ...cell, hinted: false } : cell)),
+          current.map((cell) => {
+            const nextHinted = partnerSet.has(cell.id);
+            const nextSelected = cell.id === selected.id;
+            if (cell.hinted === nextHinted && cell.selected === nextSelected) {
+              return cell;
+            }
+            return { ...cell, hinted: nextHinted, selected: nextSelected };
+          }),
         );
-        return 'no-partner';
+        return 'shown';
       }
-      const partnerSet = new Set(partnerIds);
-      commitCells(
-        current.map((cell) => {
-          const nextHinted = partnerSet.has(cell.id);
-          const nextSelected = cell.id === selected.id;
-          if (cell.hinted === nextHinted && cell.selected === nextSelected) {
-            return cell;
-          }
-          return { ...cell, hinted: nextHinted, selected: nextSelected };
-        }),
-      );
-      return 'shown';
     }
-    const available = findMatches(current);
+    const cleared = current.map((cell) =>
+      cell.selected || cell.hinted ? { ...cell, selected: false, hinted: false } : cell,
+    );
+    const available = findMatches(cleared);
     if (available.length === 0) {
       setNoMoves(true);
       return 'no-moves';
@@ -370,7 +369,7 @@ export function useFortuneGame(initial?: InitialRestore) {
     hintStep.current += 1;
     const [a, b] = pair;
     commitCells(
-      current.map((cell) => {
+      cleared.map((cell) => {
         const nextHinted = cell.id === a.id || cell.id === b.id;
         if (cell.hinted === nextHinted && !cell.selected) {
           return cell;
