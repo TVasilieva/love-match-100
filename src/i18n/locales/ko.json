@@ -117,13 +117,13 @@
     "unfinishedStartNew": "새 점 시작"
   },
   "updates": {
+    "availableTitle": "업데이트 있음",
+    "availableBody": "Google Play에 새 버전이 있습니다. 받는 동안에도 앱을 쓸 수 있어요.",
+    "updateNow": "업데이트",
     "installReadyTitle": "업데이트 준비 완료",
     "installReadyBody": "Google Play에서 새 버전을 받았습니다. 지금 설치할까요?",
     "installNow": "설치",
-    "later": "나중에",
-    "whatsNewTitle": "새 소식",
-    "whatsNewBody": "판을 한 손가락으로도 확대할 수 있어요. 탭한 뒤 아래로 밀면 확대, 위로 밀면 축소됩니다. 두 손가락 집기도 그대로 됩니다.",
-    "whatsNewOk": "확인"
+    "later": "나중에"
   },
   "personEditor": {
     "new": "새 상대",

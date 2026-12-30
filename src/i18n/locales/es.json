@@ -117,13 +117,13 @@
     "unfinishedStartNew": "Empezar una lectura nueva"
   },
   "updates": {
+    "availableTitle": "Actualización disponible",
+    "availableBody": "Hay una versión nueva en Google Play. Puedes seguir usando la app mientras se descarga.",
+    "updateNow": "Actualizar",
     "installReadyTitle": "Actualización lista",
     "installReadyBody": "Hay una versión nueva de Google Play. ¿Instalar ahora?",
     "installNow": "Instalar",
-    "later": "Más tarde",
-    "whatsNewTitle": "Novedades",
-    "whatsNewBody": "Puedes acercar el tablero con un dedo: toca y luego desliza abajo para acercar o arriba para alejar. El pellizco sigue funcionando.",
-    "whatsNewOk": "Entendido"
+    "later": "Más tarde"
   },
   "personEditor": {
     "new": "Nueva pareja",

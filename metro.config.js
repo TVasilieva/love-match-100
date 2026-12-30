@@ -4,7 +4,9 @@ const { getDefaultConfig } = require('expo/metro-config');
 const config = getDefaultConfig(__dirname);
 
 const updatesStub = path.resolve(__dirname, 'src/updates/expoInAppUpdates.stub.ts');
-const useNativePlayUpdates = process.env.EXPO_UPDATES_NATIVE === '1';
+// Expo Go / `expo start`: stub (no native Play module). Release bundles: real package.
+const useNativePlayUpdates =
+  process.env.EXPO_UPDATES_NATIVE === '1' || process.env.NODE_ENV === 'production';
 
 const defaultResolveRequest = config.resolver.resolveRequest;
 

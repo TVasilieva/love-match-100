@@ -117,13 +117,13 @@
     "unfinishedStartNew": "Start a new reading"
   },
   "updates": {
+    "availableTitle": "Update available",
+    "availableBody": "A new version is on Google Play. You can keep using the app while it downloads.",
+    "updateNow": "Update",
     "installReadyTitle": "Update ready",
     "installReadyBody": "A new version downloaded from Google Play. Install now?",
     "installNow": "Install",
-    "later": "Later",
-    "whatsNewTitle": "What's new",
-    "whatsNewBody": "Zoom the board with one finger: tap, then swipe down to zoom in or up to zoom out. Pinch still works too.",
-    "whatsNewOk": "Got it"
+    "later": "Later"
   },
   "personEditor": {
     "new": "New partner",
