@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Animated as RNAnimated,
   Easing,
+  GestureResponderEvent,
   Platform,
   Pressable,
   StyleSheet,
@@ -32,6 +33,13 @@ const MIN_OPEN_CELL_PX = 40;
 /** Bounded pinch-zoom range: user-triggered only (never on scroll/tap). */
 const MIN_ZOOM_SCALE = 0.6;
 const MAX_ZOOM_SCALE = 1.45;
+/** Google Maps one-finger zoom: tap, then tap-and-hold, then vertical drag. */
+const QUICK_ZOOM_DOUBLE_TAP_MS = 320;
+const QUICK_ZOOM_MAX_TAP_DIST = 36;
+const QUICK_ZOOM_TAP_MAX_MS = 280;
+const QUICK_ZOOM_ACTIVATE_DIST = 8;
+/** exp(translationY * k): drag down zooms in, drag up zooms out, reverse stays smooth. */
+const QUICK_ZOOM_EXP_SENSITIVITY = 0.0024;
 
 /** Scale so the scaled board plus BOARD_PAD fits inside the viewport (worklet-safe twin below). */
 function viewportFitScale(
@@ -72,6 +80,24 @@ function axisOverflow(viewSize: number, scaledContentSize: number) {
 function axisFits(viewSize: number, scaledContentSize: number) {
   'worklet';
   return axisOverflow(viewSize, scaledContentSize) <= 0;
+}
+
+function isQuickZoomSecondTap(
+  now: number,
+  x: number,
+  y: number,
+  lastAt: number,
+  lastX: number,
+  lastY: number,
+) {
+  'worklet';
+  if (lastAt <= 0) {
+    return false;
+  }
+  if (now - lastAt > QUICK_ZOOM_DOUBLE_TAP_MS) {
+    return false;
+  }
+  return Math.hypot(x - lastX, y - lastY) <= QUICK_ZOOM_MAX_TAP_DIST;
 }
 const SCROLL_TRACK_INSET = 12;
 const EMPTY_IDS: string[] = [];
@@ -266,8 +292,35 @@ export function DigitBoard({
   const interactiveRef = useRef(interactive);
   interactiveRef.current = interactive;
   const lastTapRef = useRef({ id: '', at: 0 });
+  const tapBackupRef = useRef({ at: 0, x: 0, y: 0, moved: false });
+  const blockCellPressRef = useRef(false);
+  const unlockPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lockCellPress = useCallback(() => {
+    if (unlockPressTimer.current) {
+      clearTimeout(unlockPressTimer.current);
+      unlockPressTimer.current = null;
+    }
+    blockCellPressRef.current = true;
+  }, []);
+  const unlockCellPressSoon = useCallback(() => {
+    if (unlockPressTimer.current) {
+      clearTimeout(unlockPressTimer.current);
+    }
+    unlockPressTimer.current = setTimeout(() => {
+      blockCellPressRef.current = false;
+      unlockPressTimer.current = null;
+    }, 140);
+  }, []);
+  useEffect(
+    () => () => {
+      if (unlockPressTimer.current) {
+        clearTimeout(unlockPressTimer.current);
+      }
+    },
+    [],
+  );
   const pressCell = useCallback((id?: string) => {
-    if (!id || !interactiveRef.current) {
+    if (blockCellPressRef.current || !id || !interactiveRef.current) {
       return;
     }
     const now = Date.now();
@@ -327,6 +380,20 @@ export function DigitBoard({
   const ty = useSharedValue(BOARD_PAD);
   const savedTx = useSharedValue(BOARD_PAD);
   const savedTy = useSharedValue(BOARD_PAD);
+  const lastTapUpAt = useSharedValue(0);
+  const lastTapUpX = useSharedValue(0);
+  const lastTapUpY = useSharedValue(0);
+  const tapDownAt = useSharedValue(0);
+  const tapDownX = useSharedValue(0);
+  const tapDownY = useSharedValue(0);
+  const tapMoved = useSharedValue(false);
+  const quickZoomPending = useSharedValue(false);
+  const quickZoomActive = useSharedValue(false);
+  const quickZoomStartScale = useSharedValue(1);
+  const quickZoomStartTx = useSharedValue(BOARD_PAD);
+  const quickZoomStartTy = useSharedValue(BOARD_PAD);
+  const quickZoomFocalX = useSharedValue(0);
+  const quickZoomFocalY = useSharedValue(0);
   const minScaleSv = useSharedValue(MIN_ZOOM_SCALE);
   const maxScaleSv = useSharedValue(MAX_ZOOM_SCALE);
   const viewWSv = useSharedValue(0);
@@ -691,6 +758,9 @@ export function DigitBoard({
       .enabled(canPanZoom)
       .onBegin(() => {
         runOnJS(hideCoach)();
+        quickZoomPending.value = false;
+        quickZoomActive.value = false;
+        lastTapUpAt.value = 0;
         savedScale.value = scale.value;
         savedTx.value = tx.value;
         savedTy.value = ty.value;
@@ -734,21 +804,183 @@ export function DigitBoard({
         savedTx.value = placed.x;
         savedTy.value = placed.y;
       });
+    const quickZoomPan = Gesture.Pan()
+      .enabled(canPanZoom)
+      .maxPointers(1)
+      .manualActivation(true)
+      .onTouchesDown((event, stateManager) => {
+        const touch = event.allTouches[0];
+        if (!touch || event.numberOfTouches !== 1) {
+          quickZoomPending.value = false;
+          stateManager.fail();
+          return;
+        }
+        if (
+          !isQuickZoomSecondTap(
+            Date.now(),
+            touch.absoluteX,
+            touch.absoluteY,
+            lastTapUpAt.value,
+            lastTapUpX.value,
+            lastTapUpY.value,
+          )
+        ) {
+          quickZoomPending.value = false;
+          stateManager.fail();
+          return;
+        }
+        // Second tap is down: hold zoom until a short drag, so a plain re-tap still picks the digit.
+        quickZoomPending.value = true;
+        quickZoomActive.value = false;
+        lastTapUpAt.value = 0;
+        quickZoomStartScale.value = scale.value || 1;
+        quickZoomStartTx.value = tx.value;
+        quickZoomStartTy.value = ty.value;
+        quickZoomFocalX.value = touch.x;
+        quickZoomFocalY.value = touch.y;
+      })
+      .onTouchesMove((event, stateManager) => {
+        if (!quickZoomPending.value || quickZoomActive.value) {
+          return;
+        }
+        const touch = event.allTouches[0];
+        if (!touch) {
+          return;
+        }
+        const dist = Math.hypot(
+          touch.x - quickZoomFocalX.value,
+          touch.y - quickZoomFocalY.value,
+        );
+        if (dist >= QUICK_ZOOM_ACTIVATE_DIST) {
+          stateManager.activate();
+        }
+      })
+      .onTouchesUp((event, stateManager) => {
+        if (quickZoomActive.value) {
+          return;
+        }
+        if (quickZoomPending.value && event.numberOfTouches === 0) {
+          quickZoomPending.value = false;
+          stateManager.fail();
+        }
+      })
+      .onStart(() => {
+        quickZoomActive.value = true;
+        runOnJS(lockCellPress)();
+        runOnJS(hideCoach)();
+      })
+      .onUpdate((event) => {
+        if (!quickZoomActive.value) {
+          return;
+        }
+        const startS = quickZoomStartScale.value || 1;
+        const next = Math.min(
+          maxScaleSv.value,
+          Math.max(
+            minScaleSv.value,
+            startS * Math.exp(event.translationY * QUICK_ZOOM_EXP_SENSITIVITY),
+          ),
+        );
+        const fx = quickZoomFocalX.value;
+        const fy = quickZoomFocalY.value;
+        const px = contentPoint(fx, quickZoomStartTx.value, startS, contentWSv.value);
+        const py = contentPoint(fy, quickZoomStartTy.value, startS, contentHSv.value);
+        const nx = translateForPoint(fx, px, next, contentWSv.value);
+        const ny = translateForPoint(fy, py, next, contentHSv.value);
+        const placed = clampBoard(
+          nx,
+          ny,
+          next,
+          contentWSv.value,
+          contentHSv.value,
+          viewWSv.value,
+          viewHSv.value,
+        );
+        scale.value = next;
+        tx.value = placed.x;
+        ty.value = placed.y;
+      })
+      .onFinalize(() => {
+        const wasActive = quickZoomActive.value;
+        quickZoomPending.value = false;
+        quickZoomActive.value = false;
+        if (!wasActive) {
+          return;
+        }
+        const placed = clampBoard(
+          tx.value,
+          ty.value,
+          scale.value,
+          contentWSv.value,
+          contentHSv.value,
+          viewWSv.value,
+          viewHSv.value,
+        );
+        tx.value = placed.x;
+        ty.value = placed.y;
+        savedScale.value = scale.value;
+        savedTx.value = placed.x;
+        savedTy.value = placed.y;
+        runOnJS(unlockCellPressSoon)();
+      });
     const pan = Gesture.Pan()
       .enabled(canPanZoom)
       // Scroll starts only after a clear drag, so a tap with a little finger slip still picks the digit.
       .activeOffsetX([-14, 14])
       .activeOffsetY([-14, 14])
       .maxPointers(1)
+      .onTouchesDown((event) => {
+        const touch = event.allTouches[0];
+        if (!touch || event.numberOfTouches !== 1) {
+          tapMoved.value = true;
+          return;
+        }
+        tapDownAt.value = Date.now();
+        tapDownX.value = touch.x;
+        tapDownY.value = touch.y;
+        tapMoved.value = false;
+      })
+      .onTouchesMove((event) => {
+        const touch = event.allTouches[0];
+        if (!touch || tapMoved.value) {
+          return;
+        }
+        if (Math.hypot(touch.x - tapDownX.value, touch.y - tapDownY.value) > 12) {
+          tapMoved.value = true;
+        }
+      })
+      .onTouchesUp((event) => {
+        if (quickZoomActive.value || tapMoved.value) {
+          return;
+        }
+        if (event.numberOfTouches > 0) {
+          return;
+        }
+        const touch = event.changedTouches[0];
+        if (!touch) {
+          return;
+        }
+        const now = Date.now();
+        if (now - tapDownAt.value > QUICK_ZOOM_TAP_MAX_MS) {
+          return;
+        }
+        lastTapUpAt.value = now;
+        lastTapUpX.value = touch.absoluteX;
+        lastTapUpY.value = touch.absoluteY;
+      })
       .onBegin(() => {
         savedTx.value = tx.value;
         savedTy.value = ty.value;
       })
       .onStart(() => {
+        if (quickZoomPending.value || quickZoomActive.value) {
+          return;
+        }
+        lastTapUpAt.value = 0;
         runOnJS(hideCoach)();
       })
       .onUpdate((event) => {
-        if (event.numberOfPointers > 1) {
+        if (event.numberOfPointers > 1 || quickZoomPending.value || quickZoomActive.value) {
           return;
         }
         const sw = contentWSv.value * scale.value;
@@ -784,20 +1016,37 @@ export function DigitBoard({
         savedTx.value = placed.x;
         savedTy.value = placed.y;
       });
-    return Gesture.Simultaneous(pinch, pan);
+    // Simultaneous so the scroll pan still sees tap-up events and can arm the next quick zoom.
+    return Gesture.Simultaneous(pinch, quickZoomPan, pan);
   }, [
     canPanZoom,
     contentHSv,
     contentWSv,
     hideCoach,
+    lastTapUpAt,
+    lastTapUpX,
+    lastTapUpY,
+    lockCellPress,
     maxScaleSv,
     minScaleSv,
+    quickZoomActive,
+    quickZoomFocalX,
+    quickZoomFocalY,
+    quickZoomPending,
+    quickZoomStartScale,
+    quickZoomStartTx,
+    quickZoomStartTy,
     savedScale,
     savedTx,
     savedTy,
     scale,
+    tapDownAt,
+    tapDownX,
+    tapDownY,
+    tapMoved,
     tx,
     ty,
+    unlockCellPressSoon,
     viewHSv,
     viewWSv,
   ]);
@@ -955,6 +1204,45 @@ export function DigitBoard({
 
   const fitted = contentH > 0 && viewport.h > 0;
 
+  const onBoardTouchStartCapture = useCallback(
+    (event: GestureResponderEvent) => {
+      if (!canPanZoom) {
+        return;
+      }
+      tapBackupRef.current = {
+        at: Date.now(),
+        x: event.nativeEvent.pageX,
+        y: event.nativeEvent.pageY,
+        moved: false,
+      };
+    },
+    [canPanZoom],
+  );
+  const onBoardTouchMoveCapture = useCallback((event: GestureResponderEvent) => {
+    const tap = tapBackupRef.current;
+    if (tap.moved) {
+      return;
+    }
+    if (Math.hypot(event.nativeEvent.pageX - tap.x, event.nativeEvent.pageY - tap.y) > 12) {
+      tap.moved = true;
+    }
+  }, []);
+  const onBoardTouchEndCapture = useCallback(
+    (event: GestureResponderEvent) => {
+      if (!canPanZoom || tapBackupRef.current.moved || blockCellPressRef.current) {
+        return;
+      }
+      const now = Date.now();
+      if (now - tapBackupRef.current.at > QUICK_ZOOM_TAP_MAX_MS) {
+        return;
+      }
+      lastTapUpAt.value = now;
+      lastTapUpX.value = event.nativeEvent.pageX;
+      lastTapUpY.value = event.nativeEvent.pageY;
+    },
+    [canPanZoom, lastTapUpAt, lastTapUpX, lastTapUpY],
+  );
+
   return (
     <View
       ref={bindWheel}
@@ -966,7 +1254,12 @@ export function DigitBoard({
       }}
     >
       <GestureDetector gesture={gesture}>
-        <Animated.View style={styles.gestureFill}>
+        <Animated.View
+          style={styles.gestureFill}
+          onTouchStartCapture={onBoardTouchStartCapture}
+          onTouchMoveCapture={onBoardTouchMoveCapture}
+          onTouchEndCapture={onBoardTouchEndCapture}
+        >
           <Animated.View
             style={[
               styles.boardOrigin,
