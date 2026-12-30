@@ -630,19 +630,21 @@ export default function GameScreen({ navigation, route }: Props) {
                 <IconBack size={22} color={colors.primaryDark} />
               </Pressable>
               <View style={styles.metaCloud}>
-                {privacy.hidePartnerName ? (
-                  <PartnerName
-                    name={name}
-                    hidden
-                    starSize={14}
-                    starColor={colors.primaryDark}
-                    style={styles.metaStars}
-                  />
-                ) : (
-                  <Text style={styles.metaText} numberOfLines={1}>
-                    {displayName}
-                  </Text>
-                )}
+                <View style={styles.metaNameSlot}>
+                  {privacy.hidePartnerName ? (
+                    <PartnerName
+                      name={name}
+                      hidden
+                      starSize={12}
+                      starColor={colors.primaryDark}
+                      maxVisibleStars={10}
+                    />
+                  ) : (
+                    <Text style={styles.metaText} numberOfLines={1} ellipsizeMode="tail">
+                      {displayName}
+                    </Text>
+                  )}
+                </View>
                 <View style={styles.metaTrail}>
                   <CoinBalancePill
                     size="sm"
@@ -924,22 +926,21 @@ const styles = StyleSheet.create({
     gap: 6,
     minWidth: 0,
   },
+  metaNameSlot: {
+    flex: 1,
+    minWidth: 0,
+    overflow: 'hidden',
+    justifyContent: 'center',
+  },
   metaText: {
     fontSize: 15,
     fontWeight: '700',
     color: colors.primaryDark,
-    flex: 1,
-    minWidth: 0,
-  },
-  metaStars: {
-    flex: 1,
-    minWidth: 0,
   },
   metaTrail: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    marginLeft: 'auto',
     flexShrink: 0,
   },
   coinChip: {

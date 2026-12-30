@@ -43,10 +43,7 @@ function isLinearNeighbor(cells: DigitCell[], first: DigitCell, second: DigitCel
   }
   const lo = Math.min(i, j);
   const hi = Math.max(i, j);
-  if (hi === lo + 1) {
-    return true;
-  }
-  return lo === 0 && hi === live.length - 1 && live.length >= 2;
+  return hi === lo + 1;
 }
 
 function isVerticalNeighbor(cells: DigitCell[], first: DigitCell, second: DigitCell): boolean {
@@ -98,9 +95,6 @@ export function findMatches(cells: DigitCell[]): Array<[DigitCell, DigitCell]> {
 
   for (let i = 0; i < live.length - 1; i += 1) {
     record(live[i], live[i + 1]);
-  }
-  if (live.length >= 2) {
-    record(live[0], live[live.length - 1]);
   }
 
   // Only consecutive live cells in a column can be vertical neighbors.
