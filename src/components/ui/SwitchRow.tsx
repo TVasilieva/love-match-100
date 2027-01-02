@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet, Switch, Text, View } from 'react-native';
+import { StyleProp, StyleSheet, Switch, Text, View, ViewStyle } from 'react-native';
 import { useMusicActions } from '../../context/MusicContext';
 import { colors, spacing, typography } from '../../theme';
 
@@ -8,18 +8,23 @@ type Props = {
   hint?: string;
   value: boolean;
   onValueChange: (value: boolean) => void;
+  /** Tighter vertical spacing for toolbars and compact modals */
+  dense?: boolean;
+  style?: StyleProp<ViewStyle>;
 };
 
 const OFF_TRACK = '#D4C8D0';
 const OFF_THUMB = '#FFFFFF';
 
-export function SwitchRow({ label, hint, value, onValueChange }: Props) {
+export function SwitchRow({ label, hint, value, onValueChange, dense = false, style }: Props) {
   const { playKeyClick } = useMusicActions();
 
   return (
-    <View style={styles.wrap}>
+    <View style={[styles.wrap, dense && styles.wrapDense, style]}>
       <View style={styles.row}>
-        <Text style={styles.label}>{label}</Text>
+        <Text style={[styles.label, dense && styles.labelDense]} numberOfLines={dense ? 1 : undefined}>
+          {label}
+        </Text>
         <Switch
           value={value}
           onValueChange={(next) => {
@@ -44,6 +49,11 @@ const styles = StyleSheet.create({
     width: '100%',
     gap: 6,
   },
+  wrapDense: {
+    marginBottom: 0,
+    paddingVertical: 0,
+    gap: 2,
+  },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -58,6 +68,10 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     minWidth: 0,
     paddingRight: spacing.sm,
+  },
+  labelDense: {
+    fontSize: 13,
+    lineHeight: 17,
   },
   hint: {
     ...typography.subtitle,

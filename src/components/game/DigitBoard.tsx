@@ -156,6 +156,8 @@ type Props = {
   onCoachScrollDone?: () => void;
   /** Tutorial: shrink the whole board into the viewport (top-left), no wide overflow. */
   fitViewport?: boolean;
+  /** Keep a small board at the top-left instead of centering it in a wide pane. */
+  pinTopLeft?: boolean;
   onPress: (id: string) => void;
 };
 
@@ -205,6 +207,7 @@ function clampBoard(
   contentH: number,
   viewW: number,
   viewH: number,
+  pinTopLeft = false,
 ) {
   'worklet';
   const ox = centerInset(contentW, scale);
@@ -213,7 +216,7 @@ function clampBoard(
   const sh = contentH * scale;
   let visualX = nx + ox;
   let visualY = ny + oy;
-  visualX = clampAxis(visualX, viewW, sw, 'center');
+  visualX = clampAxis(visualX, viewW, sw, pinTopLeft ? 'top' : 'center');
   visualY = clampAxis(visualY, viewH, sh, 'top');
   return { x: visualX - ox, y: visualY - oy };
 }
@@ -302,6 +305,7 @@ export function DigitBoard({
   coachMode,
   onCoachScrollDone,
   fitViewport = false,
+  pinTopLeft = false,
   onPress,
 }: Props) {
   const { t } = useTranslation();
@@ -418,6 +422,7 @@ export function DigitBoard({
   const quickZoomFocalY = useSharedValue(0);
   const minScaleSv = useSharedValue(MIN_ZOOM_SCALE);
   const maxScaleSv = useSharedValue(MAX_ZOOM_SCALE);
+  const pinTopLeftSv = useSharedValue(pinTopLeft ? 1 : 0);
   const viewWSv = useSharedValue(0);
   const viewHSv = useSharedValue(0);
   const contentWSv = useSharedValue(boardWidth);
@@ -441,7 +446,19 @@ export function DigitBoard({
     viewHSv.value = viewport.h;
     contentWSv.value = contentW;
     contentHSv.value = contentH;
-  }, [contentH, contentW, contentHSv, contentWSv, viewHSv, viewWSv, viewport.h, viewport.w]);
+    pinTopLeftSv.value = pinTopLeft ? 1 : 0;
+  }, [
+    contentH,
+    contentW,
+    contentHSv,
+    contentWSv,
+    pinTopLeft,
+    pinTopLeftSv,
+    viewHSv,
+    viewWSv,
+    viewport.h,
+    viewport.w,
+  ]);
 
   const effectiveCoachMode: 'scroll' | 'zoom' | 'both' | null =
     coachMode ?? (coachScroll ? 'both' : null);
@@ -503,6 +520,7 @@ export function DigitBoard({
         contentH,
         viewport.w,
         viewport.h,
+        pinTopLeft,
       );
       tx.value = placed.x;
       ty.value = placed.y;
@@ -541,6 +559,7 @@ export function DigitBoard({
       contentH,
       viewport.w,
       viewport.h,
+      pinTopLeft,
     );
     tx.value = placed.x;
     ty.value = placed.y;
@@ -561,6 +580,7 @@ export function DigitBoard({
     contentW,
     effectiveCoachMode,
     fitViewport,
+    pinTopLeft,
     maxScaleSv,
     minScaleSv,
     savedScale,
@@ -597,6 +617,7 @@ export function DigitBoard({
           contentH,
           viewport.w,
           viewport.h,
+          pinTopLeft,
         );
         scale.value = withTiming(outScale, { duration: 540 });
         tx.value = withTiming(outPlaced.x, { duration: 540 });
@@ -613,6 +634,7 @@ export function DigitBoard({
           contentH,
           viewport.w,
           viewport.h,
+          pinTopLeft,
         );
         scale.value = withTiming(inScale, { duration: 540 });
         tx.value = withTiming(inPlaced.x, { duration: 540 });
@@ -677,6 +699,7 @@ export function DigitBoard({
     contentH,
     contentW,
     effectiveCoachMode,
+    pinTopLeft,
     onCoachScrollDone,
     savedScale,
     savedTx,
@@ -727,7 +750,16 @@ export function DigitBoard({
     const nextScale = framed.scale;
     let nextTx = translateForPoint(viewport.w / 2, framed.centerX, nextScale, contentW);
     let nextTy = translateForPoint(viewport.h / 2, framed.centerY, nextScale, contentH);
-    const placed = clampBoard(nextTx, nextTy, nextScale, contentW, contentH, viewport.w, viewport.h);
+    const placed = clampBoard(
+      nextTx,
+      nextTy,
+      nextScale,
+      contentW,
+      contentH,
+      viewport.w,
+      viewport.h,
+      pinTopLeft,
+    );
     nextTx = placed.x;
     nextTy = placed.y;
     const timing = { duration: 280 };
@@ -760,6 +792,7 @@ export function DigitBoard({
     letterRowHeight,
     maxScaleSv,
     minScaleSv,
+    pinTopLeft,
     rows.length,
     savedScale,
     scale,
@@ -788,6 +821,7 @@ export function DigitBoard({
         contentHSv.value,
         viewWSv.value,
         viewHSv.value,
+        pinTopLeftSv.value === 1,
       );
       scale.value = nextScale;
       tx.value = placed.x;
@@ -796,7 +830,7 @@ export function DigitBoard({
       savedTx.value = placed.x;
       savedTy.value = placed.y;
     },
-    [contentHSv, contentWSv, savedScale, savedTx, savedTy, scale, tx, ty, viewHSv, viewWSv],
+    [contentHSv, contentWSv, pinTopLeftSv, savedScale, savedTx, savedTy, scale, tx, ty, viewHSv, viewWSv],
   );
 
   const gesture = useMemo(() => {
@@ -829,6 +863,7 @@ export function DigitBoard({
           contentHSv.value,
           viewWSv.value,
           viewHSv.value,
+          pinTopLeftSv.value === 1,
         );
         scale.value = next;
         tx.value = placed.x;
@@ -843,6 +878,7 @@ export function DigitBoard({
           contentHSv.value,
           viewWSv.value,
           viewHSv.value,
+          pinTopLeftSv.value === 1,
         );
         tx.value = placed.x;
         ty.value = placed.y;
@@ -941,6 +977,7 @@ export function DigitBoard({
           contentHSv.value,
           viewWSv.value,
           viewHSv.value,
+          pinTopLeftSv.value === 1,
         );
         scale.value = next;
         tx.value = placed.x;
@@ -961,6 +998,7 @@ export function DigitBoard({
           contentHSv.value,
           viewWSv.value,
           viewHSv.value,
+          pinTopLeftSv.value === 1,
         );
         tx.value = placed.x;
         ty.value = placed.y;
@@ -1043,6 +1081,7 @@ export function DigitBoard({
           contentHSv.value,
           vw,
           vh,
+          pinTopLeftSv.value === 1,
         );
         tx.value = placed.x;
         ty.value = placed.y;
@@ -1056,6 +1095,7 @@ export function DigitBoard({
           contentHSv.value,
           viewWSv.value,
           viewHSv.value,
+          pinTopLeftSv.value === 1,
         );
         tx.value = placed.x;
         ty.value = placed.y;
@@ -1075,6 +1115,7 @@ export function DigitBoard({
     lockCellPress,
     maxScaleSv,
     minScaleSv,
+    pinTopLeftSv,
     quickZoomActive,
     quickZoomFocalX,
     quickZoomFocalY,
@@ -1423,6 +1464,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'flex-end',
     paddingBottom: 22,
+    paddingHorizontal: spacing.sm,
   },
   rightFade: {
     position: 'absolute',
@@ -1470,13 +1512,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     alignItems: 'center',
     gap: 8,
-    maxWidth: 260,
+    maxWidth: 280,
+    width: '100%',
+    alignSelf: 'center',
   },
   coachText: {
     fontSize: 14,
     fontWeight: '700',
     color: colors.primaryDark,
     textAlign: 'center',
+    maxWidth: '100%',
   },
   scrollRow: {
     width: 88,

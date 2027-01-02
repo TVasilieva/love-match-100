@@ -31,6 +31,7 @@ function ScreenBase({ children, scroll = true, underHeader }: BaseProps) {
 
   const body = scroll ? (
     <ScrollView
+      style={styles.fill}
       contentContainerStyle={contentStyle}
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
@@ -97,7 +98,8 @@ const styles = StyleSheet.create({
     maxWidth: 920,
     width: '100%',
     alignSelf: 'center',
-    paddingHorizontal: spacing.xl,
+    minWidth: 0,
+    paddingHorizontal: spacing.md,
     paddingTop: spacing.md,
     paddingBottom: spacing.md,
   },

@@ -31,6 +31,7 @@ import WelcomeScreen from './src/screens/WelcomeScreen';
 import { PlayUpdateCoordinator } from './src/components/updates/PlayUpdateCoordinator';
 import { ErrorBoundary } from './src/components/ui/ErrorBoundary';
 import { HeaderBack } from './src/components/ui/HeaderBack';
+import { LandscapeSafeArea } from './src/components/ui/LandscapeSafeArea';
 import { clearFortuneReminders } from './src/notifications/fortuneReminders';
 import { colors, useAppFonts } from './src/theme';
 
@@ -184,27 +185,29 @@ export default function App() {
   return (
     <GestureHandlerRootView style={styles.fill}>
       <SafeAreaProvider>
-        <ErrorBoundary name="root">
-          <I18nextProvider i18n={i18n}>
-            <EntryProvider>
-              <WalletProvider>
-              <SplashGate i18nReady={i18nReady}>
-                <MatchBubbleProvider>
-                  <PrivacyProvider>
-                    <MusicProvider>
-                      <ErrorBoundary name="app">
-                        <Root />
-                        <ShopHost />
-                        <PlayUpdateCoordinator />
-                      </ErrorBoundary>
-                    </MusicProvider>
-                  </PrivacyProvider>
-                </MatchBubbleProvider>
-              </SplashGate>
-              </WalletProvider>
-            </EntryProvider>
-          </I18nextProvider>
-        </ErrorBoundary>
+        <LandscapeSafeArea>
+          <ErrorBoundary name="root">
+            <I18nextProvider i18n={i18n}>
+              <EntryProvider>
+                <WalletProvider>
+                <SplashGate i18nReady={i18nReady}>
+                  <MatchBubbleProvider>
+                    <PrivacyProvider>
+                      <MusicProvider>
+                        <ErrorBoundary name="app">
+                          <Root />
+                          <ShopHost />
+                          <PlayUpdateCoordinator />
+                        </ErrorBoundary>
+                      </MusicProvider>
+                    </PrivacyProvider>
+                  </MatchBubbleProvider>
+                </SplashGate>
+                </WalletProvider>
+              </EntryProvider>
+            </I18nextProvider>
+          </ErrorBoundary>
+        </LandscapeSafeArea>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );

@@ -485,24 +485,27 @@ export default function GameScreen({ navigation, route }: Props) {
     setEarlyNextOpen(true);
   };
 
-  const toolbar = (
-    <View style={[styles.toolbar, landscape && styles.toolbarLandscape]}>
+  const toolIconStyle = landscape ? styles.iconBtnLandscape : undefined;
+
+  const toolButtons = (
       <View style={[styles.row, landscape && styles.rowLandscape]}>
         <IconButton
           variant="toolbar"
           accessibilityLabel={hasSelection ? t('game.undoSelection') : t('game.undo')}
           onPress={onUndo}
           disabled={!game.canUndo || game.busy}
+          style={toolIconStyle}
         >
-          <IconUndo size={22} color={colors.primaryDark} />
+          <IconUndo size={landscape ? 20 : 22} color={colors.primaryDark} />
         </IconButton>
         <IconButton
           variant="toolbar"
           accessibilityLabel={t('game.redo')}
           onPress={game.redo}
           disabled={!game.canRedo || game.busy}
+          style={toolIconStyle}
         >
-          <IconRedo size={22} color={colors.primaryDark} />
+          <IconRedo size={landscape ? 20 : 22} color={colors.primaryDark} />
         </IconButton>
         <View style={styles.hintWrap}>
           <IconButton
@@ -516,11 +519,12 @@ export default function GameScreen({ navigation, route }: Props) {
               void onHint();
             }}
             disabled={game.busy || hintOnCooldown || movesLocked}
+            style={toolIconStyle}
           >
             {hintOnCooldown ? (
               <Text style={styles.hintCooldownText}>{`0:0${hintSecondsLeft}`}</Text>
             ) : (
-              <IconHint size={22} color={colors.primaryDark} />
+              <IconHint size={landscape ? 20 : 22} color={colors.primaryDark} />
             )}
           </IconButton>
           <View
@@ -557,11 +561,14 @@ export default function GameScreen({ navigation, route }: Props) {
             }
             style={(state: HoverPress) => [
               styles.autoChip,
+              landscape && styles.autoChipLandscape,
               (game.busy || movesLocked || autoStarting) && styles.iconBtnDisabled,
               isHovered(state) && !game.busy && !movesLocked && !autoStarting && styles.iconBtnHover,
             ]}
           >
-            <Text style={styles.autoChipText}>{t('game.autoShort')}</Text>
+            <Text style={[styles.autoChipText, landscape && styles.autoChipTextLandscape]}>
+              {t('game.autoShort')}
+            </Text>
           </Pressable>
           {freeAutoStages + wallet.bonusAutos > 0 ? (
             <View
@@ -585,18 +592,22 @@ export default function GameScreen({ navigation, route }: Props) {
           accessibilityLabel={t('game.more')}
           onPress={openMore}
           disabled={game.busy}
+          style={toolIconStyle}
         >
-          <IconMore size={22} color={colors.primaryDark} />
+          <IconMore size={landscape ? 20 : 22} color={colors.primaryDark} />
         </IconButton>
       </View>
-      {showNextLine ? (
+  );
+
+  const nextControls = showNextLine ? (
         <Animated.View style={[styles.nextHintWrap, nextPulseStyle]}>
           <Button
             title={t('game.nextLine')}
             onPress={onNextLine}
             disabled={game.busy}
             variant="gold"
-            style={[styles.nextBtn, styles.nextBtnInFrame]}
+            compact={landscape}
+            style={[styles.nextBtn, styles.nextBtnInFrame, landscape && styles.nextBtnLandscape]}
           />
         </Animated.View>
       ) : canEarlyNext ? (
@@ -606,9 +617,14 @@ export default function GameScreen({ navigation, route }: Props) {
           disabled={game.busy}
           variant="secondary"
           compact
-          style={styles.nextBtn}
+          style={[styles.nextBtn, landscape && styles.nextBtnLandscape]}
         />
-      ) : null}
+      ) : null;
+
+  const toolbar = (
+    <View style={[styles.toolbar, landscape && styles.toolbarLandscape]}>
+      {toolButtons}
+      {!landscape ? nextControls : null}
     </View>
   );
 
@@ -619,7 +635,7 @@ export default function GameScreen({ navigation, route }: Props) {
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'left', 'right', 'bottom']}>
       <View style={[styles.body, landscape && styles.bodyLandscape]}>
-        <View style={[styles.main, landscape && styles.mainLandscape]}>
+        <View style={styles.main}>
           <View style={[styles.top, landscape && styles.topLandscape]}>
             <View style={styles.metaRow}>
               <Pressable
@@ -634,7 +650,7 @@ export default function GameScreen({ navigation, route }: Props) {
               >
                 <IconBack size={22} color={colors.primaryDark} />
               </Pressable>
-              <View style={styles.metaCloud}>
+              <View style={[styles.metaCloud, landscape && styles.metaCloudLandscape]}>
                 <View style={styles.metaNameSlot}>
                   {privacy.hidePartnerName ? (
                     <PartnerName
@@ -649,6 +665,15 @@ export default function GameScreen({ navigation, route }: Props) {
                       {displayName}
                     </Text>
                   )}
+                  {landscape ? (
+                    <Text style={styles.readingMetaInline} numberOfLines={1}>
+                      {t('game.readingContext', {
+                        age,
+                        years: ageYearsWord(age, i18n.language, t('home.years')),
+                        date: formatStoredDate(birthDate),
+                      })}
+                    </Text>
+                  ) : null}
                 </View>
                 <View style={styles.metaTrail}>
                   <CoinBalancePill
@@ -713,16 +738,21 @@ export default function GameScreen({ navigation, route }: Props) {
                 <IconSettings size={20} color={colors.primaryDark} />
               </Pressable>
             </View>
-            <Text style={styles.readingMeta} accessibilityRole="text">
-              {t('game.readingContext', {
-                age,
-                years: ageYearsWord(age, i18n.language, t('home.years')),
-                date: formatStoredDate(birthDate),
-              })}
-            </Text>
+            {landscape ? null : (
+              <Text style={styles.readingMeta} accessibilityRole="text">
+                {t('game.readingContext', {
+                  age,
+                  years: ageYearsWord(age, i18n.language, t('home.years')),
+                  date: formatStoredDate(birthDate),
+                })}
+              </Text>
+            )}
             {readingWarmth !== 'regular' ? (
-              <View style={styles.warmBanner}>
-                <Text style={styles.warmBannerText}>
+              <View style={[styles.warmBanner, landscape && styles.warmBannerLandscape]}>
+                <Text
+                  style={[styles.warmBannerText, landscape && styles.warmBannerTextLandscape]}
+                  numberOfLines={landscape ? 1 : undefined}
+                >
                   {readingWarmth === 'first'
                     ? t('readingWarmth.bannerFirst')
                     : t('readingWarmth.bannerEarly')}
@@ -759,15 +789,15 @@ export default function GameScreen({ navigation, route }: Props) {
                 </View>
               </View>
             ) : null}
-            <View style={styles.captionSlot}>
+            <View style={[styles.captionSlot, landscape && styles.captionSlotLandscape]}>
               {showNextLine ? (
-                <View style={styles.doneBanner}>
+                <View style={[styles.doneBanner, landscape && styles.doneBannerLandscape]}>
                   <Text style={styles.doneTitle}>{t('game.rowDone')}</Text>
                 </View>
               ) : (
                 <Text
                   style={[styles.muse, romanceMuseFont && styles.museRomance]}
-                  numberOfLines={2}
+                  numberOfLines={landscape ? 1 : 2}
                 >
                   {museText.replace(/[.。]+$/u, '')}
                   <Text style={[styles.museHeart, romanceMuseFont && styles.museHeartRomance]}>
@@ -802,6 +832,9 @@ export default function GameScreen({ navigation, route }: Props) {
               onPress={onCell}
             />
           </View>
+          {landscape && nextControls ? (
+            <View style={styles.nextBarLandscape}>{nextControls}</View>
+          ) : null}
         </View>
 
         {toolbar}
@@ -888,9 +921,6 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
   },
-  mainLandscape: {
-    flex: 1,
-  },
   boardArea: {
     flex: 1,
     minWidth: 0,
@@ -903,8 +933,9 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   topLandscape: {
-    paddingBottom: 4,
-    gap: 4,
+    paddingHorizontal: spacing.sm,
+    paddingBottom: 2,
+    gap: 2,
   },
   metaRow: {
     flexDirection: 'row',
@@ -919,6 +950,12 @@ const styles = StyleSheet.create({
     textAlign: 'left',
     paddingHorizontal: spacing.sm,
   },
+  readingMetaInline: {
+    fontSize: 11,
+    lineHeight: 14,
+    fontWeight: '600',
+    color: colors.textMuted,
+  },
   metaCloud: {
     flex: 1,
     flexDirection: 'row',
@@ -930,6 +967,10 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     gap: 6,
     minWidth: 0,
+  },
+  metaCloudLandscape: {
+    paddingVertical: 3,
+    paddingLeft: 12,
   },
   metaNameSlot: {
     flex: 1,
@@ -977,12 +1018,27 @@ const styles = StyleSheet.create({
     color: colors.primaryDark,
     lineHeight: 18,
   },
+  warmBannerLandscape: {
+    paddingVertical: 2,
+    paddingHorizontal: 8,
+    marginHorizontal: 0,
+  },
+  warmBannerTextLandscape: {
+    fontSize: 11,
+    lineHeight: 14,
+  },
   progressBlock: {
     paddingHorizontal: 4,
   },
   captionSlot: {
     minHeight: 46,
     justifyContent: 'center',
+  },
+  captionSlotLandscape: {
+    minHeight: 0,
+  },
+  doneBannerLandscape: {
+    paddingVertical: 4,
   },
   progressTrack: {
     height: 6,
@@ -1049,12 +1105,16 @@ const styles = StyleSheet.create({
     borderTopColor: colors.border,
   },
   toolbarLandscape: {
-    width: 120,
+    width: 64,
     borderTopWidth: 0,
     borderLeftWidth: 1,
     borderLeftColor: colors.border,
     justifyContent: 'center',
-    backgroundColor: colors.bg,
+    paddingLeft: 6,
+    paddingRight: 10,
+    paddingTop: 8,
+    paddingBottom: 8,
+    overflow: 'visible',
   },
   row: {
     flexDirection: 'row',
@@ -1065,7 +1125,20 @@ const styles = StyleSheet.create({
   rowLandscape: {
     flexDirection: 'column',
     flexWrap: 'nowrap',
-    alignItems: 'stretch',
+    alignItems: 'center',
+    gap: 6,
+  },
+  iconBtnLandscape: {
+    width: 44,
+    height: 44,
+  },
+  nextBarLandscape: {
+    paddingHorizontal: spacing.sm,
+    paddingTop: 4,
+    paddingBottom: 4,
+  },
+  nextBtnLandscape: {
+    minHeight: 40,
   },
   hintWrap: {
     position: 'relative',
@@ -1085,7 +1158,10 @@ const styles = StyleSheet.create({
   },
   autoWrapLandscape: {
     flexGrow: 0,
-    width: '100%',
+    flexShrink: 0,
+    minWidth: 44,
+    width: 44,
+    height: 44,
   },
   hintBadgeWide: {
     minWidth: 24,
@@ -1138,10 +1214,17 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 10,
   },
+  autoChipLandscape: {
+    height: 44,
+    paddingHorizontal: 4,
+  },
   autoChipText: {
     fontSize: 15,
     fontWeight: '700',
     color: colors.primaryDark,
+  },
+  autoChipTextLandscape: {
+    fontSize: 12,
   },
   nextBtn: {
     minHeight: 48,

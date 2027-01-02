@@ -1,6 +1,7 @@
 import React from 'react';
 import { Platform, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { useLandscape } from '../../hooks/useLandscape';
 import { colors, typography } from '../../theme';
 import { Button } from './Button';
 
@@ -12,6 +13,7 @@ type Props = {
 
 export function DisplayNameRow({ name, placeholder, onEdit }: Props) {
   const { t } = useTranslation();
+  const landscape = useLandscape();
   const showPlaceholder = !name.trim();
   const text = showPlaceholder ? placeholder : name;
 
@@ -27,7 +29,13 @@ export function DisplayNameRow({ name, placeholder, onEdit }: Props) {
       >
         {text}
       </Text>
-      <Button title={t('common.edit')} variant="secondary" compact onPress={onEdit} style={styles.editBtn} />
+      <Button
+        title={t('common.edit')}
+        variant="secondary"
+        compact
+        onPress={onEdit}
+        style={[styles.editBtn, landscape && styles.editBtnLandscape]}
+      />
     </View>
   );
 }
@@ -52,5 +60,9 @@ const styles = StyleSheet.create({
   },
   editBtn: {
     alignSelf: 'stretch',
+  },
+  editBtnLandscape: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: 18,
   },
 });

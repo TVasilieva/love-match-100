@@ -1,14 +1,16 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
-  Dimensions,
   Modal,
   Platform,
   Pressable,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
 } from 'react-native';
+import { GestureHandlerRootView, ScrollView } from 'react-native-gesture-handler';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { LanguagePicker } from '../i18n/LanguagePicker';
 import { CoinBalancePill } from '../shop/CoinBalancePill';
@@ -31,8 +33,6 @@ type Props = {
   onOpenShop: () => void;
 };
 
-const DRAWER_WIDTH = Math.min(320, Dimensions.get('window').width * 0.86);
-
 export function UserMenu({
   userInitial,
   coinLabel,
@@ -45,9 +45,12 @@ export function UserMenu({
   const { t } = useTranslation();
   const music = useMusic();
   const privacy = usePrivacy();
+  const { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const drawerWidth = Math.min(320, width * 0.86);
   const [open, setOpen] = useState(false);
   const [exitOpen, setExitOpen] = useState(false);
-  const slide = useRef(new Animated.Value(DRAWER_WIDTH)).current;
+  const slide = useRef(new Animated.Value(drawerWidth)).current;
   const drawerMotion = useMemo(
     () => ({ transform: [{ translateX: slide }] }),
     [slide],
@@ -55,16 +58,16 @@ export function UserMenu({
 
   useEffect(() => {
     if (!open) {
-      slide.setValue(DRAWER_WIDTH);
+      slide.setValue(drawerWidth);
       return;
     }
-    slide.setValue(DRAWER_WIDTH);
+    slide.setValue(drawerWidth);
     Animated.timing(slide, {
       toValue: 0,
       duration: 220,
       useNativeDriver: true,
     }).start();
-  }, [open, slide]);
+  }, [drawerWidth, open, slide]);
 
   const close = () => setOpen(false);
 
@@ -80,9 +83,20 @@ export function UserMenu({
 
       {/* animationType="none" so the dimmer is solid from frame 1 (no edit buttons showing through). */}
       <Modal visible={open} transparent animationType="none" onRequestClose={close}>
-        <View style={styles.root}>
+        <GestureHandlerRootView style={styles.root}>
           <Pressable style={styles.backdrop} onPress={close} accessibilityRole="button" />
-          <Animated.View style={[styles.drawer, drawerMotion]}>
+          <Animated.View
+            style={[
+              styles.drawer,
+              {
+                width: drawerWidth,
+                paddingTop: Math.max(insets.top, spacing.md),
+                paddingBottom: Math.max(insets.bottom, spacing.md),
+                paddingRight: Math.max(insets.right, spacing.md),
+              },
+              drawerMotion,
+            ]}
+          >
             <View style={styles.header}>
               <Text style={styles.title}>{t('home.menu')}</Text>
               <Pressable
@@ -98,115 +112,123 @@ export function UserMenu({
               </Pressable>
             </View>
 
-            <Pressable
-              style={(state: HoverPress) => [styles.item, isHovered(state) && styles.itemHover]}
-              onPress={() => {
-                music.playKeyClick();
-                close();
-                onOpenProfile();
-              }}
+            <ScrollView
+              style={styles.list}
+              contentContainerStyle={styles.listContent}
+              keyboardShouldPersistTaps="handled"
+              nestedScrollEnabled={Platform.OS === 'android'}
+              showsVerticalScrollIndicator={false}
             >
-              <Text style={styles.itemText}>{t('profile.title')}</Text>
-              <Text style={styles.chevron}>›</Text>
-            </Pressable>
+              <Pressable
+                style={(state: HoverPress) => [styles.item, isHovered(state) && styles.itemHover]}
+                onPress={() => {
+                  music.playKeyClick();
+                  close();
+                  onOpenProfile();
+                }}
+              >
+                <Text style={styles.itemText}>{t('profile.title')}</Text>
+                <Text style={styles.chevron}>›</Text>
+              </Pressable>
 
-            <Pressable
-              style={(state: HoverPress) => [styles.item, isHovered(state) && styles.itemHover]}
-              onPress={() => {
-                music.playKeyClick();
-                close();
-                onOpenShop();
-              }}
-            >
-              <Text style={styles.itemText}>{t('coins.menu')}</Text>
-              <CoinBalancePill label={coinLabel} size="sm" />
-            </Pressable>
+              <Pressable
+                style={(state: HoverPress) => [styles.item, isHovered(state) && styles.itemHover]}
+                onPress={() => {
+                  music.playKeyClick();
+                  close();
+                  onOpenShop();
+                }}
+              >
+                <Text style={styles.itemText}>{t('coins.menu')}</Text>
+                <CoinBalancePill label={coinLabel} size="sm" />
+              </Pressable>
 
-            <Pressable
-              style={(state: HoverPress) => [styles.item, isHovered(state) && styles.itemHover]}
-              onPress={() => {
-                music.playKeyClick();
-                close();
-                onOpenHowTo();
-              }}
-            >
-              <Text style={styles.itemText}>{t('tutorial.menuItem')}</Text>
-              <Text style={styles.chevron}>›</Text>
-            </Pressable>
+              <Pressable
+                style={(state: HoverPress) => [styles.item, isHovered(state) && styles.itemHover]}
+                onPress={() => {
+                  music.playKeyClick();
+                  close();
+                  onOpenHowTo();
+                }}
+              >
+                <Text style={styles.itemText}>{t('tutorial.menuItem')}</Text>
+                <Text style={styles.chevron}>›</Text>
+              </Pressable>
 
-            <View style={styles.item}>
-              <LanguagePicker variant="row" />
-            </View>
+              <View style={styles.item}>
+                <LanguagePicker variant="row" />
+              </View>
 
-            <Pressable
-              style={(state: HoverPress) => [styles.item, isHovered(state) && styles.itemHover]}
-              onPress={async () => {
-                music.playKeyClick();
-                if (music.needsUnlock) {
-                  await music.unlockAndPlay();
-                }
-                close();
-                onOpenMusic();
-              }}
-            >
-              <Text style={styles.itemText}>{t('profile.soundSettings')}</Text>
-              <IconSpeaker
-                size={20}
-                color={colors.primaryDark}
-                muted={!music.enabled && !music.needsUnlock}
-              />
-            </Pressable>
+              <Pressable
+                style={(state: HoverPress) => [styles.item, isHovered(state) && styles.itemHover]}
+                onPress={async () => {
+                  music.playKeyClick();
+                  if (music.needsUnlock) {
+                    await music.unlockAndPlay();
+                  }
+                  close();
+                  onOpenMusic();
+                }}
+              >
+                <Text style={styles.itemText}>{t('profile.soundSettings')}</Text>
+                <IconSpeaker
+                  size={20}
+                  color={colors.primaryDark}
+                  muted={!music.enabled && !music.needsUnlock}
+                />
+              </Pressable>
 
-            <Pressable
-              style={(state: HoverPress) => [styles.item, isHovered(state) && styles.itemHover]}
-              onPress={() => {
-                music.playKeyClick();
-                close();
-                onOpenPrivacy();
-              }}
-            >
-              <Text style={styles.itemText}>{t('profile.privacy')}</Text>
-              <Text style={styles.chevron}>›</Text>
-            </Pressable>
+              <Pressable
+                style={(state: HoverPress) => [styles.item, isHovered(state) && styles.itemHover]}
+                onPress={() => {
+                  music.playKeyClick();
+                  close();
+                  onOpenPrivacy();
+                }}
+              >
+                <Text style={styles.itemText}>{t('profile.privacy')}</Text>
+                <Text style={styles.chevron}>›</Text>
+              </Pressable>
 
-            <Pressable
-              style={(state: HoverPress) => [styles.item, isHovered(state) && styles.itemHover]}
-              onPress={() => {
-                music.playKeyClick();
-                const next = privacy.ready ? !privacy.hidePartnerName : true;
-                void privacy.setHidePartnerName(next);
-              }}
-              accessibilityRole="switch"
-              accessibilityState={{
-                checked: privacy.ready ? privacy.hidePartnerName : false,
-              }}
-              accessibilityLabel={t('privacy.hidePartnerName')}
-            >
-              <Text style={styles.itemText}>{t('privacy.hidePartnerName')}</Text>
-              <IconEye
-                size={22}
-                color={colors.primaryDark}
-                off={privacy.ready ? privacy.hidePartnerName : false}
-              />
-            </Pressable>
+              <Pressable
+                style={(state: HoverPress) => [styles.item, isHovered(state) && styles.itemHover]}
+                onPress={() => {
+                  music.playKeyClick();
+                  const next = privacy.ready ? !privacy.hidePartnerName : true;
+                  void privacy.setHidePartnerName(next);
+                }}
+                accessibilityRole="switch"
+                accessibilityState={{
+                  checked: privacy.ready ? privacy.hidePartnerName : false,
+                }}
+                accessibilityLabel={t('privacy.hidePartnerName')}
+              >
+                <Text style={styles.itemText}>{t('privacy.hidePartnerName')}</Text>
+                <IconEye
+                  size={22}
+                  color={colors.primaryDark}
+                  off={privacy.ready ? privacy.hidePartnerName : false}
+                />
+              </Pressable>
 
-            {Platform.OS === 'android' ? (
-              <>
-                <View style={styles.exitDivider} />
-                <Pressable
-                  style={(state: HoverPress) => [styles.item, isHovered(state) && styles.itemHover]}
-                  onPress={() => {
-                    music.playKeyClick();
-                    close();
-                    setExitOpen(true);
-                  }}
-                >
-                  <Text style={styles.exitText}>{t('app.exitMenu')}</Text>
-                </Pressable>
-              </>
-            ) : null}
+              {Platform.OS === 'android' ? (
+                <>
+                  <View style={styles.exitDivider} />
+                  <Pressable
+                    style={(state: HoverPress) => [styles.item, isHovered(state) && styles.itemHover]}
+                    onPress={() => {
+                      music.playKeyClick();
+                      close();
+                      setExitOpen(true);
+                    }}
+                  >
+                    <Text style={styles.exitText}>{t('app.exitMenu')}</Text>
+                  </Pressable>
+                </>
+              ) : null}
+            </ScrollView>
           </Animated.View>
-        </View>
+        </GestureHandlerRootView>
       </Modal>
       <AppModal
         visible={exitOpen}
@@ -247,16 +269,19 @@ const styles = StyleSheet.create({
     zIndex: 1,
   },
   drawer: {
-    width: DRAWER_WIDTH,
     height: '100%',
     backgroundColor: colors.surface,
-    paddingTop: spacing.xl,
     paddingHorizontal: spacing.md,
-    paddingBottom: spacing.lg,
     borderLeftWidth: 1,
     borderLeftColor: colors.border,
     zIndex: 2,
     elevation: 28,
+  },
+  list: {
+    flex: 1,
+  },
+  listContent: {
+    paddingBottom: spacing.sm,
   },
   header: {
     flexDirection: 'row',

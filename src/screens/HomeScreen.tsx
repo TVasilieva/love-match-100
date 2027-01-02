@@ -178,9 +178,155 @@ export default function HomeScreen({ navigation }: Props) {
   const canCollapseHistory = historyVisibleCount > historyInitial;
   const historyAtStorageCap = shownHistory.length >= HISTORY_STORAGE_LIMIT;
 
+  const actionButtons = (
+    <View style={[styles.actions, landscape && styles.actionsLandscape]}>
+      <Button
+        title={t('home.newFortune')}
+        compact={landscape}
+        onPress={() => navigation.navigate('FortuneSetup')}
+        style={landscape ? styles.actionBtn : undefined}
+      />
+      <Button
+        title={t('home.addPartner')}
+        variant="secondary"
+        compact={landscape}
+        onPress={() => navigation.navigate('PersonEditor')}
+        style={landscape ? styles.actionBtn : styles.addPartnerBtn}
+      />
+    </View>
+  );
+
+  const draftsBlock = hasDrafts ? (
+    <View style={[styles.activeBlock, landscape && styles.activeBlockLandscape]}>
+      <View style={styles.sectionHeader}>
+        <Text style={[styles.activeTitle, landscape && styles.activeTitleLandscape]}>
+          {t('home.activeFortunes')}
+        </Text>
+        {showDraftsFooter ? (
+          <Text style={styles.sectionMeta}>
+            {t('home.activeFortunesVisibleCount', {
+              shown: visibleDrafts.length,
+              total: shownDrafts.length,
+            })}
+          </Text>
+        ) : null}
+      </View>
+      <Text
+        style={[styles.activeHint, landscape && styles.activeHintLandscape]}
+        numberOfLines={landscape ? 2 : undefined}
+      >
+        {t('home.activeFortunesHint')}
+      </Text>
+      {visibleDrafts.map((item) => (
+        <View key={`${item.name}|${item.age}|${item.birthDate}`} style={styles.historyItem}>
+          <View style={[styles.historyCard, styles.activeCard]}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={
+                hideNames
+                  ? t('home.continueFortuneLead')
+                  : t('home.continueFortune', { name: item.name })
+              }
+              onPress={() => {
+                playKeyClick();
+                openDraft(item);
+              }}
+              style={(state: HoverPress) => [
+                styles.historyCardBody,
+                landscape && styles.historyCardBodyLandscape,
+                isHovered(state) && styles.historyHover,
+              ]}
+            >
+              <View style={styles.historyName}>
+                <PartnerName
+                  name={item.name}
+                  hidden={hideNames}
+                  textStyle={styles.historyPerson}
+                  starSize={16}
+                  starColor={colors.text}
+                  style={styles.historyMasked}
+                  numberOfLines={1}
+                />
+                {!hideNames ? (
+                  <Text style={styles.historyPersonMeta}>
+                    {item.age} {ageYearsWord(item.age, i18n.language, t('home.years'))}
+                  </Text>
+                ) : null}
+              </View>
+              <Text style={styles.historyMeta} numberOfLines={2}>
+                {t('home.historyForDate', { date: formatStoredDate(item.birthDate) })}
+              </Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('home.discardFortune')}
+              onPress={() => {
+                playKeyClick();
+                setDiscardDraft(item);
+              }}
+              style={(state: HoverPress) => [
+                styles.activeDiscard,
+                isHovered(state) && styles.iconBtnSecondaryHover,
+              ]}
+            >
+              <IconClose size={18} color={colors.primaryDark} />
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('home.continueFortuneLead')}
+              onPress={() => {
+                playKeyClick();
+                openDraft(item);
+              }}
+              style={(state: HoverPress) => [
+                styles.historyPlayInCard,
+                isHovered(state) && styles.iconBtnPrimaryHover,
+              ]}
+            >
+              <IconPlay size={20} color={colors.textOnPrimary} />
+            </Pressable>
+          </View>
+        </View>
+      ))}
+      {showDraftsFooter && (hasMoreDrafts || canCollapseDrafts) ? (
+        <View style={styles.historyFooter}>
+          {hasMoreDrafts ? (
+            <Button
+              title={t('home.activeFortunesShowMore')}
+              variant="secondary"
+              compact
+              onPress={() => {
+                playKeyClick();
+                setDraftsVisibleCount((n) =>
+                  Math.min(shownDrafts.length, n + ACTIVE_FORTUNES_HOME_LOAD_MORE),
+                );
+              }}
+              style={styles.historyMoreBtn}
+            />
+          ) : null}
+          {canCollapseDrafts ? (
+            <Button
+              title={t('home.activeFortunesShowLess')}
+              variant="ghost"
+              compact
+              onPress={() => {
+                playKeyClick();
+                setDraftsVisibleCount(ACTIVE_FORTUNES_HOME_INITIAL);
+              }}
+              style={styles.historyMoreBtn}
+            />
+          ) : null}
+        </View>
+      ) : null}
+    </View>
+  ) : null;
+
   return (
     <Screen>
-      <LinearGradient colors={[colors.bgWarm, colors.bg]} style={styles.hero}>
+      <LinearGradient
+        colors={[colors.bgWarm, colors.bg]}
+        style={[styles.hero, landscape && styles.heroLandscape]}
+      >
         <View style={styles.header}>
           <View style={styles.headerText}>
             <Text style={styles.hello}>{t('home.hello')}</Text>
@@ -204,140 +350,23 @@ export default function HomeScreen({ navigation }: Props) {
             onOpenShop={wallet.openShop}
           />
         </View>
-        <Text style={styles.heroText}>{t('home.blurb')}</Text>
+        <View style={landscape ? styles.heroBottomLandscape : undefined}>
+          <Text
+            style={[styles.heroText, landscape && styles.heroTextLandscape]}
+            numberOfLines={landscape ? 1 : undefined}
+          >
+            {t('home.blurb')}
+          </Text>
+          {landscape ? actionButtons : null}
+        </View>
       </LinearGradient>
 
-      <View style={[styles.actions, landscape && styles.actionsLandscape]}>
-        <Button
-          title={t('home.newFortune')}
-          onPress={() => navigation.navigate('FortuneSetup')}
-          style={landscape ? styles.actionBtn : undefined}
-        />
-        <Button
-          title={t('home.addPartner')}
-          variant="secondary"
-          onPress={() => navigation.navigate('PersonEditor')}
-          style={landscape ? styles.actionBtn : styles.addPartnerBtn}
-        />
-      </View>
-
-      {hasDrafts ? (
-        <View style={styles.activeBlock}>
-          <View style={styles.sectionHeader}>
-            <Text style={styles.sectionLabel}>{t('home.activeFortunes')}</Text>
-            {showDraftsFooter ? (
-              <Text style={styles.sectionMeta}>
-                {t('home.activeFortunesVisibleCount', {
-                  shown: visibleDrafts.length,
-                  total: shownDrafts.length,
-                })}
-              </Text>
-            ) : null}
-          </View>
-          {visibleDrafts.map((item) => (
-            <View key={`${item.name}|${item.age}|${item.birthDate}`} style={styles.historyItem}>
-              <View style={styles.historyCard}>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={
-                    hideNames
-                      ? t('home.continueFortuneLead')
-                      : t('home.continueFortune', { name: item.name })
-                  }
-                  onPress={() => {
-                    playKeyClick();
-                    openDraft(item);
-                  }}
-                  style={(state: HoverPress) => [
-                    styles.historyCardBody,
-                    isHovered(state) && styles.historyHover,
-                  ]}
-                >
-                  <View style={styles.historyName}>
-                    <PartnerName
-                      name={item.name}
-                      hidden={hideNames}
-                      textStyle={styles.historyPerson}
-                      starSize={16}
-                      starColor={colors.text}
-                      style={styles.historyMasked}
-                    />
-                    {!hideNames ? (
-                      <Text style={styles.historyPersonMeta}>
-                        {item.age} {ageYearsWord(item.age, i18n.language, t('home.years'))}
-                      </Text>
-                    ) : null}
-                  </View>
-                  <Text style={styles.historyMeta}>
-                    {t('home.historyForDate', { date: formatStoredDate(item.birthDate) })}
-                  </Text>
-                </Pressable>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={t('home.discardFortune')}
-                  onPress={() => {
-                    playKeyClick();
-                    setDiscardDraft(item);
-                  }}
-                  style={(state: HoverPress) => [
-                    styles.activeDiscard,
-                    isHovered(state) && styles.iconBtnSecondaryHover,
-                  ]}
-                >
-                  <IconClose size={18} color={colors.primaryDark} />
-                </Pressable>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={t('home.continueFortuneLead')}
-                  onPress={() => {
-                    playKeyClick();
-                    openDraft(item);
-                  }}
-                  style={(state: HoverPress) => [
-                    styles.historyPlayInCard,
-                    isHovered(state) && styles.iconBtnPrimaryHover,
-                  ]}
-                >
-                  <IconPlay size={20} color={colors.textOnPrimary} />
-                </Pressable>
-              </View>
-            </View>
-          ))}
-          {showDraftsFooter && (hasMoreDrafts || canCollapseDrafts) ? (
-            <View style={styles.historyFooter}>
-              {hasMoreDrafts ? (
-                <Button
-                  title={t('home.activeFortunesShowMore')}
-                  variant="secondary"
-                  compact
-                  onPress={() => {
-                    playKeyClick();
-                    setDraftsVisibleCount((n) =>
-                      Math.min(shownDrafts.length, n + ACTIVE_FORTUNES_HOME_LOAD_MORE),
-                    );
-                  }}
-                  style={styles.historyMoreBtn}
-                />
-              ) : null}
-              {canCollapseDrafts ? (
-                <Button
-                  title={t('home.activeFortunesShowLess')}
-                  variant="ghost"
-                  compact
-                  onPress={() => {
-                    playKeyClick();
-                    setDraftsVisibleCount(ACTIVE_FORTUNES_HOME_INITIAL);
-                  }}
-                  style={styles.historyMoreBtn}
-                />
-              ) : null}
-            </View>
-          ) : null}
-        </View>
-      ) : null}
+      {landscape ? null : draftsBlock}
+      {landscape ? null : actionButtons}
 
       <View style={[styles.columns, landscape && styles.columnsLandscape]}>
-        <View style={[styles.column, landscape && styles.columnLandscape]}>
+        <View style={[styles.column, landscape && styles.columnLandscape, landscape && styles.columnLeadLandscape]}>
+          {landscape ? draftsBlock : null}
           <View style={styles.sectionHeader}>
             <Text style={styles.sectionLabel}>{t('home.savedPartners')}</Text>
             {showPartnersFooter ? (
@@ -359,7 +388,10 @@ export default function HomeScreen({ navigation }: Props) {
             />
           ) : (
             visiblePeople.map((person) => (
-              <View key={person.id} style={styles.person}>
+              <View
+                key={person.id}
+                style={[styles.person, landscape && styles.personLandscape]}
+              >
                 <View style={styles.personMain}>
                   <PartnerName
                     name={person.name}
@@ -367,9 +399,10 @@ export default function HomeScreen({ navigation }: Props) {
                     textStyle={styles.personName}
                     starSize={14}
                     starColor={colors.text}
-                    style={styles.personMasked}
+                    style={landscape ? styles.personMaskedLandscape : styles.personMasked}
+                    numberOfLines={1}
                   />
-                  <Text style={styles.personAge}>
+                  <Text style={styles.personAge} numberOfLines={1}>
                     {person.age} {ageYearsWord(person.age, i18n.language, t('home.years'))}
                   </Text>
                 </View>
@@ -479,6 +512,7 @@ export default function HomeScreen({ navigation }: Props) {
                     }}
                     style={(state: HoverPress) => [
                       styles.historyCardBody,
+                      landscape && styles.historyCardBodyLandscape,
                       isHovered(state) && styles.historyHover,
                     ]}
                   >
@@ -504,7 +538,7 @@ export default function HomeScreen({ navigation }: Props) {
                     {fortuneOn ? (
                       <Text style={styles.historyMeta}>{fortuneOn}</Text>
                     ) : null}
-                    <Text style={styles.historyMeta}>
+                    <Text style={styles.historyMeta} numberOfLines={2}>
                       {t('home.historyCompletedAt', {
                         date: formatStoredDateTime(item.createdAt),
                       })}
@@ -572,7 +606,9 @@ export default function HomeScreen({ navigation }: Props) {
         </View>
       </View>
 
-      <Text style={styles.versionFoot}>{appVersionFooter()}</Text>
+      <Text style={[styles.versionFoot, landscape && styles.versionFootLandscape]}>
+        {appVersionFooter()}
+      </Text>
 
       <AppModal
         visible={exitOpen}
@@ -624,6 +660,22 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     marginBottom: spacing.lg,
   },
+  heroLandscape: {
+    marginBottom: spacing.sm,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
+    gap: 6,
+    minWidth: 0,
+    maxWidth: '100%',
+  },
+  heroBottomLandscape: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.md,
+    minWidth: 0,
+    maxWidth: '100%',
+  },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -644,6 +696,10 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
     opacity: 0.85,
   },
+  versionFootLandscape: {
+    paddingTop: spacing.md,
+    marginBottom: 0,
+  },
   hello: {
     ...typography.label,
   },
@@ -660,6 +716,13 @@ const styles = StyleSheet.create({
   heroText: {
     ...typography.subtitle,
     marginTop: spacing.sm,
+  },
+  heroTextLandscape: {
+    flex: 1,
+    minWidth: 0,
+    marginTop: 0,
+    fontSize: 14,
+    lineHeight: 18,
   },
   sectionHeader: {
     flexDirection: 'row',
@@ -695,21 +758,67 @@ const styles = StyleSheet.create({
   },
   actionsLandscape: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 10,
-    alignItems: 'stretch',
-  },
-  actionBtn: {
-    flexGrow: 1,
-    minWidth: 180,
+    flexWrap: 'nowrap',
+    flexShrink: 0,
+    gap: 8,
+    alignItems: 'center',
     marginTop: 0,
     marginBottom: 0,
   },
+  actionBtn: {
+    flexGrow: 0,
+    flexShrink: 0,
+    alignSelf: 'center',
+    marginTop: 0,
+    marginBottom: 0,
+    paddingHorizontal: 14,
+  },
   activeBlock: {
     marginBottom: spacing.lg,
+    backgroundColor: colors.goldSoft,
+    borderRadius: radii.lg,
+    borderWidth: 1.5,
+    borderColor: colors.gold,
+    padding: spacing.md,
+    minWidth: 0,
+    maxWidth: '100%',
+    overflow: 'hidden',
+  },
+  activeBlockLandscape: {
+    marginBottom: spacing.sm,
+    padding: spacing.sm,
+  },
+  activeTitle: {
+    fontSize: 18,
+    lineHeight: 24,
+    fontWeight: '700',
+    color: colors.text,
+  },
+  activeTitleLandscape: {
+    fontSize: 15,
+    lineHeight: 20,
+  },
+  activeHint: {
+    ...typography.subtitle,
+    fontSize: 14,
+    lineHeight: 20,
+    marginTop: 4,
+  },
+  activeHintLandscape: {
+    fontSize: 13,
+    lineHeight: 17,
+    marginTop: 2,
+    marginBottom: 4,
+  },
+  activeCard: {
+    backgroundColor: colors.surface,
+    borderColor: colors.primary,
+    borderWidth: 1.5,
   },
   activeDiscard: {
     width: 44,
+    flexGrow: 0,
+    flexShrink: 0,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.surface,
@@ -726,13 +835,23 @@ const styles = StyleSheet.create({
   columnsLandscape: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    gap: spacing.lg,
+    gap: spacing.md,
+    width: '100%',
+    maxWidth: '100%',
+    minWidth: 0,
   },
   column: {
     minWidth: 0,
   },
   columnLandscape: {
-    flex: 1,
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 0,
+    minWidth: 0,
+    maxWidth: '100%',
+  },
+  columnLeadLandscape: {
+    gap: spacing.sm,
   },
   historyTitle: {
     ...typography.label,
@@ -750,11 +869,19 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
+    minWidth: 0,
+    maxWidth: '100%',
+  },
+  personLandscape: {
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    gap: 8,
   },
   personMain: {
     flex: 1,
     minWidth: 0,
     gap: 2,
+    overflow: 'hidden',
   },
   personName: {
     fontSize: 17,
@@ -763,6 +890,12 @@ const styles = StyleSheet.create({
   },
   personMasked: {
     width: '100%',
+  },
+  personMaskedLandscape: {
+    width: '100%',
+    maxWidth: '100%',
+    minWidth: 0,
+    overflow: 'hidden',
   },
   historyName: {
     flexDirection: 'row',
@@ -777,9 +910,12 @@ const styles = StyleSheet.create({
     flex: 1,
     width: undefined,
     minWidth: 0,
+    maxWidth: '100%',
+    overflow: 'hidden',
   },
   personActions: {
     flexDirection: 'row',
+    flexShrink: 0,
     gap: 8,
   },
   iconBtn: {
@@ -805,10 +941,15 @@ const styles = StyleSheet.create({
   },
   historyItem: {
     marginTop: 8,
+    minWidth: 0,
+    maxWidth: '100%',
   },
   historyCard: {
     flexDirection: 'row',
     alignItems: 'stretch',
+    width: '100%',
+    minWidth: 0,
+    maxWidth: '100%',
     backgroundColor: colors.surface,
     borderRadius: radii.lg,
     borderWidth: 1,
@@ -821,8 +962,14 @@ const styles = StyleSheet.create({
     padding: 14,
     gap: 4,
   },
+  historyCardBodyLandscape: {
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+  },
   historyPlayInCard: {
     width: 52,
+    flexGrow: 0,
+    flexShrink: 0,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.primary,

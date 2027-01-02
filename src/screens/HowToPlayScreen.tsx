@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { BackHandler, StyleSheet, Text, View } from 'react-native';
+import { BackHandler, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
 import { DigitBoard } from '../components/game/DigitBoard';
@@ -130,19 +130,37 @@ export default function HowToPlayScreen({ navigation }: Props) {
     return () => sub.remove();
   }, []);
 
-  const coach = (
-    <View style={[styles.coach, landscape && styles.coachLandscape]}>
+  const coachCopy = (
+    <>
       <Text style={styles.stepLabel}>
         {t('tutorial.coachStep', { current: step + 1, total })}
       </Text>
-      <Text style={styles.message}>{coachMessage}</Text>
+      <Text style={[styles.message, landscape && styles.messageLandscape]}>{coachMessage}</Text>
       {observeOnly ? (
-        <Text style={styles.hint}>{t('tutorial.coachIntroHint')}</Text>
+        <Text style={[styles.hint, landscape && styles.hintLandscape]}>
+          {t('tutorial.coachIntroHint')}
+        </Text>
       ) : (
         <>
-          <Text style={styles.hint}>{t('tutorial.tapPair')}</Text>
-          <Text style={styles.note}>{t('tutorial.demoNote')}</Text>
+          <Text style={[styles.hint, landscape && styles.hintLandscape]}>{t('tutorial.tapPair')}</Text>
+          <Text style={[styles.note, landscape && styles.noteLandscape]}>{t('tutorial.demoNote')}</Text>
         </>
+      )}
+    </>
+  );
+
+  const coach = (
+    <View style={[styles.coach, landscape && styles.coachLandscape]}>
+      {landscape ? (
+        <ScrollView
+          style={styles.coachScroll}
+          contentContainerStyle={styles.coachScrollContent}
+          showsVerticalScrollIndicator={false}
+        >
+          {coachCopy}
+        </ScrollView>
+      ) : (
+        coachCopy
       )}
     </View>
   );
@@ -161,6 +179,7 @@ export default function HowToPlayScreen({ navigation }: Props) {
         columns={current.columns}
         highlightIds={observeOnly ? [] : targetIds}
         compact={landscape}
+        pinTopLeft={landscape}
         interactive={!observeOnly}
         panZoomEnabled
         coachMode={
@@ -234,8 +253,9 @@ const styles = StyleSheet.create({
   },
   side: {
     width: '38%',
-    minWidth: 220,
+    minWidth: 0,
     maxWidth: 360,
+    flexShrink: 1,
   },
   sideGrow: {
     flex: 1,
@@ -254,6 +274,19 @@ const styles = StyleSheet.create({
   coachLandscape: {
     marginBottom: 0,
     flex: 1,
+    minWidth: 0,
+    minHeight: 0,
+    overflow: 'hidden',
+    padding: spacing.sm,
+  },
+  coachScroll: {
+    flex: 1,
+    minHeight: 0,
+  },
+  coachScrollContent: {
+    gap: 6,
+    flexGrow: 1,
+    paddingRight: 2,
   },
   stepLabel: {
     ...typography.label,
@@ -263,14 +296,29 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     fontSize: 17,
     lineHeight: 22,
+    maxWidth: '100%',
+  },
+  messageLandscape: {
+    fontSize: 15,
+    lineHeight: 20,
   },
   hint: {
     ...typography.subtitle,
     color: colors.primaryDark,
+    maxWidth: '100%',
+  },
+  hintLandscape: {
+    fontSize: 13,
+    lineHeight: 18,
   },
   note: {
     ...typography.subtitle,
     fontSize: 13,
+    maxWidth: '100%',
+  },
+  noteLandscape: {
+    fontSize: 12,
+    lineHeight: 16,
   },
   boardWrap: {
     flexGrow: 1,
