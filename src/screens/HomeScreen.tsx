@@ -14,6 +14,7 @@ import { PartnerName } from '../components/ui/MaskedName';
 import { Screen } from '../components/ui/Screen';
 import { useMusicActions } from '../context/MusicContext';
 import { previewEmptyHomeSections } from '../monetization/coins';
+import { useDailyStreak, useDailyStreakHomePrompt } from '../context/DailyStreakContext';
 import { useWallet } from '../context/WalletContext';
 import { usePrivacy } from '../context/PrivacyContext';
 import { useLandscape } from '../hooks/useLandscape';
@@ -52,6 +53,7 @@ type Props = NativeStackScreenProps<AppStackParamList, 'Home'>;
 export default function HomeScreen({ navigation }: Props) {
   const { playKeyClick, shutdownForExit } = useMusicActions();
   const wallet = useWallet();
+  const dailyStreak = useDailyStreak();
   const privacy = usePrivacy();
   const { t, i18n } = useTranslation();
   const landscape = useLandscape();
@@ -72,6 +74,7 @@ export default function HomeScreen({ navigation }: Props) {
   const [displayName, setDisplayNameState] = useState('');
   const [nameReady, setNameReady] = useState(false);
   const askName = nameReady && needsDisplayName(displayName);
+  useDailyStreakHomePrompt(nameReady && !askName);
   const tutorialChecked = useRef(false);
   const guideAfterName = useRef(false);
 
@@ -211,12 +214,6 @@ export default function HomeScreen({ navigation }: Props) {
           </Text>
         ) : null}
       </View>
-      <Text
-        style={[styles.activeHint, landscape && styles.activeHintLandscape]}
-        numberOfLines={landscape ? 2 : undefined}
-      >
-        {t('home.activeFortunesHint')}
-      </Text>
       {visibleDrafts.map((item) => (
         <View key={`${item.name}|${item.age}|${item.birthDate}`} style={styles.historyItem}>
           <View style={[styles.historyCard, styles.activeCard]}>
@@ -343,6 +340,8 @@ export default function HomeScreen({ navigation }: Props) {
           <UserMenu
             userInitial={(askName ? '?' : displayName.trim()[0] || '?').toUpperCase()}
             coinLabel={wallet.unlimited ? t('coins.unlimitedMark') : String(wallet.coins)}
+            dailyStreakReady={dailyStreak.canClaim}
+            onOpenDailyStreak={dailyStreak.openModal}
             onOpenProfile={() => navigation.navigate('Profile')}
             onOpenMusic={() => navigation.navigate('MusicSettings')}
             onOpenPrivacy={() => navigation.navigate('PrivacyPolicy')}
@@ -365,7 +364,14 @@ export default function HomeScreen({ navigation }: Props) {
       {landscape ? null : actionButtons}
 
       <View style={[styles.columns, landscape && styles.columnsLandscape]}>
-        <View style={[styles.column, landscape && styles.columnLandscape, landscape && styles.columnLeadLandscape]}>
+        <View
+          style={[
+            styles.column,
+            landscape && styles.columnLandscape,
+            landscape && styles.columnLeadLandscape,
+            landscape && hasDrafts && styles.columnLeadWithDraftsLandscape,
+          ]}
+        >
           {landscape ? draftsBlock : null}
           <View style={styles.sectionHeader}>
             <Text style={styles.sectionLabel}>{t('home.savedPartners')}</Text>
@@ -787,6 +793,8 @@ const styles = StyleSheet.create({
   activeBlockLandscape: {
     marginBottom: spacing.sm,
     padding: spacing.sm,
+    minWidth: '100%',
+    alignSelf: 'stretch',
   },
   activeTitle: {
     fontSize: 18,
@@ -797,18 +805,6 @@ const styles = StyleSheet.create({
   activeTitleLandscape: {
     fontSize: 15,
     lineHeight: 20,
-  },
-  activeHint: {
-    ...typography.subtitle,
-    fontSize: 14,
-    lineHeight: 20,
-    marginTop: 4,
-  },
-  activeHintLandscape: {
-    fontSize: 13,
-    lineHeight: 17,
-    marginTop: 2,
-    marginBottom: 4,
   },
   activeCard: {
     backgroundColor: colors.surface,
@@ -852,6 +848,13 @@ const styles = StyleSheet.create({
   },
   columnLeadLandscape: {
     gap: spacing.sm,
+  },
+  columnLeadWithDraftsLandscape: {
+    minWidth: 300,
+    flexBasis: 'auto',
+    flexGrow: 1,
+    flexShrink: 1,
+    maxWidth: '52%',
   },
   historyTitle: {
     ...typography.label,

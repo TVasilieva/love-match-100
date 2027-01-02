@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { CoinSpendOffer, testerToolsEnabled, unlimitedFromEnv } from '../monetization/coins';
+import type { DailyRewardGrant } from '../monetization/dailyRewards';
 import { loadWallet, saveWallet, WalletRecord } from '../storage/wallet';
 
 type WalletValue = {
@@ -24,6 +25,7 @@ type WalletValue = {
   setReadingStock: (hints: number, autos: number) => void;
   openShop: () => void;
   closeShop: () => void;
+  grantDailyReward: (grant: Pick<DailyRewardGrant, 'coins' | 'hints' | 'autos'>) => Promise<void>;
 };
 
 const WalletContext = createContext<WalletValue | undefined>(undefined);
@@ -142,6 +144,18 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
       },
       openShop: () => setShopOpen(true),
       closeShop: () => setShopOpen(false),
+      grantDailyReward: async (grant) => {
+        const current = recordRef.current;
+        const coins = Math.max(0, Math.floor(grant.coins));
+        const hints = Math.max(0, Math.floor(grant.hints));
+        const autos = Math.max(0, Math.floor(grant.autos));
+        await persist({
+          ...current,
+          coins: current.coins + coins,
+          bonusHints: bonusHintsOf(current) + hints,
+          bonusAutos: bonusAutosOf(current) + autos,
+        });
+      },
     }),
     [persist, readingStock, ready, record, setReadingStock, shopOpen, unlimited],
   );
