@@ -18,10 +18,14 @@ export function DisplayNameRow({ name, placeholder, onEdit }: Props) {
   const text = showPlaceholder ? placeholder : name;
 
   return (
-    <View style={styles.block}>
+    <View style={[styles.block, landscape && styles.blockLandscape]}>
       <Text
         key={showPlaceholder ? 'placeholder' : name}
-        style={[styles.name, showPlaceholder ? styles.namePlaceholder : null]}
+        style={[
+          styles.name,
+          landscape && styles.nameLandscape,
+          showPlaceholder ? styles.namePlaceholder : null,
+        ]}
         numberOfLines={2}
         selectable={false}
         suppressHighlighting
@@ -45,6 +49,12 @@ const styles = StyleSheet.create({
     gap: 12,
     alignItems: 'flex-start',
   },
+  blockLandscape: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    minWidth: 0,
+  },
   name: {
     ...typography.body,
     fontSize: 18,
@@ -54,6 +64,11 @@ const styles = StyleSheet.create({
     textDecorationLine: 'none',
     width: '100%',
   },
+  nameLandscape: {
+    flex: 1,
+    minWidth: 0,
+    width: 'auto',
+  },
   namePlaceholder: {
     color: colors.textMuted,
     fontWeight: '500',
@@ -62,7 +77,8 @@ const styles = StyleSheet.create({
     alignSelf: 'stretch',
   },
   editBtnLandscape: {
-    alignSelf: 'flex-start',
+    alignSelf: 'center',
+    flexShrink: 0,
     paddingHorizontal: 18,
   },
 });
