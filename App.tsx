@@ -10,7 +10,9 @@ import { MatchBubbleProvider } from './src/components/game/MatchBubbles';
 import { InitialSplash } from './src/components/ui/InitialSplash';
 import { CoinShopModal } from './src/components/shop/CoinShopModal';
 import { EntryProvider, useEntry } from './src/context/EntryContext';
+import { DailyStreakProvider } from './src/context/DailyStreakContext';
 import { useWallet, WalletProvider } from './src/context/WalletContext';
+import { DailyStreakModal } from './src/components/daily/DailyStreakModal';
 import { MusicProvider } from './src/context/MusicContext';
 import { PrivacyProvider } from './src/context/PrivacyContext';
 import i18n, { initI18n } from './src/i18n';
@@ -146,6 +148,10 @@ function ShopHost() {
   return <CoinShopModal visible={wallet.shopOpen} onClose={wallet.closeShop} />;
 }
 
+function DailyStreakHost() {
+  return <DailyStreakModal />;
+}
+
 function Root() {
   const { entered } = useEntry();
   const linking = useMemo(() => createLinking(entered), [entered]);
@@ -189,21 +195,24 @@ export default function App() {
           <ErrorBoundary name="root">
             <I18nextProvider i18n={i18n}>
               <EntryProvider>
-                <WalletProvider>
-                <SplashGate i18nReady={i18nReady}>
-                  <MatchBubbleProvider>
-                    <PrivacyProvider>
-                      <MusicProvider>
-                        <ErrorBoundary name="app">
-                          <Root />
-                          <ShopHost />
-                          <PlayUpdateCoordinator />
-                        </ErrorBoundary>
-                      </MusicProvider>
-                    </PrivacyProvider>
-                  </MatchBubbleProvider>
-                </SplashGate>
-                </WalletProvider>
+              <WalletProvider>
+                <DailyStreakProvider>
+                  <SplashGate i18nReady={i18nReady}>
+                    <MatchBubbleProvider>
+                      <PrivacyProvider>
+                        <MusicProvider>
+                          <ErrorBoundary name="app">
+                            <Root />
+                            <ShopHost />
+                            <DailyStreakHost />
+                            <PlayUpdateCoordinator />
+                          </ErrorBoundary>
+                        </MusicProvider>
+                      </PrivacyProvider>
+                    </MatchBubbleProvider>
+                  </SplashGate>
+                </DailyStreakProvider>
+              </WalletProvider>
               </EntryProvider>
             </I18nextProvider>
           </ErrorBoundary>

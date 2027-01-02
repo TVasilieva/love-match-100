@@ -26,6 +26,8 @@ import { HoverPress, isHovered } from '../../theme/press';
 type Props = {
   userInitial: string;
   coinLabel: string;
+  dailyStreakReady?: boolean;
+  onOpenDailyStreak?: () => void;
   onOpenProfile: () => void;
   onOpenMusic: () => void;
   onOpenPrivacy: () => void;
@@ -36,6 +38,8 @@ type Props = {
 export function UserMenu({
   userInitial,
   coinLabel,
+  dailyStreakReady = false,
+  onOpenDailyStreak,
   onOpenProfile,
   onOpenMusic,
   onOpenPrivacy,
@@ -142,6 +146,24 @@ export function UserMenu({
                 <Text style={styles.itemText}>{t('coins.menu')}</Text>
                 <CoinBalancePill label={coinLabel} size="sm" />
               </Pressable>
+
+              {onOpenDailyStreak ? (
+                <Pressable
+                  style={(state: HoverPress) => [styles.item, isHovered(state) && styles.itemHover]}
+                  onPress={() => {
+                    music.playKeyClick();
+                    close();
+                    onOpenDailyStreak();
+                  }}
+                >
+                  <Text style={styles.itemText}>{t('dailyStreak.menu')}</Text>
+                  {dailyStreakReady ? (
+                    <Text style={styles.menuReady}>{t('dailyStreak.menuReady')}</Text>
+                  ) : (
+                    <Text style={styles.chevron}>›</Text>
+                  )}
+                </Pressable>
+              ) : null}
 
               <Pressable
                 style={(state: HoverPress) => [styles.item, isHovered(state) && styles.itemHover]}
@@ -321,6 +343,11 @@ const styles = StyleSheet.create({
     fontSize: 22,
     color: colors.primaryDark,
     fontWeight: '700',
+  },
+  menuReady: {
+    ...typography.label,
+    color: colors.primaryDark,
+    fontSize: 14,
   },
   exitDivider: {
     marginTop: spacing.md,
