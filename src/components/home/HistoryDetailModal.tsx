@@ -1,9 +1,11 @@
 import React from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { ageYearsWord } from '../../i18n/ageYears';
 import { fortuneMeaning } from '../../i18n/fortuneCopy';
+import { useLandscape } from '../../hooks/useLandscape';
 import { FortuneRecord } from '../../storage/types';
 import { colors, radii, shadow, spacing, typography } from '../../theme';
 import { formatStoredDate, formatStoredDateTime } from '../../utils/deviceDateTime';
@@ -18,6 +20,22 @@ type Props = {
 
 export function HistoryDetailModal({ record, hideNames, onClose }: Props) {
   const { t, i18n } = useTranslation();
+  const landscape = useLandscape();
+  const { height: windowHeight } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const padY = landscape ? spacing.sm : spacing.lg;
+  const padX = landscape ? spacing.md : spacing.lg;
+  const overlayPad = {
+    paddingTop: Math.max(padY, insets.top + spacing.xs),
+    paddingBottom: Math.max(padY, insets.bottom + spacing.xs),
+    paddingLeft: Math.max(padX, insets.left + spacing.xs),
+    paddingRight: Math.max(padX, insets.right + spacing.xs),
+  };
+  const maxCardHeight = Math.max(
+    160,
+    windowHeight - overlayPad.paddingTop - overlayPad.paddingBottom,
+  );
+  const closeReserve = 72;
   const live =
     record && typeof record.remainingCount === 'number'
       ? fortuneMeaning(i18n.language, record.remainingCount)
@@ -28,45 +46,56 @@ export function HistoryDetailModal({ record, hideNames, onClose }: Props) {
 
   return (
     <Modal visible={Boolean(record)} transparent animationType="fade" onRequestClose={onClose}>
-      <View style={styles.overlay}>
+      <View style={[styles.overlay, overlayPad]}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityRole="button" />
         {record ? (
-          <LinearGradient colors={['#FFF8FB', '#FFFFFF', '#FFF4F8']} style={styles.card}>
-            <Text style={styles.hearts}>♥ · ♥ · ♥</Text>
-            <View style={styles.nameRow}>
-              {hideNames ? (
-                <MaskedName
-                  name={record.personName}
-                  size={22}
-                  color={colors.primaryDark}
-                  style={styles.maskedName}
-                />
-              ) : (
-                <Text style={styles.name}>{record.personName.trim()}</Text>
-              )}
-              {record.personAge != null ? (
-                <Text style={styles.age}>
-                  {record.personAge} {ageYearsWord(record.personAge, i18n.language, t('home.years'))}
-                </Text>
-              ) : null}
-            </View>
-            <Text style={styles.forDate}>
-              {record.fortuneDate
-                ? t('home.historyForDate', { date: formatStoredDate(record.fortuneDate) })
-                : t('home.lastResults')}
-            </Text>
-            <View style={styles.divider}>
-              <View style={styles.dividerLine} />
-              <Text style={styles.dividerHeart}>♥</Text>
-              <View style={styles.dividerLine} />
-            </View>
-            <Text style={styles.label}>{label}</Text>
-            {text ? <Text style={styles.text}>{text}</Text> : null}
-            {extra ? <Text style={styles.extra}>{t('result.extra', { text: extra })}</Text> : null}
-            <Text style={styles.heartsBottom}>♡  ♥  ♡</Text>
-            <Text style={styles.doneAt}>
-              {t('home.historyCompletedAt', { date: formatStoredDateTime(record.createdAt) })}
-            </Text>
+          <LinearGradient
+            colors={['#FFF8FB', '#FFFFFF', '#FFF4F8']}
+            style={[styles.card, { maxHeight: maxCardHeight }]}
+          >
+            <ScrollView
+              style={[styles.scroll, { maxHeight: maxCardHeight - closeReserve }]}
+              contentContainerStyle={styles.scrollContent}
+              showsVerticalScrollIndicator={false}
+              nestedScrollEnabled={Platform.OS === 'android'}
+              keyboardShouldPersistTaps="handled"
+            >
+              <Text style={styles.hearts}>♥ · ♥ · ♥</Text>
+              <View style={styles.nameRow}>
+                {hideNames ? (
+                  <MaskedName
+                    name={record.personName}
+                    size={22}
+                    color={colors.primaryDark}
+                    style={styles.maskedName}
+                  />
+                ) : (
+                  <Text style={styles.name}>{record.personName.trim()}</Text>
+                )}
+                {record.personAge != null ? (
+                  <Text style={styles.age}>
+                    {record.personAge} {ageYearsWord(record.personAge, i18n.language, t('home.years'))}
+                  </Text>
+                ) : null}
+              </View>
+              <Text style={styles.forDate}>
+                {record.fortuneDate
+                  ? t('home.historyForDate', { date: formatStoredDate(record.fortuneDate) })
+                  : t('home.lastResults')}
+              </Text>
+              <View style={styles.divider}>
+                <View style={styles.dividerLine} />
+                <Text style={styles.dividerHeart}>♥</Text>
+                <View style={styles.dividerLine} />
+              </View>
+              <Text style={styles.label}>{label}</Text>
+              {text ? <Text style={styles.text}>{text}</Text> : null}
+              {extra ? <Text style={styles.extra}>{t('result.extra', { text: extra })}</Text> : null}
+              <Text style={styles.heartsBottom}>♡  ♥  ♡</Text>
+              <Text style={styles.doneAt}>
+                {t('home.historyCompletedAt', { date: formatStoredDateTime(record.createdAt) })}
+              </Text>
+            </ScrollView>
             <Button title={t('common.close')} onPress={onClose} style={styles.closeBtn} />
           </LinearGradient>
         ) : null}
@@ -81,18 +110,29 @@ const styles = StyleSheet.create({
     backgroundColor: colors.overlay,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: spacing.lg,
   },
   card: {
     width: '100%',
     maxWidth: 420,
+    minHeight: 0,
     borderRadius: radii.xl,
-    paddingVertical: spacing.lg,
+    paddingTop: spacing.lg,
     paddingHorizontal: spacing.lg,
-    alignItems: 'center',
+    paddingBottom: spacing.md,
+    alignItems: 'stretch',
+    overflow: 'hidden',
     borderWidth: 1,
     borderColor: colors.primarySoft,
     ...shadow.card,
+  },
+  scroll: {
+    flexGrow: 0,
+    flexShrink: 1,
+    minHeight: 0,
+  },
+  scrollContent: {
+    alignItems: 'center',
+    paddingBottom: spacing.sm,
   },
   hearts: {
     color: colors.primaryDark,

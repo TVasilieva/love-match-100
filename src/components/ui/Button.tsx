@@ -150,7 +150,7 @@ export function Button({
         titleContent
       ) : (
         <Text
-          style={[styles[VARIANT_LABEL[variant]], compact && styles.labelCompact]}
+          style={[styles.label, styles[VARIANT_LABEL[variant]], compact && styles.labelCompact]}
           numberOfLines={compact ? 1 : undefined}
           adjustsFontSizeToFit={compact}
           minimumFontScale={compact ? 0.82 : undefined}
@@ -232,6 +232,10 @@ const styles = StyleSheet.create({
   },
   bgGoldPressed: {
     backgroundColor: '#C4924A',
+  },
+  label: {
+    textAlign: 'center',
+    alignSelf: 'stretch',
   },
   labelOnPrimary: {
     ...typography.button,
